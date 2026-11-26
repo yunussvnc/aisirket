@@ -76,6 +76,9 @@ class Gateway:
     def plan_evren(self, provider: "EvrenClient", model: str, instruction: str) -> "Outcome":
         return provider.plan(model, instruction)
 
+    def run_department(self, provider: "EvrenClient", model: str, job: str, evidence: dict[str, object]) -> "Outcome":
+        return provider.execute(model, job, evidence)
+
     def atlas_plan(self, instruction: str) -> AtlasPlan:
         return self.plan_with_source(instruction)[0]
 

@@ -338,7 +338,18 @@ async function loadFinance() {
   for (const [key, label] of Object.entries(labels)) {
     report.append(element("li", label + " · " + money.format(totals[key] / 100)));
   }
-  root.replaceChildren(report,
+  const tokens = await managementRequest("/api/token-budgets");
+  const tokenSummary = element("ul", "");
+  for (const scope of [{id: 0, name: "Şirket", ...tokens.company}, ...tokens.departments]) {
+    const item = element("li", `${scope.name} · ${scope.reported_tokens}/${scope.limit_tokens} token · ${scope.reserved_tokens} ayrılmış`);
+    item.append(managementForm([["limit", scope.name + " günlük token limiti", "number"]],
+      "Token limitini kaydet", async ({limit}) => {
+        await managementRequest(`/api/token-budgets/${scope.id}`, "PUT", {limit_tokens: Number(limit)});
+        await loadFinance();
+      }));
+    tokenSummary.append(item);
+  }
+  root.replaceChildren(report, element("h3", "Günlük token bütçeleri (UTC)"), tokenSummary,
     managementForm([["limit_kurus", "Bütçe limiti (kuruş)", "number"]], "Bütçeyi kaydet", async (values) => {
       await managementRequest("/api/finance/budget", "PUT", {limit_kurus: Number(values.limit_kurus)});
       await loadFinance();
@@ -413,7 +424,11 @@ async function loadAssignmentDetails(goalId, root) {
   for (const assignment of assignments) {
     const item = element("li", `${assignment.department} · ${states[assignment.status]} · ${assignment.instruction}`);
     if (assignment.output) item.append(element("p", assignment.output));
-    if (assignment.status === "assigned") {
+    if (assignment.status === "assigned" && !assignment.execution_task_id) {
+      item.append(crmButton("EVREN incelemesini sıraya al", async () => {
+        await managementRequest(`/api/assignments/${assignment.id}/run`, "POST");
+        await loadAssignmentDetails(goalId, root);
+      }));
       for (const [status, label] of [["completed", "Sonucu kaydet"], ["failed", "Başarısızlığı kaydet"]]) {
         item.append(managementForm([["output", label === "Sonucu kaydet" ? "Departman çıktısı" : "Hata açıklaması", "text"]],
           label, async ({output}) => {

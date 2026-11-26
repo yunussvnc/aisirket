@@ -13,9 +13,10 @@ from backend.api import create_app
 from backend.discovery import Listing
 from backend.evren import EvrenClient
 from backend.gateway import MockPlanner
-from backend.models import AuditEvent, Company, Employee, InternalMessage, Operations, Task
+from backend.models import AuditEvent, Company, DailyTokenBudget, Employee, InternalMessage, Operations, ProviderUsage, Task
 from backend.security import hash_password, verify_password
 from backend.seed import seed
+from backend.token_budget import daily_usage, permits_call
 from backend.worker import run_once
 from backend.workflow import claim, create_goal, finish
 
@@ -349,8 +350,13 @@ def test_evren_worker_assignment_and_audit(database):
     def provider(request):
         nonlocal request_count
         request_count += 1
+        request_data = json.loads(request.content)
+        if "evidence" in request_data["messages"][1]["content"]:
+            result = {"result": "Veritabanı özetini inceleme sonucu", "external_execution": False}
+        else:
+            result = MockPlanner().plan("Kapsamı incele")
         return httpx.Response(200, json={
-            "choices": [{"message": {"content": json.dumps(MockPlanner().plan("Kapsamı incele"))}}],
+            "choices": [{"message": {"content": json.dumps(result)}}],
             "usage": {"prompt_tokens": 200, "completion_tokens": 50, "total_tokens": 250},
         })
 
@@ -359,6 +365,7 @@ def test_evren_worker_assignment_and_audit(database):
         TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client,
     ):
         client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        client.put("/api/token-budgets/0", json={"limit_tokens": 16000}).raise_for_status()
         goal = client.post("/api/goals", json={"instruction": "Kapsamı incele"}).json()["id"]
         mock_evren = (EvrenClient(http, "test-credential"), "example")
         assert run_once(engine, evren=mock_evren)
@@ -369,11 +376,24 @@ def test_evren_worker_assignment_and_audit(database):
         assert usage[0]["status"] == "ok" and usage[0]["total_tokens"] == 250
         assignments = client.get(f"/api/goals/{goal}/assignments").json()
         assert [row["department"] for row in assignments] == ["Pazarlama", "Finans"]
-        for row, status in zip(assignments, ("completed", "failed")):
-            client.put(f"/api/assignments/{row['id']}/result", json={
-                "status": status, "output": "Kullanıcı tarafından kaydedilen çıktı",
-            }).raise_for_status()
-        assert [row["status"] for row in client.get(f"/api/goals/{goal}/assignments").json()] == ["completed", "failed"]
+        budgets = client.get("/api/token-budgets").raise_for_status().json()
+        assert budgets["company"]["reported_tokens"] == 250
+        finance_id = next(row["id"] for row in budgets["departments"] if row["name"] == "Finans")
+        client.put(f"/api/token-budgets/{finance_id}", json={"limit_tokens": 8000}).raise_for_status()
+        run_finance = f"/api/assignments/{assignments[1]['id']}/run"
+        enqueued = client.post(run_finance).raise_for_status().json()
+        assert client.post(run_finance).json() == enqueued
+        assert run_once(engine, evren=mock_evren)
+        assert request_count == 2
+        client.post(f"/api/assignments/{assignments[0]['id']}/run").raise_for_status()
+        assert run_once(engine, evren=mock_evren)
+        assert request_count == 2
+        result = client.get(f"/api/goals/{goal}/assignments").json()
+        assert [row["status"] for row in result] == ["failed", "completed"]
+        assert result[1]["output"] == "Veritabanı özetini inceleme sonucu"
+        budgets = client.get("/api/token-budgets").raise_for_status().json()
+        assert budgets["company"]["reported_tokens"] == 500
+        assert next(row for row in budgets["departments"] if row["id"] == finance_id)["reported_tokens"] == 250
     engine.dispose()
 
 
@@ -429,3 +449,26 @@ def test_pilot_serpapi_import_is_opt_in_and_bounded(database, monkeypatch):
         assert client.post(path, json={**query, "source_permitted": True}).json()["imported"] == 10
         assert calls == [("Mersin", "Kafe")]
         assert client.get("/api/pilot/report").json()["observed"]["verified_businesses"] == 0
+
+
+def test_daily_token_budget_reserves_unknown_usage(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+        company_id = db.scalar(select(Company.id))
+        db.add(DailyTokenBudget(company_id=company_id, scope=0, limit_tokens=8000))
+        goal = create_goal(db, company_id, "Plan")
+        db.flush()
+        task = db.scalar(select(Task).where(Task.goal_id == goal.id, Task.kind == "mock_plan"))
+        db.add(ProviderUsage(task_id=task.id, model="simulated", status="timeout"))
+        db.flush()
+        assert daily_usage(db, company_id) == {
+            "reported_tokens": 0, "unconfirmed_calls": 1, "reserved_tokens": 8000, "limit_tokens": 8000,
+        }
+        assert not permits_call(db, company_id)
+        usage = db.get_one(ProviderUsage, task.id)
+        usage.created_at -= timedelta(days=1)
+        db.flush()
+        assert daily_usage(db, company_id)["reserved_tokens"] == 0
+        assert permits_call(db, company_id)
+    engine.dispose()

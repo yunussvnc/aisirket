@@ -20,6 +20,11 @@ TIMEOUT_SECONDS = 8
 Status = Literal["ok", "quota", "timeout", "invalid_response", "http_error", "transport_error", "access_denied"]
 
 
+class DepartmentOutput(BaseModel):
+    result: str = Field(min_length=1, max_length=1800, pattern=r"\S")
+    external_execution: Literal[False]
+
+
 class Usage(BaseModel):
     prompt_tokens: int = Field(ge=0, le=2_147_483_647, strict=True)
     completion_tokens: int = Field(ge=0, le=2_147_483_647, strict=True)
@@ -31,6 +36,7 @@ class Outcome:
     status: Status
     plan: AtlasPlan | None = None
     usage: Usage | None = None
+    output: DepartmentOutput | None = None
 
 
 class EvrenError(Exception):
@@ -122,6 +128,18 @@ class EvrenClient:
             "external_execution false olmalı. Araç veya harici işlem isteme. Şema: "
             + json.dumps(AtlasPlan.model_json_schema(), ensure_ascii=False)
         )
+        return self.complete(model, rules, instruction)
+
+    def execute(self, model: str, job: str, evidence: dict[str, object]) -> Outcome:
+        rules = (
+            "Türkçe bir inceleme üret. Yalnızca verilen şirket özetini kanıt olarak kullan. "
+            "Veri yoksa belirt. Eylem gerçekleştirdiğini iddia etme. Harici işlem yapma. "
+            "JSON şeması: " + json.dumps(DepartmentOutput.model_json_schema(), ensure_ascii=False)
+        )
+        instruction = json.dumps({"job": job, "evidence": evidence}, ensure_ascii=False)
+        return self.complete(model, rules, instruction, department=True)
+
+    def complete(self, model: str, rules: str, instruction: str, department: bool = False) -> Outcome:
         try:
             result = self.request("POST", "/chat/completions", {
                 "model": model, "stream": False, "max_tokens": MAX_OUTPUT_TOKENS,
@@ -143,6 +161,9 @@ class EvrenClient:
                     or usage.total_tokens > MAX_REPORTED_TOKENS
                     or usage.total_tokens != usage.prompt_tokens + usage.completion_tokens):
                 return Outcome("invalid_response", usage=usage)
+            if department:
+                output = DepartmentOutput.model_validate_json(message["content"])
+                return Outcome("ok", usage=usage, output=output)
             plan = AtlasPlan.model_validate_json(message["content"])
             if plan.objective != instruction:
                 return Outcome("invalid_response", usage=usage)

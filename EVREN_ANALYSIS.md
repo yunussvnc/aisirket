@@ -46,3 +46,8 @@ OpenAPI, model listesi ve kota yolları için proxy CONNECT yanıtı 403
 ve upstream HTTP kodu 000 oldu. Bağlantı EVREN sunucusuna kurulmadı.
 SerpAPI alan adı da aynı proxy yanıtını verdi. İki alan adı ortam taslağında
 kayıtlı. Çalışan örneğe uygulandığı doğrulanmadı.
+
+Sonraki ortam kontrolünde OpenAPI, model listesi ve kota için yine
+CONNECT 403 ve upstream 000 görüldü. Uygulanan özel alan adı listesi
+boş kaldı. Doğrulanmış ücretsiz model, günlük/dakikalık kota ve gerçek
+Atlas veya departman çıktısı hâlâ BLOCKED.

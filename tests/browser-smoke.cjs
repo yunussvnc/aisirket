@@ -84,6 +84,7 @@ async function run() {
     await jobRow.getByRole("button", { name: "Becerileri eşleştir" }).click();
     await jobRow.getByText(/50\/100/).waitFor();
     await page.locator("#finance").getByText(/Teklif potansiyeli/).waitFor();
+    await page.getByRole("heading", { name: "Günlük token bütçeleri (UTC)" }).waitFor();
     await page.getByRole("button", { name: "Acil durdur" }).click();
     await page.getByText("Operasyon durduruldu.").waitFor();
     await page.getByRole("button", { name: "Operasyonu sürdür" }).click();

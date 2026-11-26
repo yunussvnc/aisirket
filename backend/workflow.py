@@ -57,6 +57,9 @@ def stop_running(db: Session, company_id: int) -> None:
     ).values(status="cancelled", lease_until=None).returning(Task))
     for task in tasks:
         record(db, task, "emergency_stop")
+        db.execute(update(DepartmentAssignment).where(
+            DepartmentAssignment.execution_task_id == task.id, DepartmentAssignment.status == "assigned",
+        ).values(status="cancelled"))
 
 
 def claim(db: Session) -> tuple[int, int] | None:
@@ -99,7 +102,9 @@ def claim(db: Session) -> tuple[int, int] | None:
     return candidate.id, candidate.attempts
 
 
-def finish(db: Session, task_id: int, attempt: int, result: str | None) -> bool:
+def finish(
+    db: Session, task_id: int, attempt: int, result: str | None, *, terminal_failure: bool = False,
+) -> bool:
     task = db.scalar(select(Task).where(Task.id == task_id).with_for_update().execution_options(populate_existing=True))
     now = datetime.now(UTC)
     if (task is None or task.status != "running" or task.attempts != attempt
@@ -111,8 +116,8 @@ def finish(db: Session, task_id: int, attempt: int, result: str | None) -> bool:
         task.available_at = now + timedelta(seconds=2**attempt)
         record(db, task, "attempt_failed")
     else:
-        task.status = "done"
+        task.status = "failed" if terminal_failure else "done"
         task.result = result
         db.add(InternalMessage(task_id=task.id, body=result))
-        record(db, task, "done")
+        record(db, task, task.status)
     return True

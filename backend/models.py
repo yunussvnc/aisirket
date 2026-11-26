@@ -194,11 +194,21 @@ class DepartmentAssignment(Base):
     __table_args__ = (
         CheckConstraint("status IN ('assigned','completed','failed','cancelled')"),
         UniqueConstraint("task_id", "step"),
+        UniqueConstraint("execution_task_id", name="uq_assignment_execution_task"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"))
     department_id: Mapped[int] = mapped_column(ForeignKey("departments.id"))
+    execution_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", name="fk_assignment_execution_task"))
     step: Mapped[int]
     instruction: Mapped[str] = mapped_column(String(250))
     status: Mapped[str] = mapped_column(String(16), default="assigned")
     output: Mapped[str | None] = mapped_column(String(2000))
+
+
+class DailyTokenBudget(Base):
+    __tablename__ = "daily_token_budgets"
+    __table_args__ = (CheckConstraint("limit_tokens >= 0"),)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), primary_key=True)
+    scope: Mapped[int] = mapped_column(primary_key=True)
+    limit_tokens: Mapped[int]

@@ -8,28 +8,45 @@ from pydantic import ValidationError
 from sqlalchemy import Engine, create_engine, select
 from sqlalchemy.orm import Session
 
-from backend.evren import EvrenClient, approved_model, read_config
+from backend.department_work import department_evidence
+from backend.evren import Outcome, EvrenClient, approved_model, read_config
 from backend.gateway import AtlasPlan, Gateway, MockPlanner, OllamaPlanner
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
+from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
 
 
 def evren_plan(
     engine: Engine, gateway: Gateway, client: EvrenClient, model: str, task_id: int, attempt: int,
-) -> AtlasPlan | None:
+) -> Outcome | None:
     with Session(engine) as db, db.begin():
         lock_operations(db)
         task = db.get_one(Task, task_id)
         goal = db.get_one(Goal, task.goal_id)
         company_ops = db.get(Operations, goal.company_id)
         previous = db.get(ProviderUsage, task_id)
-        if (task.kind != "mock_plan" or task.status != "running" or task.attempts != attempt
+        assignment = db.scalar(select(DepartmentAssignment).where(
+            DepartmentAssignment.execution_task_id == task_id
+        )) if task.kind == "department_execute" else None
+        if (task.kind not in {"mock_plan", "department_execute"} or task.status != "running" or task.attempts != attempt
                 or task.lease_until is None or task.lease_until <= datetime.now(UTC)
                 or (company_ops is not None and company_ops.stopped) or previous is not None):
             return None
-        instruction = goal.instruction
+        if task.kind == "department_execute" and (assignment is None or assignment.status != "assigned"):
+            return None
+        department_id = assignment.department_id if assignment else None
+        if not permits_call(db, goal.company_id, department_id):
+            return None
+        if assignment is None:
+            instruction = goal.instruction
+            evidence = None
+        else:
+            department = db.get_one(Department, assignment.department_id)
+            instruction = assignment.instruction
+            evidence = department_evidence(db, goal.company_id, department.name)
         db.add(ProviderUsage(task_id=task_id, model=model, status="attempted"))
-    outcome = gateway.plan_evren(client, model, instruction)
+    outcome = (gateway.plan_evren(client, model, instruction) if evidence is None
+               else gateway.run_department(client, model, instruction, evidence))
     with Session(engine) as db, db.begin():
         row = db.get_one(ProviderUsage, task_id)
         row.status = outcome.status
@@ -37,7 +54,7 @@ def evren_plan(
             row.prompt_tokens = outcome.usage.prompt_tokens
             row.completion_tokens = outcome.usage.completion_tokens
             row.total_tokens = outcome.usage.total_tokens
-    return outcome.plan
+    return outcome
 
 
 def run_once(
@@ -50,10 +67,25 @@ def run_once(
     if work is None:
         return False
     task_id, attempt = work
-    external = evren_plan(engine, gateway, *evren, task_id, attempt) if evren else None
+    outcome = evren_plan(engine, gateway, *evren, task_id, attempt) if evren else None
+    external = outcome.plan if outcome else None
     with Session(engine) as db, db.begin():
         task = db.get_one(Task, task_id)
         goal = db.get_one(Goal, task.goal_id)
+        if task.kind == "department_execute":
+            lock_operations(db)
+            assignment = db.scalar(select(DepartmentAssignment).where(
+                DepartmentAssignment.execution_task_id == task_id
+            ).with_for_update())
+            if assignment is not None and assignment.status == "assigned":
+                success = outcome is not None and outcome.output is not None
+                output = (outcome.output.result if outcome and outcome.output else
+                          f"EVREN çalışması sonuçlanmadı: {outcome.status}" if outcome else
+                          "Doğrulanmış ücretsiz EVREN erişimi veya kullanılabilir token bütçesi yok.")
+                if finish(db, task_id, attempt, output, terminal_failure=not success):
+                    assignment.status = "completed" if success else "failed"
+                    assignment.output = output
+            return True
         result: str | None = None
         try:
             match task.kind:

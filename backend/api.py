@@ -18,11 +18,12 @@ from sqlalchemy.orm import Session
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
-from backend.models import Budget, Business, Company, ConversationMessage, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Operations, Opportunity, Proposal, ProviderUsage, Task, User
+from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Operations, Opportunity, Proposal, ProviderUsage, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.pilot import pilot_snapshot
 from backend.sales import catalog, recommend
 from backend.security import hash_password, verify_password
+from backend.token_budget import daily_usage
 from backend.workflow import cancel_goal, create_goal, lock_operations, stop_running
 
 
@@ -145,24 +146,67 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         ).order_by(DepartmentAssignment.step))
         return [
             {"id": row.id, "department": name, "instruction": row.instruction,
-             "status": row.status, "output": row.output} for row, name in rows
+             "status": row.status, "output": row.output, "execution_task_id": row.execution_task_id} for row, name in rows
         ]
 
     @app.put("/api/assignments/{assignment_id}/result")
     def assignment_result(
         assignment_id: int, payload: AssignmentResult, db: Db, user: Patron
     ) -> dict[str, str]:
-        row = db.scalar(select(DepartmentAssignment).join(Task).join(Goal).where(
+        row = db.scalar(select(DepartmentAssignment).join(Task, Task.id == DepartmentAssignment.task_id).join(Goal).where(
             DepartmentAssignment.id == assignment_id, Goal.company_id == user.company_id
         ).with_for_update(of=DepartmentAssignment))
         if row is None:
             raise HTTPException(404, "Departman görevi bulunamadı")
-        if row.status != "assigned":
+        if row.status != "assigned" or row.execution_task_id is not None:
             raise HTTPException(409, "Departman görevi sonuç kabul etmiyor")
         row.status = payload.status
         row.output = payload.output
         db.commit()
         return {"status": payload.status}
+
+    @app.post("/api/assignments/{assignment_id}/run", status_code=202)
+    def run_assignment(assignment_id: int, db: Db, user: Patron) -> dict[str, int]:
+        lock_operations(db)
+        row = db.scalar(select(DepartmentAssignment).join(
+            Task, Task.id == DepartmentAssignment.task_id
+        ).join(Goal).where(
+            DepartmentAssignment.id == assignment_id, Goal.company_id == user.company_id
+        ).with_for_update(of=DepartmentAssignment))
+        if row is None:
+            raise HTTPException(404, "Departman görevi bulunamadı")
+        operation = db.get(Operations, user.company_id)
+        if row.status != "assigned" or (operation is not None and operation.stopped):
+            raise HTTPException(409, "Departman görevi sıraya alınamıyor")
+        if row.execution_task_id is None:
+            parent = db.get_one(Task, row.task_id)
+            job = Task(goal_id=parent.goal_id, kind="department_execute", depends_on=parent.id)
+            db.add(job)
+            db.flush()
+            row.execution_task_id = job.id
+        result = {"task_id": row.execution_task_id}
+        db.commit()
+        return result
+
+    @app.get("/api/token-budgets")
+    def token_budgets(db: Db, user: Patron) -> dict[str, object]:
+        departments = db.scalars(select(Department).where(Department.company_id == user.company_id))
+        return {
+            "company": daily_usage(db, user.company_id),
+            "departments": [{"id": row.id, "name": row.name, **daily_usage(db, user.company_id, row.id)}
+                            for row in departments],
+        }
+
+    @app.put("/api/token-budgets/{scope}")
+    def set_token_budget(scope: int, payload: TokenBudgetInput, db: Db, user: Patron) -> dict[str, int]:
+        lock_operations(db)
+        if scope != 0:
+            department = db.get(Department, scope)
+            if department is None or department.company_id != user.company_id:
+                raise HTTPException(404, "Departman bulunamadı")
+        db.merge(DailyTokenBudget(company_id=user.company_id, scope=scope, limit_tokens=payload.limit_tokens))
+        db.commit()
+        return {"limit_tokens": payload.limit_tokens}
 
     @app.get("/api/goals/{goal_id}/provider-usage")
     def goal_provider_usage(goal_id: int, db: Db, user: Patron) -> list[dict[str, object]]:
@@ -612,6 +656,10 @@ class Credentials(BaseModel):
 
 class Instruction(BaseModel):
     instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+class TokenBudgetInput(BaseModel):
+    limit_tokens: int = Field(ge=0, le=100_000_000, strict=True)
 
 
 class AssignmentResult(BaseModel):

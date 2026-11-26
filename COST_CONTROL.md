@@ -16,3 +16,13 @@ yeniden deneme yapılmaz, kullanım bilinmiyorsa boş kalır.
 Canlı maliyet ve kota formatı henüz doğrulanmadı. Token telemetrisi sağlayıcının
 döndürdüğü veridir. Güncelliğini yitiren fiyat veya şart doğrulaması ile
 ücretsiz çağrı açılmamalıdır.
+
+## Günlük token bütçeleri
+
+Finans panelinde şirketin ve her departmanın UTC günlük token limitleri
+ayarlanabilir. Varsayılan limit sıfırdır. Atlas planı şirket limitinden,
+departman işi şirket ve ilgili departman limitinden karşılanır. Worker
+çağrıdan önce bu kapsamları aynı PostgreSQL kilidi altında kontrol eder ve
+deneme satırını kaydeder. Sağlayıcı kullanım döndürünce gerçek bildirilen
+tokenlar kullanılır. Belirsiz denemeler aynı UTC gününde 8000 token ayırır.
+Bu yerel limitler sağlayıcının doğrulanmamış token veya CR kotalarından ayrıdır.
