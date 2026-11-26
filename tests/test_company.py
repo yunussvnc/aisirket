@@ -278,3 +278,29 @@ def test_finance_budget_and_receipts(database):
             "limit_kurus": 1000, "reserved_kurus": 0, "spent_kurus": 600, "available_kurus": 400,
             "received_kurus": 1500, "potential_kurus": 500_000, "net_cash_kurus": 900,
         }
+
+
+def test_mock_conversation_approval(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    engine.dispose()
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        client.post("/api/businesses", json={"name": "Kafe", "category": "Kafe", "city": "Mersin"}).raise_for_status()
+        business_id = client.get("/api/businesses").json()[0]["id"]
+        lead_id = client.post(f"/api/leads/{business_id}").json()["id"]
+        path = f"/api/leads/{lead_id}/conversation"
+        assert client.post(path, json={"direction": "inbound", "body": "Bilgi alabilir miyim?"}).json()["state"] == "received"
+        payload = {"direction": "outbound", "body": "Merhaba, taslağı hazırlıyoruz."}
+        draft = client.post(path, json=payload).json()
+        decision = f"{path}/{draft['id']}/approve"
+        assert draft["state"] == "awaiting_approval"
+        assert client.post(decision, json={"consent_confirmed": False}).status_code == 409
+        assert client.post(decision, json={"consent_confirmed": True}).json() == {"state": "mock_sent", "channel": "mock"}
+        assert client.post(decision, json={"consent_confirmed": True}).is_success
+        assert len(client.get(path).json()) == 2
+        pending = client.post(path, json=payload).json()
+        client.post(f"/api/leads/{lead_id}/opt-out").raise_for_status()
+        assert client.post(f"{path}/{pending['id']}/approve", json={"consent_confirmed": True}).status_code == 409
+        assert client.post(path, json=payload).status_code == 409

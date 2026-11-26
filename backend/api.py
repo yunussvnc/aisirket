@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
-from backend.models import Budget, Business, Company, Department, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Opportunity, Proposal, Task, User
+from backend.models import Budget, Business, Company, ConversationMessage, Department, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Opportunity, Proposal, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.sales import catalog, recommend
 from backend.security import hash_password, verify_password
@@ -415,6 +415,46 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         db.commit()
         return {"kind": kind}
 
+    @app.get("/api/leads/{lead_id}/conversation")
+    def conversation(lead_id: int, db: Db, user: Patron) -> list[dict[str, object]]:
+        lead = lock_lead(db, user.company_id, lead_id)
+        return [
+            {"id": row.id, "body": row.body, "state": row.state, "channel": "mock"}
+            for row in db.scalars(select(ConversationMessage).where(ConversationMessage.lead_id == lead.id)
+                                  .order_by(ConversationMessage.id.desc()).limit(100))
+        ]
+
+    @app.post("/api/leads/{lead_id}/conversation", status_code=201)
+    def record_message(lead_id: int, payload: MessageInput, db: Db, user: Patron) -> dict[str, object]:
+        lead = lock_lead(db, user.company_id, lead_id)
+        if payload.direction == "outbound" and lead.status == "opted_out":
+            raise HTTPException(409, "İletişim kapalı")
+        state = "received" if payload.direction == "inbound" else "awaiting_approval"
+        message = ConversationMessage(lead_id=lead.id, body=payload.body, state=state)
+        db.add(message)
+        db.flush()
+        result = {"id": message.id, "state": state, "channel": "mock"}
+        db.commit()
+        return result
+
+    @app.post("/api/leads/{lead_id}/conversation/{message_id}/approve")
+    def approve_message(
+        lead_id: int, message_id: int, approval: MockApproval, db: Db, user: Patron
+    ) -> dict[str, str]:
+        lead = lock_lead(db, user.company_id, lead_id)
+        if lead.status == "opted_out" or not approval.consent_confirmed:
+            raise HTTPException(409, "İletişim izni gerekli")
+        message = db.scalar(select(ConversationMessage).where(
+            ConversationMessage.id == message_id, ConversationMessage.lead_id == lead.id
+        ))
+        if message is None:
+            raise HTTPException(404, "Mesaj bulunamadı")
+        if message.state not in {"awaiting_approval", "mock_sent"}:
+            raise HTTPException(409, "Mesaj onaya açık değil")
+        message.state = "mock_sent"
+        db.commit()
+        return {"state": "mock_sent", "channel": "mock"}
+
     return app
 
 
@@ -425,6 +465,15 @@ class Credentials(BaseModel):
 
 class Instruction(BaseModel):
     instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+class MessageInput(BaseModel):
+    direction: Literal["inbound", "outbound"]
+    body: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+class MockApproval(BaseModel):
+    consent_confirmed: bool = Field(strict=True)
 
 
 class ProposalInput(BaseModel):

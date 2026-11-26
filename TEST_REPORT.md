@@ -41,3 +41,6 @@ beceri puanı ve eksik beceriyi taslağa eklememe doğrulandı. Ruff ve mypy ge�
 
 Faz 08'de 14 pytest testi geçti. Eşzamanlı iki rezervasyondan yalnızca bütçeye
 sığan işlem kabul edildi. Tekrar, limit düşürme, gider ve tahsilat ayrımı doğrulandı.
+
+Faz 09'da 15 pytest testi geçti. Gelen mesaj, onay bekleyen taslak, izin
+reddi, mock gönderim, tekrar ve opt-out doğrulandı.
