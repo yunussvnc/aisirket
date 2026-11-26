@@ -89,3 +89,14 @@ Acil durdurmada bekleyen görev PostgreSQL'de kaldı ve sürdürme sonrası
 tamamlandı. Yedek ayrı veritabanına dönüldü ve 25 çalışan kaydı okundu.
 Bu prova yerel ortamda yapıldı.
 Son Chromium koşusunda günlük token bütçesi bölümü ve patron akışı geçti.
+
+Oracle hazırlığı öncesinde onaylı iki commit için gizli bilgi taraması,
+25 pytest testi, Ruff, mypy ve Chromium yeniden geçti. Sonraki yerel
+değişikliklerde 26 pytest testi, Ruff ve mypy geçti. Actionlint ve Compose
+yapılandırma kontrolleri geçti. Oracle profilinin dört servisi ARM64 ve
+yeniden başlatma politikasıyla doğrulandı. Mevcut üretim profili derleme
+ayarlarını korudu. Kota hesaplayıcısı geçerli ayı kabul etti, CPU ve disk
+aşımını reddetti. Python, PostgreSQL, Nginx ARM64 manifestleri ve CPython
+3.12 psycopg-binary ile mypy ARM64 wheel dosyaları doğrulandı.
+Yerel ARM64 build x86_64 üzerinde exec format hatası verdi. Gerçek
+Oracle veya GitHub ARM64 koşusunda henüz test yürütülmedi.

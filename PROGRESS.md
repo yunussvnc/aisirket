@@ -75,3 +75,9 @@
   provada HTTPS, otomatik worker restart, kalıcı kuyruk, acil durdurma
   ve PostgreSQL geri yükleme doğrulandı. VPS satın alma ve canlı dağıtım
   ayrı onay bekler.
+
+- Oracle Always Free ARM64 için ayrı Compose profili, kota ön kontrolü,
+  onaylı imaj paketi iş akışı ve Türkçe kurulum kılavuzu hazırlandı.
+  ARM64 taban imaj manifestleri ve gerekli yerel wheel dosyaları görüldü.
+  Mevcut x86_64 ortamında ARM64 komutu exec format hatasıyla durdu.
+  Native GitHub ARM64 koşusu ve gerçek OCI doğrulaması bekliyor.

@@ -30,9 +30,15 @@ print("SESSION_KEY=" + secrets.token_urlsafe(48))
 print(f"TLS_CERT_FILE={root / 'cert.pem'}")
 print(f"TLS_KEY_FILE={root / 'key.pem'}")
 print("TLS_PORT=0")
+if os.environ.get("AISIRKET_TARGET") == "oracle":
+    print("ORACLE_APP_IMAGE=" + os.environ["ORACLE_APP_IMAGE"])
 PY
 "${stack[@]}" config --quiet
-"${stack[@]}" up -d --build --wait --wait-timeout 90
+if [[ ${AISIRKET_TARGET:-standard} == oracle ]]; then
+    "${stack[@]}" up -d --no-build --wait --wait-timeout 90
+else
+    "${stack[@]}" up -d --build --wait --wait-timeout 90
+fi
 export TEST_HTTPS_URL="https://localhost:$("${stack[@]}" port proxy 443 | awk -F: '{print $NF}')"
 curl -fsS --retry 5 --retry-connrefused --cacert "$local_trial/cert.pem" "$TEST_HTTPS_URL/health"
 .venv/bin/python - <<'PY'
@@ -100,7 +106,24 @@ else:
         time.sleep(.5)
     else:
         raise AssertionError("Yeniden başlayan worker kalıcı işi işlemedi")
-print("HTTPS, Secure çerez, acil durdurma, kalıcı kuyruk ve otomatik worker restart geçti.")
+    instruction = "[YEREL TEST] Zamanlayıcı"
+    client.put("/api/operations/schedule", json={
+        "instruction": instruction, "interval_seconds": 60,
+    }).raise_for_status()
+    subprocess.run([
+        *compose, "exec", "-T", "db", "psql", "-v", "ON_ERROR_STOP=1", "-U", "aisirket",
+        "-d", "aisirket", "-c", "UPDATE operations SET due_at = now() - interval '1 second'",
+    ], check=True)
+    for _ in range(40):
+        scheduled = [row for row in client.get("/api/goals").raise_for_status().json()
+                     if row["instruction"] == instruction]
+        if len(scheduled) == 1 and all(task["status"] == "done" for task in scheduled[0]["tasks"]):
+            break
+        time.sleep(.5)
+    else:
+        raise AssertionError("Zamanlanan görev bir kez oluşup tamamlanmadı")
+    client.delete("/api/operations/schedule").raise_for_status()
+print("HTTPS, Secure çerez, acil durdurma, kalıcı kuyruk, scheduler ve otomatik worker restart geçti.")
 PY
 bash scripts/backup.sh "$local_trial/db.dump"
 restored=$(bash scripts/restore-check.sh "$local_trial/db.dump")

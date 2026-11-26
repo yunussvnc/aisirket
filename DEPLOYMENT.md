@@ -40,3 +40,6 @@ hedefini değiştirin.
 
 Hetzner VPS profili, test komutu ve işletim adımları
 [SERVER_SETUP.md](SERVER_SETUP.md) dosyasındadır.
+
+Oracle Always Free ARM64 için ayrı profil ve adımlar
+[ORACLE_DEPLOYMENT.md](ORACLE_DEPLOYMENT.md) dosyasındadır.

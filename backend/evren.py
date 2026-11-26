@@ -1,5 +1,6 @@
 """EVREN transport. No call accepts tool definitions or follows redirects."""
 
+import argparse
 import json
 from dataclasses import dataclass
 from datetime import datetime
@@ -77,8 +78,11 @@ class EvrenClient:
     def request(self, method: str, endpoint: str, payload: dict[str, object] | None = None) -> object:
         until = monotonic() + TIMEOUT_SECONDS
         try:
+            openapi = endpoint == "/openapi.json"
+            url = (BASE_URL.removesuffix("/v1") if openapi else BASE_URL) + endpoint
+            headers = {} if openapi else {"Authorization": f"Bearer {self.key}"}
             with self.client.stream(
-                method, BASE_URL + endpoint, json=payload, headers={"Authorization": f"Bearer {self.key}"},
+                method, url, json=payload, headers=headers,
                 follow_redirects=False, timeout=TIMEOUT_SECONDS,
             ) as response:
                 if response.status_code in {402, 429}:
@@ -174,12 +178,28 @@ class EvrenClient:
 
 def main() -> int:
     """Read-only discovery. It never accepts terms or starts inference."""
-    key = read_config().get("EVREN_API_KEY")
-    if not key:
-        print("EVREN_API_KEY yerel .env dosyasında bulunamadı.")
-        return 1
-    with httpx.Client() as client:
-        metadata = EvrenClient(client, key).metadata()
+    parser = argparse.ArgumentParser(description="EVREN salt okunur bağlantı ve metadata kontrolü")
+    parser.add_argument("--direct", action="store_true", help="Oracle sunucusunun doğrudan HTTPS bağlantısını kullan")
+    parser.add_argument("--openapi-only", action="store_true", help="Anahtarsız API sözleşmesini kontrol et")
+    args = parser.parse_args()
+    key = read_config().get("EVREN_API_KEY", "")
+    with httpx.Client(trust_env=not args.direct) as client:
+        provider = EvrenClient(client, key)
+        if args.direct or args.openapi_only:
+            try:
+                spec = provider.request("GET", "/openapi.json")
+                if not isinstance(spec, dict) or not isinstance(spec.get("paths"), dict):
+                    raise EvrenError("invalid_response")
+                print("EVREN OpenAPI doğrulandı.")
+            except EvrenError as error:
+                print(f"EVREN OpenAPI başarısız: {error.status}")
+                return 1
+        if args.openapi_only:
+            return 0
+        if not key or key == "buraya_api_anahtarin":
+            print("EVREN_API_KEY yerel .env dosyasında bulunamadı.")
+            return 1
+        metadata = provider.metadata()
     print(json.dumps(metadata, ensure_ascii=False, indent=2).replace(key, "[GİZLİ]"))
     return 0 if all(item["status"] == "ok" for item in metadata.values()) else 1
 

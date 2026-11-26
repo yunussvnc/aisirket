@@ -1,0 +1,14 @@
+services:
+  db:
+    platform: linux/arm64
+  web:
+    platform: linux/arm64
+    build: !reset null
+    image: ${ORACLE_APP_IMAGE:?Set ORACLE_APP_IMAGE to the loaded ARM64 image}
+    pull_policy: never
+  worker:
+    platform: linux/arm64
+    image: ${ORACLE_APP_IMAGE:?Set ORACLE_APP_IMAGE to the loaded ARM64 image}
+    pull_policy: never
+  proxy:
+    platform: linux/arm64

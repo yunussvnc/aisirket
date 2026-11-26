@@ -1,0 +1,131 @@
+name: Test ve Oracle ARM64 paketi
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      approve_oracle:
+        description: 'Bu main commit’i için canlı dağıtım paketini onaylıyorum'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: aisirket
+          POSTGRES_PASSWORD: local-development
+          POSTGRES_DB: aisirket
+        ports: ['5432/tcp']
+        options: >-
+          --health-cmd "pg_isready -U aisirket -d aisirket"
+          --health-interval 3s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/install-dev.sh
+      - name: PostgreSQL ve statik kontroller
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://aisirket:local-development@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/aisirket
+        run: |
+          .venv/bin/python -m pytest -q
+          .venv/bin/ruff check .
+          .venv/bin/mypy backend
+          node --check web/app.js
+      - name: Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aisirket-playwright" --no-save playwright@1.57.0
+          "$RUNNER_TEMP/aisirket-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          umask 077
+          .venv/bin/python -c 'import secrets; print("BOSS_PASSWORD="+secrets.token_urlsafe(24)); print("SESSION_KEY="+secrets.token_urlsafe(48))' > .env
+          docker compose up -d --build --wait --wait-timeout 90
+          NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/browser-smoke.cjs
+
+  arm64:
+    needs: test
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash scripts/install-dev.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: ARM64 imaj ve üretim provası
+        env:
+          AISIRKET_TARGET: oracle
+          ORACLE_APP_IMAGE: aisirket-web:oracle-${{ github.sha }}
+        run: |
+          test "$(uname -m)" = aarch64
+          docker build --platform linux/arm64 --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$ORACLE_APP_IMAGE" .
+          test "$(docker image inspect "$ORACLE_APP_IMAGE" --format '{{.Os}}/{{.Architecture}}')" = linux/arm64
+          bash tests/server-smoke.sh
+          mkdir -p oracle-build
+          docker save "$ORACLE_APP_IMAGE" | gzip -1 > oracle-build/image.tar.gz
+          git rev-parse HEAD > oracle-build/COMMIT
+          (cd oracle-build && sha256sum image.tar.gz COMMIT > SHA256SUMS)
+      - name: Native ARM64 Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aisirket-playwright" --no-save playwright@1.57.0
+          "$RUNNER_TEMP/aisirket-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          umask 077
+          .venv/bin/python -c 'import secrets; print("BOSS_PASSWORD="+secrets.token_urlsafe(24)); print("SESSION_KEY="+secrets.token_urlsafe(48))' > .env
+          docker compose up -d --build --wait --wait-timeout 90
+          NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/browser-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oracle-arm64-tested
+          path: oracle-build/
+          if-no-files-found: error
+          retention-days: 7
+
+  approve-oracle:
+    needs: arm64
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'yunussvnc/aisirket' &&
+      github.actor == 'yunussvnc' &&
+      github.triggering_actor == 'yunussvnc' &&
+      inputs.approve_oracle == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: oracle-production
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: oracle-arm64-tested
+          path: oracle-approved
+      - run: cd oracle-approved && sha256sum --check SHA256SUMS
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: oracle-approved/image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oracle-arm64-approved
+          path: oracle-approved/
+          if-no-files-found: error
+          retention-days: 7

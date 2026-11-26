@@ -61,3 +61,14 @@ def test_evren_errors_and_usage():
         assert client.plan("valid", "Kapsamı incele").status == "ok"
         invalid = client.plan("invalid", "Kapsamı incele")
         assert invalid.status == "invalid_response" and invalid.usage.total_tokens == 250
+
+
+def test_openapi_is_read_only_and_sends_no_key():
+    def handler(request):
+        assert str(request.url) == "https://evren-llmapi.ssyz.org.tr/openapi.json"
+        assert request.method == "GET"
+        assert "Authorization" not in request.headers
+        return httpx.Response(200, json={"paths": {}})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        assert EvrenClient(http, "test-credential").request("GET", "/openapi.json") == {"paths": {}}
