@@ -10,7 +10,6 @@
   kalıcılık, lease kurtarma, deneme sınırı, iptal ve audit kaydı test edildi.
 - Faz 03 kısmi. Şema doğrulamalı yerel mock Atlas planlayıcısı çalışıyor. Model
   yönlendirme, bütçe rezervasyonu ve canlı adaptörler bekliyor.
-- Faz 14–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
 - Faz 03 güncellemesi. İsteğe bağlı yerel Ollama yönlendirmesi ve mock fallback
   HTTP test doubles ile doğrulandı. Gerçek Ollama kurulumu çalıştırılmadı.
 - Faz 04 yerel kabul kriterleri doğrulandı. Mock keşif, manuel kayıt ve CSV
@@ -31,7 +30,7 @@
 - Faz 07 yerel API kabul akışı doğrulandı. Kaynak bağlantılı fırsat ekleniyor,
   CV'den kullanıcı tarafından bildirilen becerilerle eşleştiriliyor ve
   başvuru taslağı oluşturuluyor. Canlı ilan keşfi, CV dosyası ayrıştırma,
-  başvuru takibi ve panel açık.
+  başvuru takibi açık.
 - Faz 08 yerel finans kabul akışı doğrulandı. Kuruş cinsinden bütçe rezervasyonu
   eşzamanlı isteklerde limiti koruyor. Atlas veri özeti potansiyel teklif
   değerini, gideri ve kaydedilen tahsilatı ayrı raporluyor. AI maliyeti
@@ -55,3 +54,9 @@
   Secure oturum çerezi ve veritabanı sağlık kontrolü doğrulandı.
   Yedek ayrı veritabanına geri yüklendi. Canlı dağıtım ve merkezi
   izleme açık.
+- Faz 14 hazırlık akışı doğrulandı. Kaynak inceleme kaydı ve pilot ölçüm
+  raporu eklendi. SerpAPI erişimi ve izinli gerçek veri kümesi bulunmadığı
+  için gerçek pilot hedefleri doğrulanmadı.
+- Faz 15 mimari yol haritası hazır. Üyelik, tenant izolasyonu, abonelik,
+  faturalama, şirket şablonları, marketplace ve white-label için kabul
+  ölçütleri yazıldı. SaaS uygulamasına pilot doğrulamasından sonra geçilir.

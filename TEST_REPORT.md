@@ -60,3 +60,8 @@ hedefli anahtar deseni kontrolü ve .env dosyasının Git dışı olması doğru
 Faz 13'te ayrı Compose projesi yerel TLS sertifikası güven zincirine eklenerek
 doğrulandı. HTTPS sağlık yanıtı, Secure oturum ve 25 çalışan listesi geçti.
 Yedek ve geri yükleme betikleri ayrı veritabanında 25 kayıt döndürdü.
+
+Faz 14'te 18 pytest testi geçti. Rapor, kaynaklı fakat incelemesi eksik
+kaydı ayrı saydı ve mock kaydın pilot incelemesine alınmasını engelledi.
+Sentetik veri yalnızca geçici test veritabanında kullanıldı.
+Ruff ve mypy geçti. Faz 15 teslimi mimari yol haritasıdır.
