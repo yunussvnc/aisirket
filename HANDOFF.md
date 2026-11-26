@@ -12,3 +12,6 @@ canlı dağıtım için V7.0 onay koşullarını uygulayın.
 Faz 04 yerel kabul akışı hazır. Sıradaki faz CRM ve satış. İlk adım işletme
 kaydıyla bağlantılı müşteri adayları, aşamalar ve onay gerektiren teklif
 taslakları. Canlı SerpAPI ve Faz 03 açık kalemlerini ayrıca takip edin.
+
+Faz 05 API çekirdeği eklendi ve test edildi. Önce CRM liste ve Kanban
+görünümlerini, hizmet kataloğunu ve analizden teklif üretimini tamamlayın.

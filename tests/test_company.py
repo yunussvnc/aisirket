@@ -159,3 +159,31 @@ def test_discovery_import(database, monkeypatch):
         assert result["findings"][-1]["verification"] == "provided_snapshot"
         assert result["findings"][-1]["observed_at"]
         assert client.post(path, json={"html": "<title>Kafe</title>"}).json()["score"] == 45
+
+
+def test_crm_proposal_and_opt_out(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    engine.dispose()
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        assert client.get("/api/leads").status_code == 401
+        assert client.post("/api/session", json={"username": "patron", "password": "local test password"}).status_code == 204
+        client.post("/api/businesses", json={"name": "Kafe", "category": "Kafe", "city": "Mersin"}).raise_for_status()
+        business_id = client.get("/api/businesses").json()[0]["id"]
+        lead_id = client.post(f"/api/leads/{business_id}").json()["id"]
+        assert client.post(f"/api/leads/{business_id}").json()["id"] == lead_id
+        path = f"/api/leads/{lead_id}/proposals"
+        assert client.post(path, json={"scope": "Dijital menü", "price_kurus": 0}).status_code == 422
+        draft = {"scope": "Dijital menü", "price_kurus": 500_000}
+        proposal = client.post(path, json=draft).raise_for_status().json()
+        assert proposal["status"] == "awaiting_approval"
+        assert client.post(path, json=draft).status_code == 409
+        decision = f"{path}/{proposal['id']}/decision"
+        assert client.post(decision, json={"status": "approved"}).json() == {"status": "approved"}
+        assert client.get("/api/leads").json()[0]["status"] == "qualified"
+        assert client.post(decision, json={"status": "approved"}).status_code == 409
+        proposal = client.post(path, json=draft).raise_for_status().json()
+        assert client.post(f"/api/leads/{lead_id}/opt-out").status_code == 204
+        assert client.post(f"{path}/{proposal['id']}/decision", json={"status": "approved"}).status_code == 409
+        assert client.post(path, json=draft).status_code == 409

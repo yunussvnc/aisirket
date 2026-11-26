@@ -24,3 +24,6 @@ hesaplanması doğrulandı. SerpAPI adaptörü HTTP simülasyonuyla test edildi.
 Ruff, mypy ve JavaScript sözdizimi kontrolü geçti.
 Chromium'da panelden mock keşif, puan gösterimi ve aynı aramada mükerrer
 kaydın engellenmesi de doğrulandı.
+
+Faz 05 başlangıcında 11 pytest testi geçti. Yeni CRM testi adayın tekilleşmesini,
+fiyat doğrulamasını, patron kararını ve opt-out sonrası engellemeyi kapsadı.

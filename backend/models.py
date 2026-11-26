@@ -101,3 +101,26 @@ class Business(Base):
     address_key: Mapped[str | None] = mapped_column(String(700))
     collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     data: Mapped[dict[str, object]] = mapped_column(JSON)
+
+
+class Lead(Base):
+    __tablename__ = "leads"
+    __table_args__ = (
+        CheckConstraint("status IN ('discovered','awaiting_approval','qualified','opted_out')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), unique=True)
+    status: Mapped[str] = mapped_column(String(24), default="discovered")
+
+
+class Proposal(Base):
+    __tablename__ = "proposals"
+    __table_args__ = (
+        CheckConstraint("price_kurus > 0"),
+        CheckConstraint("status IN ('awaiting_approval','approved','rejected')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    scope: Mapped[str] = mapped_column(String(2000))
+    price_kurus: Mapped[int]
+    status: Mapped[str] = mapped_column(String(24), default="awaiting_approval")

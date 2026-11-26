@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 import os
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Literal
 from typing import Annotated
 
 import httpx
@@ -15,7 +16,7 @@ from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
-from backend.models import Business, Company, Department, Employee, EmployeePermission, Goal, Task, User
+from backend.models import Business, Company, Department, Employee, EmployeePermission, Goal, Lead, Proposal, Task, User
 from backend.security import hash_password, verify_password
 from backend.workflow import cancel_goal, create_goal
 
@@ -188,6 +189,78 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         db.commit()
         return result
 
+    @app.get("/api/leads")
+    def crm_leads(db: Db, user: Patron) -> list[dict[str, object]]:
+        records = db.execute(
+            select(Lead, Business).join(Business, Business.id == Lead.business_id)
+            .where(Business.company_id == user.company_id).order_by(Lead.id.desc()).limit(200)
+        )
+        return [
+            {"id": lead.id, "business_id": business.id, "business_name": business.data["name"],
+             "status": lead.status} for lead, business in records
+        ]
+
+    @app.post("/api/leads/{business_id}")
+    def add_lead(business_id: int, db: Db, user: Patron) -> dict[str, int]:
+        business = db.scalar(select(Business).where(Business.id == business_id,
+                             Business.company_id == user.company_id).with_for_update())
+        if business is None:
+            raise HTTPException(404, "İşletme bulunamadı")
+        lead = db.scalar(select(Lead).where(Lead.business_id == business.id))
+        if lead is None:
+            lead = Lead(business_id=business.id)
+            db.add(lead)
+            db.flush()
+        lead_id = lead.id
+        db.commit()
+        return {"id": lead_id}
+
+    def lock_lead(db: Session, company_id: int, lead_id: int) -> Lead:
+        lead = db.scalar(select(Lead).join(Business, Business.id == Lead.business_id)
+                         .where(Lead.id == lead_id, Business.company_id == company_id)
+                         .with_for_update(of=Lead))
+        if lead is None:
+            raise HTTPException(404, "Müşteri adayı bulunamadı")
+        return lead
+
+    @app.post("/api/leads/{lead_id}/proposals", status_code=201)
+    def draft_proposal(lead_id: int, payload: ProposalInput, db: Db, user: Patron) -> dict[str, object]:
+        lead = lock_lead(db, user.company_id, lead_id)
+        if lead.status in {"opted_out", "awaiting_approval"}:
+            raise HTTPException(409, "Bu aday için yeni taslak oluşturulamaz")
+        proposal = Proposal(lead_id=lead.id, scope=payload.scope, price_kurus=payload.price_kurus)
+        db.add(proposal)
+        lead.status = "awaiting_approval"
+        db.flush()
+        result = {"id": proposal.id, "status": proposal.status}
+        db.commit()
+        return result
+
+    @app.post("/api/leads/{lead_id}/opt-out", status_code=204)
+    def opt_out(lead_id: int, db: Db, user: Patron) -> None:
+        lead = lock_lead(db, user.company_id, lead_id)
+        lead.status = "opted_out"
+        for proposal in db.scalars(select(Proposal).where(
+            Proposal.lead_id == lead_id, Proposal.status == "awaiting_approval"
+        )):
+            proposal.status = "rejected"
+        db.commit()
+
+    @app.post("/api/leads/{lead_id}/proposals/{proposal_id}/decision")
+    def decide_proposal(
+        lead_id: int, proposal_id: int, payload: ProposalDecision, db: Db, user: Patron
+    ) -> dict[str, str]:
+        lead = lock_lead(db, user.company_id, lead_id)
+        proposal = db.scalar(select(Proposal).where(Proposal.id == proposal_id, Proposal.lead_id == lead.id))
+        if proposal is None:
+            raise HTTPException(404, "Teklif bulunamadı")
+        if lead.status != "awaiting_approval" or proposal.status != "awaiting_approval":
+            raise HTTPException(409, "Teklif karar beklemiyor")
+        proposal.status = payload.status
+        lead.status = "qualified" if payload.status == "approved" else "discovered"
+        db.commit()
+        return {"status": payload.status}
+
     return app
 
 
@@ -198,6 +271,15 @@ class Credentials(BaseModel):
 
 class Instruction(BaseModel):
     instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+class ProposalInput(BaseModel):
+    scope: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+    price_kurus: int = Field(gt=0, le=2_000_000_000, strict=True)
+
+
+class ProposalDecision(BaseModel):
+    status: Literal["approved", "rejected"]
 
 
 class HtmlInput(BaseModel):

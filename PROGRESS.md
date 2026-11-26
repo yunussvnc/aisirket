@@ -10,7 +10,7 @@
   kalıcılık, lease kurtarma, deneme sınırı, iptal ve audit kaydı test edildi.
 - Faz 03 kısmi. Şema doğrulamalı yerel mock Atlas planlayıcısı çalışıyor. Model
   yönlendirme, bütçe rezervasyonu ve canlı adaptörler bekliyor.
-- Faz 05–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
+- Faz 06–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
 - Faz 03 güncellemesi. İsteğe bağlı yerel Ollama yönlendirmesi ve mock fallback
   HTTP test doubles ile doğrulandı. Gerçek Ollama kurulumu çalıştırılmadı.
 - Faz 04 yerel kabul kriterleri doğrulandı. Mock keşif, manuel kayıt ve CSV
@@ -18,3 +18,6 @@
   bulguları ve verilen HTML üzerinden açıklanabilir puan hesaplanıyor.
   SerpAPI canlı çağrısı, kota/cache, bulanık eşleşme ve canlı tarayıcı
   analizi bekliyor. Firecrawl isteğe bağlı ve henüz eklenmedi.
+- Faz 05 başladı. Müşteri adayı, fiyat ve kapsam içeren taslak, patron kararı
+  ve iletişim dışı kalma API'leri PostgreSQL testinden geçti. Katalog, otomatik
+  teklif üretimi, Kanban ve görüşme akışı açık.
