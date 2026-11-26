@@ -35,3 +35,6 @@ Chromium'da CSV aktarımı, CRM’e ekleme, taslak ve patron onayı geçti.
 Faz 06'da 12 pytest testi geçti. Üç şablon için oturum kontrolü, HTML kaçışlama,
 sandbox, ZIP içeriği ve geçersiz şablon doğrulandı. Ruff ve mypy geçti.
 Chromium'da 375 px genişlikte demo başlığı ve yatay taşma kontrolü geçti.
+
+Faz 07'de 13 pytest testi geçti. İş fırsatında oturum, kaynak URL, tekilleştirme,
+beceri puanı ve eksik beceriyi taslağa eklememe doğrulandı. Ruff ve mypy geçti.

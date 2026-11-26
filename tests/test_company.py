@@ -223,3 +223,24 @@ def test_demo_preview_and_export(database):
                 assert files.namelist() == ["index.html"]
                 assert files.read("index.html") == html.content
         assert client.get(path, params={"template": "unknown"}).status_code == 422
+
+
+def test_opportunity_matching(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    engine.dispose()
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        assert client.get("/api/opportunities").status_code == 401
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        payload = {"title": "Backend", "source_url": "https://example.com/job", "skills": ["Python", "SQL", "C++"]}
+        row = client.post("/api/opportunities", json=payload).raise_for_status().json()
+        assert client.post("/api/opportunities", json=payload).json() == row
+        assert client.get("/api/opportunities").json()[0]["source_url"] == payload["source_url"]
+        path = f"/api/opportunities/{row['id']}/match"
+        match = client.post(path, json={"skills": [" python ", "C++", "C++"]}).raise_for_status().json()
+        assert match["score"] == 67
+        assert match["matched"] == ["Python", "C++"]
+        assert match["missing"] == ["SQL"]
+        assert "SQL" not in match["draft"]
+        assert client.post(path, json={"skills": [" "]}).status_code == 422

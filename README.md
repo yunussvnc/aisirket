@@ -64,3 +64,10 @@ Bu fiyatlar pilot örneğidir. Onay, yerel kayıt durumunu değiştirir.
 İşletme kartında restoran, berber veya güzellik merkezi şablonunu seçip
 önizleyin veya tek HTML dosyası içeren ZIP alın. Demo işletme adı ve şehrini
 kullanır. Örnek kapsam, gerçek hizmet ve fiyat bilgisiyle karıştırılmamalıdır.
+
+## İş ve freelance fırsatları
+
+`POST /api/opportunities` ile ilan başlığı, kaynak bağlantısı ve gerekli
+becerileri saklayın. `POST /api/opportunities/{id}/match` uç noktasına CV'nizdeki
+becerileri gönderin. Yanıt eşleşen ve eksik becerileri, 0–100 puanı ve düzenlenebilir
+başvuru taslağını içerir.

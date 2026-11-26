@@ -18,3 +18,6 @@ görünümlerini, hizmet kataloğunu ve analizden teklif üretimini tamamlayın.
 
 Faz 05 yerel CRM akışı için panel eklendi. Faz 06 ilk hedefi, kayıtlı
 işletmeye özel mobil demo önizleme ve arşiv çıktısı.
+
+Faz 06 mobil demo ve ZIP, Faz 07 kaynak bağlantılı fırsat ve beceri eşleştirme
+akışları doğrulandı. Faz 08'de bütçe rezervasyonu, tahsilat ve rapor çekirdeği sırada.

@@ -124,3 +124,13 @@ class Proposal(Base):
     scope: Mapped[str] = mapped_column(String(2000))
     price_kurus: Mapped[int]
     status: Mapped[str] = mapped_column(String(24), default="awaiting_approval")
+
+
+class Opportunity(Base):
+    __tablename__ = "job_opportunities"
+    __table_args__ = (UniqueConstraint("company_id", "source_url"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    source_url: Mapped[str] = mapped_column(String(2048))
+    skills: Mapped[list[str]] = mapped_column(JSON)

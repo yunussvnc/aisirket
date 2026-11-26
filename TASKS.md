@@ -9,5 +9,6 @@
 | DISC-01 | 04 | P0 | tested | CORE-01 | Yerel keşif, CSV, tekilleştirme ve puanlama | backend/discovery.py, migrations/versions/0003_business_discovery.py; canlı kontroller açık |
 | CRM-01 | 05 | P0 | tested | DISC-01 | Aday, taslak, karar ve opt-out API testinden geçti | backend/api.py, migrations/versions/0004_lead_and_proposal_workflow.py; sabit pilot katalog ve Kanban doğrulandı; görüşme ve düzenlenebilir katalog açık |
 | DEMO-01 | 06 | P0 | tested | DISC-01 | Mobil HTML önizleme ve üç şablonun ZIP çıktısı | backend/demo.py; QR, ekran görüntüsü ve proje alanları açık |
-| REVENUE-01 | 07–10 | P0 | not_started | DISC-01 | Satış, CRM, demo, freelance, finans ve operasyon senaryoları | E2E A–F bekliyor |
+| JOB-01 | 07 | P0 | tested | CORE-01 | Kaynak bağlantılı fırsat ve beceri eşleştirme | backend/opportunities.py; canlı kaynak, CV ayrıştırma ve panel açık |
+| REVENUE-01 | 08–10 | P0 | not_started | DISC-01 | Satış, CRM, demo, freelance, finans ve operasyon senaryoları | E2E A–F bekliyor |
 | RELEASE-01 | 11–15 | P1 | not_started | REVENUE-01 | UX, güvenlik, dağıtım, pilot ve SaaS kapıları | Tam tarayıcı senaryoları ve bağımlılık güvenlik taraması bekliyor |

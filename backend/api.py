@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
-from backend.models import Business, Company, Department, Employee, EmployeePermission, Goal, Lead, Proposal, Task, User
+from backend.models import Business, Company, Department, Employee, EmployeePermission, Goal, Lead, Opportunity, Proposal, Task, User
+from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.sales import catalog, recommend
 from backend.security import hash_password, verify_password
 from backend.workflow import cancel_goal, create_goal
@@ -314,6 +315,52 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
             "Content-Disposition": f'attachment; filename="demo-{business_id}-{template}.zip"',
             "Cache-Control": "private, no-store",
         })
+
+    @app.get("/api/opportunities")
+    def opportunities(db: Db, user: Patron) -> list[dict[str, object]]:
+        rows = db.scalars(select(Opportunity).where(Opportunity.company_id == user.company_id)
+                          .order_by(Opportunity.id.desc()).limit(100))
+        return [{"id": row.id, "title": row.title, "source_url": row.source_url, "skills": row.skills}
+                for row in rows]
+
+    @app.post("/api/opportunities", status_code=201)
+    def save_opportunity(payload: OpportunityInput, db: Db, user: Patron) -> dict[str, int]:
+        try:
+            skills = list(clean_skills(payload.skills).values())
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        url = str(payload.source_url)
+        if len(url) > 2048 or payload.source_url.username is not None:
+            raise HTTPException(422, "Geçerli ilan bağlantısı gerekli")
+        db.execute(text("SELECT pg_advisory_xact_lock(731524, :company_id)"), {"company_id": user.company_id})
+        row = db.scalar(select(Opportunity).where(Opportunity.company_id == user.company_id,
+                        Opportunity.source_url == url))
+        if row is None:
+            row = Opportunity(company_id=user.company_id, title=payload.title, source_url=url, skills=skills)
+            db.add(row)
+            db.flush()
+        result = {"id": row.id}
+        db.commit()
+        return result
+
+    @app.post("/api/opportunities/{opportunity_id}/match")
+    def match_opportunity(opportunity_id: int, payload: CandidateInput, db: Db, user: Patron) -> dict[str, object]:
+        row = db.scalar(select(Opportunity).where(Opportunity.id == opportunity_id,
+                        Opportunity.company_id == user.company_id))
+        if row is None:
+            raise HTTPException(404, "İş fırsatı bulunamadı")
+        try:
+            result = match_skills(row.skills, payload.skills)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        return {
+            **result,
+            "source_url": row.source_url,
+            "draft": "Merhaba, ilanınızla ilgileniyorum. Eşleşen becerilerim: "
+                     + (", ".join(result["matched"]) if result["matched"]
+                        else "Bu ilanda belirtilen beceriler için doğrulanmış eşleşme bulunamadı.")
+                     + " Taslağı göndermeden önce deneyim ve portföy bilgilerimi gözden geçireceğim.",
+        }
 
     return app
 
