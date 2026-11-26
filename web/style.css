@@ -19,3 +19,6 @@ li { padding: .65rem 0; }
 li + li { border-top: 1px solid #e6eeeb; }
 small { color: #426159; }
 #status { color: #962635; }
+#crm { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; }
+#crm article { margin-bottom: .5rem; }
+#crm button { margin: .3rem .3rem 0 0; }

@@ -27,3 +27,7 @@ kaydın engellenmesi de doğrulandı.
 
 Faz 05 başlangıcında 11 pytest testi geçti. Yeni CRM testi adayın tekilleşmesini,
 fiyat doğrulamasını, patron kararını ve opt-out sonrası engellemeyi kapsadı.
+
+Faz 05 kabul akışında 11 pytest testi, Ruff ve mypy geçti. Testler katalog,
+önerilen teklif, onay, yinelenen karar ve iletişim kapatma kurallarını kapsıyor.
+Chromium'da CSV aktarımı, CRM’e ekleme, taslak ve patron onayı geçti.

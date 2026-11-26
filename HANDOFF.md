@@ -15,3 +15,6 @@ taslakları. Canlı SerpAPI ve Faz 03 açık kalemlerini ayrıca takip edin.
 
 Faz 05 API çekirdeği eklendi ve test edildi. Önce CRM liste ve Kanban
 görünümlerini, hizmet kataloğunu ve analizden teklif üretimini tamamlayın.
+
+Faz 05 yerel CRM akışı için panel eklendi. Faz 06 ilk hedefi, kayıtlı
+işletmeye özel mobil demo önizleme ve arşiv çıktısı.

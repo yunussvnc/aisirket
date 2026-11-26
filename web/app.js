@@ -40,7 +40,7 @@ async function loadOrganization() {
     return card;
   });
   document.querySelector("#departments").replaceChildren(...departments);
-  await Promise.all([loadGoals(), loadBusinesses()]);
+  await Promise.all([loadGoals(), loadBusinesses(), loadCrm()]);
   login.hidden = true;
   logout.hidden = false;
   organization.hidden = false;
@@ -134,6 +134,12 @@ async function loadBusinesses() {
     for (const finding of business.findings) {
       row.append(element("small", `${finding.evidence} · +${finding.points} puan`));
     }
+    if (business.source !== "mock") {
+      row.append(crmButton("CRM’e ekle", async () => {
+        await crmPost(`/api/leads/${business.id}`);
+        await loadCrm();
+      }));
+    }
     return row;
   }));
 }
@@ -161,4 +167,68 @@ document.querySelector("#import-business").onclick = () => displayErrors(async (
   if (!file || file.size > 250000) throw new Error("250 KB veya daha küçük bir CSV seçin.");
   await submitBusiness("/api/businesses/csv", {content: await file.text()});
 });
+function crmButton(label, action) {
+  const button = element("button", label);
+  button.onclick = () => displayErrors(action);
+  return button;
+}
+
+async function crmPost(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: body && JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error("CRM işlemi tamamlanamadı.");
+}
+
+async function loadCrm() {
+  const response = await fetch("/api/leads");
+  if (!response.ok) throw new Error("CRM kayıtları alınamadı.");
+  const leads = await response.json();
+  const columns = {
+    discovered: "Yeni aday", awaiting_approval: "Onay bekliyor",
+    qualified: "Nitelikli", opted_out: "İletişim kapalı",
+  };
+  const board = await Promise.all(Object.entries(columns).map(async ([status, name]) => {
+    const column = element("section", "");
+    column.append(element("h3", name));
+    for (const lead of leads.filter((item) => item.status === status)) {
+      const card = element("article", "");
+      card.append(element("strong", lead.business_name));
+      const path = `/api/leads/${lead.id}`;
+      if (["discovered", "qualified"].includes(status)) {
+        card.append(crmButton("Teklif taslağı oluştur", async () => {
+          await crmPost(path + "/suggested-proposal");
+          await loadCrm();
+        }));
+      }
+      if (status === "awaiting_approval") {
+        const drafts = await fetch(path + "/proposals");
+        if (!drafts.ok) throw new Error("Teklifler alınamadı.");
+        for (const draft of (await drafts.json()).filter((item) => item.status === status)) {
+          card.append(element("p", draft.scope), element("p", new Intl.NumberFormat("tr-TR", {
+            style: "currency", currency: "TRY",
+          }).format(draft.price_kurus / 100)));
+          for (const [decision, label] of [["approved", "Onayla"], ["rejected", "Reddet"]]) {
+            card.append(crmButton(label, async () => {
+              await crmPost(`${path}/proposals/${draft.id}/decision`, {status: decision});
+              await loadCrm();
+            }));
+          }
+        }
+      }
+      if (status !== "opted_out") {
+        card.append(crmButton("İletişimi kapat", async () => {
+          await crmPost(path + "/opt-out");
+          await loadCrm();
+        }));
+      }
+      column.append(card);
+    }
+    return column;
+  }));
+  document.querySelector("#crm").replaceChildren(...board);
+}
+
 displayErrors(loadOrganization);

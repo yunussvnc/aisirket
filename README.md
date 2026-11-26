@@ -52,3 +52,9 @@ anlık görüntüsünü incelemek için `POST /api/businesses/{id}/html` kullan�
 SerpAPI isteği varsayılan olarak kapalıdır. Doğrudan çalıştırılan API sürecinde
 `SERPAPI_ENABLED=1` ve güvenli şekilde sağlanan `SERPAPI_API_KEY` ile etkinleşir.
 Canlı kullanımdan önce kota, erişim maliyeti ve veri saklama koşulları doğrulanmalıdır.
+
+## Satış ve CRM
+
+Panelden manuel veya CSV işletmesini CRM'e alın. Kanban üzerinden iş kategorisine
+uygun taslak oluşturun, kapsamı ve örnek taban fiyatı inceleyin ve karar verin.
+Bu fiyatlar pilot örneğidir. Onay, yerel kayıt durumunu değiştirir.

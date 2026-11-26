@@ -42,6 +42,20 @@ async function run() {
     await page.getByRole("button", { name: "Örnek işletme keşfet" }).click();
     await page.getByText("0 eklendi, 1 mükerrer kayıt.").waitFor();
     assert.equal(await business.count(), 1);
+    const leadName = "[YEREL TEST] Kafe " + Date.now();
+    await page.locator("#business-csv").setInputFiles({
+      name: "test.csv", mimeType: "text/csv",
+      buffer: Buffer.from("name,category,city\n" + leadName + ",Kafe,Mersin\n"),
+    });
+    await page.getByRole("button", { name: "CSV içe aktar" }).click();
+    await page.locator("#businesses li").filter({ hasText: leadName })
+      .getByRole("button", { name: "CRM’e ekle" }).click();
+    const lead = page.locator("#crm article").filter({ hasText: leadName });
+    await lead.getByRole("button", { name: "Teklif taslağı oluştur" }).click();
+    await lead.getByText(/Dijital menü/).waitFor();
+    await lead.getByRole("button", { name: "Onayla" }).click();
+    await page.locator("#crm section").filter({ has: page.getByRole("heading", { name: "Nitelikli" }) })
+      .getByText(leadName).waitFor();
     await page.getByRole("button", { name: "Çıkış yap" }).click();
     await page.getByRole("heading", { name: "Patron girişi" }).waitFor();
     console.log("Chromium smoke passed");

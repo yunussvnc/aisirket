@@ -187,3 +187,13 @@ def test_crm_proposal_and_opt_out(database):
         assert client.post(f"/api/leads/{lead_id}/opt-out").status_code == 204
         assert client.post(f"{path}/{proposal['id']}/decision", json={"status": "approved"}).status_code == 409
         assert client.post(path, json=draft).status_code == 409
+        assert client.get(f"{path}").json()[0]["status"] == "rejected"
+        assert len(client.get("/api/services").json()) == 3
+
+        client.post("/api/businesses", json={"name": "Yeni Kafe", "category": "Kafe", "city": "Hatay"}).raise_for_status()
+        business_id = client.get("/api/businesses").json()[0]["id"]
+        lead_id = client.post(f"/api/leads/{business_id}").json()["id"]
+        assert client.post(f"/api/leads/{lead_id}/suggested-proposal").status_code == 201
+        record = client.get(f"/api/leads/{lead_id}/proposals").json()[0]
+        assert record["price_kurus"] == 500_000
+        assert "Yeni Kafe" in record["scope"] and "Fırsat puanı" in record["scope"]

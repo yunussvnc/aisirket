@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.models import Business, Company, Department, Employee, EmployeePermission, Goal, Lead, Proposal, Task, User
+from backend.sales import catalog, recommend
 from backend.security import hash_password, verify_password
 from backend.workflow import cancel_goal, create_goal
 
@@ -223,9 +224,39 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
             raise HTTPException(404, "Müşteri adayı bulunamadı")
         return lead
 
+    @app.get("/api/services")
+    def services(user: Patron) -> list[dict[str, object]]:
+        return catalog()
+
+    @app.get("/api/leads/{lead_id}/proposals")
+    def proposals(lead_id: int, db: Db, user: Patron) -> list[dict[str, object]]:
+        lead = db.scalar(select(Lead).join(Business, Business.id == Lead.business_id)
+                         .where(Lead.id == lead_id, Business.company_id == user.company_id))
+        if lead is None:
+            raise HTTPException(404, "Müşteri adayı bulunamadı")
+        return [
+            {"id": row.id, "scope": row.scope, "price_kurus": row.price_kurus, "status": row.status}
+            for row in db.scalars(select(Proposal).where(Proposal.lead_id == lead.id)
+                                  .order_by(Proposal.id.desc()).limit(50))
+        ]
+
+    @app.post("/api/leads/{lead_id}/suggested-proposal", status_code=201)
+    def suggest_proposal(lead_id: int, db: Db, user: Patron) -> dict[str, object]:
+        lead = lock_lead(db, user.company_id, lead_id)
+        business = db.get_one(Business, lead.business_id)
+        service = recommend(business.data)
+        scope = (
+            f"{business.data['name']} için {service.name}. Kapsam: {service.scope}. "
+            f"Kaynak: {business.source}. Fırsat puanı: {business.data['score']}/100. "
+            "Kapsam ve fiyat patron incelemesine tabidir."
+        )
+        return save_proposal(lead, ProposalInput(scope=scope, price_kurus=service.minimum_kurus), db)
+
     @app.post("/api/leads/{lead_id}/proposals", status_code=201)
     def draft_proposal(lead_id: int, payload: ProposalInput, db: Db, user: Patron) -> dict[str, object]:
-        lead = lock_lead(db, user.company_id, lead_id)
+        return save_proposal(lock_lead(db, user.company_id, lead_id), payload, db)
+
+    def save_proposal(lead: Lead, payload: ProposalInput, db: Session) -> dict[str, object]:
         if lead.status in {"opted_out", "awaiting_approval"}:
             raise HTTPException(409, "Bu aday için yeni taslak oluşturulamaz")
         proposal = Proposal(lead_id=lead.id, scope=payload.scope, price_kurus=payload.price_kurus)

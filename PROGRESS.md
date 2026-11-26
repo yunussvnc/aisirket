@@ -21,3 +21,7 @@
 - Faz 05 başladı. Müşteri adayı, fiyat ve kapsam içeren taslak, patron kararı
   ve iletişim dışı kalma API'leri PostgreSQL testinden geçti. Katalog, otomatik
   teklif üretimi, Kanban ve görüşme akışı açık.
+- Faz 05 yerel kabul akışı hazır. CSV işletmesi CRM adayına dönüşüyor,
+  önerilen kapsam ve örnek taban fiyatla taslak hazırlanıyor ve patron
+  karar verebiliyor. Canlı satış kanalları, görüşme akışı ve düzenlenebilir
+  veritabanı kataloğu açık.
