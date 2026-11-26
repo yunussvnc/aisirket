@@ -31,3 +31,7 @@ fiyat doğrulamasını, patron kararını ve opt-out sonrası engellemeyi kapsad
 Faz 05 kabul akışında 11 pytest testi, Ruff ve mypy geçti. Testler katalog,
 önerilen teklif, onay, yinelenen karar ve iletişim kapatma kurallarını kapsıyor.
 Chromium'da CSV aktarımı, CRM’e ekleme, taslak ve patron onayı geçti.
+
+Faz 06'da 12 pytest testi geçti. Üç şablon için oturum kontrolü, HTML kaçışlama,
+sandbox, ZIP içeriği ve geçersiz şablon doğrulandı. Ruff ve mypy geçti.
+Chromium'da 375 px genişlikte demo başlığı ve yatay taşma kontrolü geçti.

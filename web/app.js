@@ -134,6 +134,27 @@ async function loadBusinesses() {
     for (const finding of business.findings) {
       row.append(element("small", `${finding.evidence} · +${finding.points} puan`));
     }
+    const demoControls = element("div", "");
+    const select = element("select", "");
+    select.setAttribute("aria-label", "Demo şablonu");
+    for (const [value, label] of [["restaurant", "Restoran"], ["barber", "Berber"], ["beauty", "Güzellik merkezi"]]) {
+      const option = element("option", label);
+      option.value = value;
+      select.append(option);
+    }
+    const preview = element("a", "Demo önizle");
+    preview.target = "_blank";
+    preview.rel = "noopener";
+    const download = element("a", "ZIP indir");
+    const updateDemo = () => {
+      const base = `/api/businesses/${business.id}/demo`;
+      preview.href = `${base}?template=${select.value}`;
+      download.href = `${base}.zip?template=${select.value}`;
+    };
+    select.onchange = updateDemo;
+    updateDemo();
+    demoControls.append(select, document.createTextNode(" "), preview, document.createTextNode(" "), download);
+    row.append(demoControls);
     if (business.source !== "mock") {
       row.append(crmButton("CRM’e ekle", async () => {
         await crmPost(`/api/leads/${business.id}`);

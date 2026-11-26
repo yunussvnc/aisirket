@@ -8,13 +8,14 @@ from typing import Annotated
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
+from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.models import Business, Company, Department, Employee, EmployeePermission, Goal, Lead, Proposal, Task, User
 from backend.sales import catalog, recommend
@@ -291,6 +292,28 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         lead.status = "qualified" if payload.status == "approved" else "discovered"
         db.commit()
         return {"status": payload.status}
+
+    def business_demo(db: Session, company_id: int, business_id: int, template: DemoTemplate) -> str:
+        business = db.scalar(select(Business).where(Business.id == business_id,
+                             Business.company_id == company_id))
+        if business is None:
+            raise HTTPException(404, "İşletme bulunamadı")
+        return render_demo(str(business.data["name"]), str(business.data["city"]), template)
+
+    @app.get("/api/businesses/{business_id}/demo", response_class=HTMLResponse)
+    def preview_demo(business_id: int, template: DemoTemplate, db: Db, user: Patron) -> HTMLResponse:
+        return HTMLResponse(business_demo(db, user.company_id, business_id, template), headers={
+            "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+            "Cache-Control": "private, no-store",
+        })
+
+    @app.get("/api/businesses/{business_id}/demo.zip")
+    def export_demo(business_id: int, template: DemoTemplate, db: Db, user: Patron) -> Response:
+        content = zip_demo(business_demo(db, user.company_id, business_id, template))
+        return Response(content, media_type="application/zip", headers={
+            "Content-Disposition": f'attachment; filename="demo-{business_id}-{template}.zip"',
+            "Cache-Control": "private, no-store",
+        })
 
     return app
 

@@ -10,7 +10,7 @@
   kalıcılık, lease kurtarma, deneme sınırı, iptal ve audit kaydı test edildi.
 - Faz 03 kısmi. Şema doğrulamalı yerel mock Atlas planlayıcısı çalışıyor. Model
   yönlendirme, bütçe rezervasyonu ve canlı adaptörler bekliyor.
-- Faz 06–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
+- Faz 07–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
 - Faz 03 güncellemesi. İsteğe bağlı yerel Ollama yönlendirmesi ve mock fallback
   HTTP test doubles ile doğrulandı. Gerçek Ollama kurulumu çalıştırılmadı.
 - Faz 04 yerel kabul kriterleri doğrulandı. Mock keşif, manuel kayıt ve CSV
@@ -25,3 +25,6 @@
   önerilen kapsam ve örnek taban fiyatla taslak hazırlanıyor ve patron
   karar verebiliyor. Canlı satış kanalları, görüşme akışı ve düzenlenebilir
   veritabanı kataloğu açık.
+- Faz 06 yerel demo akışı eklendi. Restoran, berber ve güzellik merkezi için
+  kayıtlı işletmeden mobil HTML önizleme ve ZIP üretiliyor. QR, ekran görüntüsü
+  ve proje çalışma alanları sonraki çalışma kalemleri.

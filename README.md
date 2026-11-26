@@ -58,3 +58,9 @@ Canlı kullanımdan önce kota, erişim maliyeti ve veri saklama koşulları do�
 Panelden manuel veya CSV işletmesini CRM'e alın. Kanban üzerinden iş kategorisine
 uygun taslak oluşturun, kapsamı ve örnek taban fiyatı inceleyin ve karar verin.
 Bu fiyatlar pilot örneğidir. Onay, yerel kayıt durumunu değiştirir.
+
+## İşletme demosu
+
+İşletme kartında restoran, berber veya güzellik merkezi şablonunu seçip
+önizleyin veya tek HTML dosyası içeren ZIP alın. Demo işletme adı ve şehrini
+kullanır. Örnek kapsam, gerçek hizmet ve fiyat bilgisiyle karıştırılmamalıdır.

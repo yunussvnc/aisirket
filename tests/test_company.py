@@ -1,5 +1,7 @@
 import os
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
+from zipfile import ZipFile
 from uuid import uuid4
 
 import pytest
@@ -197,3 +199,27 @@ def test_crm_proposal_and_opt_out(database):
         record = client.get(f"/api/leads/{lead_id}/proposals").json()[0]
         assert record["price_kurus"] == 500_000
         assert "Yeni Kafe" in record["scope"] and "Fırsat puanı" in record["scope"]
+
+
+def test_demo_preview_and_export(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    engine.dispose()
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        assert client.get("/api/businesses/1/demo?template=restaurant").status_code == 401
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        client.post("/api/businesses", json={"name": "<script>alert(1)</script>", "category": "Kafe", "city": "Mersin"}).raise_for_status()
+        business_id = client.get("/api/businesses").json()[0]["id"]
+        path = f"/api/businesses/{business_id}/demo"
+        for template in ("restaurant", "barber", "beauty"):
+            query = {"template": template}
+            html = client.get(path, params=query).raise_for_status()
+            assert "<script>" not in html.text
+            assert "width=device-width" in html.text
+            assert "sandbox" in html.headers["content-security-policy"]
+            archive = client.get(path + ".zip", params=query).raise_for_status()
+            with ZipFile(BytesIO(archive.content)) as files:
+                assert files.namelist() == ["index.html"]
+                assert files.read("index.html") == html.content
+        assert client.get(path, params={"template": "unknown"}).status_code == 422

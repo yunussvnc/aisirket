@@ -12,7 +12,8 @@ async function run() {
     executablePath: process.env.BROWSER_EXECUTABLE_PATH || undefined,
   });
   try {
-    const page = await browser.newPage();
+    const context = await browser.newContext();
+    const page = await context.newPage();
     await page.goto("http://127.0.0.1:8000/");
     await page.getByRole("heading", { name: "Patron girişi" }).waitFor();
     await page.getByLabel("Kullanıcı adı").fill(config.BOSS_USERNAME || "patron");
@@ -42,6 +43,13 @@ async function run() {
     await page.getByRole("button", { name: "Örnek işletme keşfet" }).click();
     await page.getByText("0 eklendi, 1 mükerrer kayıt.").waitFor();
     assert.equal(await business.count(), 1);
+    const demoUrl = await business.getByRole("link", { name: "Demo önizle" }).getAttribute("href");
+    const mobile = await page.context().newPage();
+    await mobile.setViewportSize({ width: 375, height: 800 });
+    await mobile.goto(new URL(demoUrl, page.url()).href);
+    await mobile.getByRole("heading", { name: "Dijital menü" }).waitFor();
+    assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 375);
+    await mobile.close();
     const leadName = "[YEREL TEST] Kafe " + Date.now();
     await page.locator("#business-csv").setInputFiles({
       name: "test.csv", mimeType: "text/csv",
