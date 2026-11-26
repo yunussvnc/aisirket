@@ -16,3 +16,8 @@ Faz 03 EVREN için EVREN_ANALYSIS.md sırasını uygulayın. Önce resmî OpenAP
 salt okunur model/fiyat, kota ve şart yanıtlarını doğrulayın. Ücretsiz CR
 koşulları kanıtlanmadan çıkarım başlatmayın. Main dalına bu teslimi göndermek
 için patron onayı gerekir.
+
+Hetzner kılavuzu SERVER_SETUP.md dosyasında. Üretim profili yerel
+prova gördü. Gerçek EVREN erişimi sağlandığında önce salt okunur bilgi
+uç noktalarını doğrulayın. Kurallar ücretsiz ve sıfır CR ise günlük
+şirket ve departman limitlerini ayarlayarak küçük bir iş deneyin.

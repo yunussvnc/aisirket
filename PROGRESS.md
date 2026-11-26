@@ -66,3 +66,12 @@
   Departman çıktıları patron tarafından kayıt altına alınır.
 - Faz 14 güncellemesi. İzinli CSV ve SerpAPI için 10 kayıtlık parti
   uç noktaları eklendi. Gerçek kaynak ve izin bulunana kadar BLOCKED.
+
+- EVREN modeli doğrulanmış ve token bütçeleri uygun olduğunda patron,
+  departman görevini PostgreSQL kuyruğuna alabilir. Sağlayıcı çağrısı
+  yalnızca ilgili şirketin özet kanıtlarını alır. Sonuç, hata ve tokenlar
+  kayda girer. Entegrasyon testleri HTTP simülasyonuyla çalıştırıldı.
+- Hetzner kurulum kılavuzu ve üretim Compose profili hazır. Ayrı yerel
+  provada HTTPS, otomatik worker restart, kalıcı kuyruk, acil durdurma
+  ve PostgreSQL geri yükleme doğrulandı. VPS satın alma ve canlı dağıtım
+  ayrı onay bekler.

@@ -75,3 +75,17 @@ durdurma regresyonları geçti. Pilot CSV ve SerpAPI testleri izin, kaynak,
 Son Chromium koşusunda patron akışı ve yeni Atlas kullanım bölümü geçti.
 Compose ayarları, Git dışı .env ve çalışan ağa ilişkin engel yeniden
 kontrol edildi.
+
+Hetzner hazırlığında ilk yeni migration testi, anonim constraint'lerin
+downgrade sırasında silinememesi nedeniyle başarısız oldu. Kısıtlar
+adlandırıldı. Son PostgreSQL regresyonunda 25 pytest testi, Ruff, mypy
+ve JavaScript sözdizimi kontrolü geçti. Departman modeli HTTP simülasyonunda
+çalıştırıldı. Şirket ve departman token sınırları, bilinmeyen kullanıma
+rezervasyon ve UTC gün devri doğrulandı.
+
+Ayrı üretim Compose projesinde güvenilir yerel TLS sertifikasıyla patron
+oturumu açıldı. Worker prosesi sonlandırıldığında Docker yeniden başlattı.
+Acil durdurmada bekleyen görev PostgreSQL'de kaldı ve sürdürme sonrası
+tamamlandı. Yedek ayrı veritabanına dönüldü ve 25 çalışan kaydı okundu.
+Bu prova yerel ortamda yapıldı.
+Son Chromium koşusunda günlük token bütçesi bölümü ve patron akışı geçti.

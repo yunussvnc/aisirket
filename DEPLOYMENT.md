@@ -37,3 +37,6 @@ veritabanında deneme geri yüklemesi yapar. Dağıtım geri dönüşünden önc
 uygulama imaj sürümünü ve migrasyon uyumluluğunu kaydedin. Uyumsuz bir şema
 için yedeği ayrı bir veritabanına yükleyip doğruladıktan sonra bağlantı
 hedefini değiştirin.
+
+Hetzner VPS profili, test komutu ve işletim adımları
+[SERVER_SETUP.md](SERVER_SETUP.md) dosyasındadır.

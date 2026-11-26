@@ -1,21 +1,30 @@
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  init: true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   db:
-    restart: unless-stopped
+    <<: *service-defaults
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for the deployment database}
   web:
-    restart: unless-stopped
+    <<: *service-defaults
     ports: !reset []
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set the deployment database URL}
       LOCAL_HTTP: "0"
   worker:
-    restart: unless-stopped
+    <<: *service-defaults
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set the deployment database URL}
   proxy:
     image: nginx:stable-alpine
-    restart: unless-stopped
+    <<: *service-defaults
     depends_on:
       web:
         condition: service_healthy

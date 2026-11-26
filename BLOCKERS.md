@@ -10,3 +10,8 @@ kimlik bilgisi bağları kontrol edilmeli. Canlı dağıtım ve ücretli işleml
   ücretsiz bitiş tarihi, token kotası ve şart kabulü doğrulanmadı.
 - İlk 10 gerçek işletme BLOCKED. İzinli CSV veya çalışan SerpAPI erişimi yok.
   PostgreSQL, izin ve 10 kayıt sınırı testleri sentetik veride çalıştırıldı.
+
+- Son yeniden denemede EVREN proxy engeli devam etti. Gerçek Atlas
+  çıkarımı, model kıyası ve gerçek departman sonucu BLOCKED.
+- Hetzner canlı kurulumuna başlanmadı. Ayrı VPS satın alma ve dağıtım
+  onayı bekleniyor.

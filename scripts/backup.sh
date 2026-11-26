@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+compose=(docker compose)
+if [[ ${AISIRKET_PRODUCTION:-0} == 1 ]]; then
+    compose=(bash "$(dirname "$0")/server-compose.sh")
+fi
 if [[ $# != 1 ]]; then
     echo "Kullanım: bash scripts/backup.sh çıktı.dump" >&2
     exit 2
@@ -12,5 +16,5 @@ if [[ -e "$out" ]]; then
 fi
 scratch=$(mktemp "${out}.XXXXXX")
 trap 'rm -f -- "$scratch"' EXIT
-docker compose exec -T db pg_dump -U aisirket -Fc aisirket > "$scratch"
+"${compose[@]}" exec -T db pg_dump -U aisirket -Fc aisirket > "$scratch"
 ln -- "$scratch" "$out"
