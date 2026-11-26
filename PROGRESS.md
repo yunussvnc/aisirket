@@ -60,3 +60,9 @@
 - Faz 15 mimari yol haritası hazır. Üyelik, tenant izolasyonu, abonelik,
   faturalama, şirket şablonları, marketplace ve white-label için kabul
   ölçütleri yazıldı. SaaS uygulamasına pilot doğrulamasından sonra geçilir.
+
+- Faz 03 güncellemesi. EVREN adaptörü, kullanım kaydı ve Atlas departman
+  ataması yerel testle doğrulandı. Canlı fiyat, kota, şart ve smoke test açık.
+  Departman çıktıları patron tarafından kayıt altına alınır.
+- Faz 14 güncellemesi. İzinli CSV ve SerpAPI için 10 kayıtlık parti
+  uç noktaları eklendi. Gerçek kaynak ve izin bulunana kadar BLOCKED.

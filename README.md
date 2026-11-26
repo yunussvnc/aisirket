@@ -87,3 +87,13 @@ oluşturun, `POST /api/finance/reservations/{id}/resolve?kind=expense` veya
 `PUT /api/operations/stop` ile `{"stopped": true}` gönderin. Durdurulan
 işin geç sonucu kaydedilmez. Çalışmaya başlamış yerel çağrının süreci,
 kendi zaman aşımına kadar devam edebilir.
+
+## EVREN
+
+Ayarları Git dışında kalan yerel `.env` dosyasına girin. Örnek dosya anahtar
+değeri içermez. `python -m backend.evren` ile salt okunur model, kota ve şart
+bilgilerini kontrol edin. Ücretsiz çağrı koşulları için EVREN_ANALYSIS.md
+dosyasına bakın. Varsayılan kurulum mock ile açılır. Doğrulanmış ayarlar için
+kurulum komutundaki Compose dosyalarına `-f infra/compose.evren.yaml` ekleyin.
+Bu ek, worker'a yerel `.env` dosyasını salt okunur bağlar. Patron panelinde
+Atlas hedefi altındaki model kullanımı ve departman görevi kayıtları ayrı görülür.

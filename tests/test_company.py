@@ -1,13 +1,18 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from zipfile import ZipFile
 
+import httpx
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from backend.api import create_app
+from backend.discovery import Listing
+from backend.evren import EvrenClient
+from backend.gateway import MockPlanner
 from backend.models import AuditEvent, Company, Employee, InternalMessage, Operations, Task
 from backend.security import hash_password, verify_password
 from backend.seed import seed
@@ -333,3 +338,94 @@ def test_pilot_report_counts_only_reviewed_sourced_records(database):
         assert client.get("/api/pilot/report").json()["observed"] == {
             "sourced_businesses": 1, "verified_businesses": 1, "qualified_leads": 1, "proposal_drafts": 1,
         }
+
+
+def test_evren_worker_assignment_and_audit(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    request_count = 0
+
+    def provider(request):
+        nonlocal request_count
+        request_count += 1
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": json.dumps(MockPlanner().plan("Kapsamı incele"))}}],
+            "usage": {"prompt_tokens": 200, "completion_tokens": 50, "total_tokens": 250},
+        })
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(provider)) as http,
+        TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client,
+    ):
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        goal = client.post("/api/goals", json={"instruction": "Kapsamı incele"}).json()["id"]
+        mock_evren = (EvrenClient(http, "test-credential"), "example")
+        assert run_once(engine, evren=mock_evren)
+        assert run_once(engine, evren=mock_evren)
+        assert not run_once(engine, evren=mock_evren)
+        assert request_count == 1
+        usage = client.get(f"/api/goals/{goal}/provider-usage").json()
+        assert usage[0]["status"] == "ok" and usage[0]["total_tokens"] == 250
+        assignments = client.get(f"/api/goals/{goal}/assignments").json()
+        assert [row["department"] for row in assignments] == ["Pazarlama", "Finans"]
+        for row, status in zip(assignments, ("completed", "failed")):
+            client.put(f"/api/assignments/{row['id']}/result", json={
+                "status": status, "output": "Kullanıcı tarafından kaydedilen çıktı",
+            }).raise_for_status()
+        assert [row["status"] for row in client.get(f"/api/goals/{goal}/assignments").json()] == ["completed", "failed"]
+    engine.dispose()
+
+
+def test_pilot_csv_batch_validation(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    engine.dispose()
+    header = "name,category,city,source_url\n"
+    rows = [
+        f"Kafe {number},Kafe,Mersin,https://example.com/listing/{number}\n"
+        for number in range(11)
+    ]
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        path = "/api/pilot/import-csv"
+        for data in (
+            {"content": header + rows[0], "source_permitted": False},
+            {"content": header + "".join(rows), "source_permitted": True},
+            {"content": header + "Kafe,Kafe,Mersin,\n", "source_permitted": True},
+        ):
+            assert client.post(path, json=data).status_code == 422
+        assert client.get("/api/pilot/report").json()["observed"]["sourced_businesses"] == 0
+        assert client.post(path, json={"content": header + "".join(rows[:10]), "source_permitted": True}
+                           ).raise_for_status().json()["imported"] == 10
+        observed = client.get("/api/pilot/report").json()["observed"]
+        assert observed["sourced_businesses"] == 10 and observed["verified_businesses"] == 0
+
+
+def test_pilot_serpapi_import_is_opt_in_and_bounded(database, monkeypatch):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    engine.dispose()
+    monkeypatch.delenv("SERPAPI_ENABLED", raising=False)
+    calls = []
+
+    def provider(client, key, city, category):
+        calls.append((city, category))
+        return [Listing(name=f"Kafe {i}", city=city, category=category,
+                        source_url=f"https://example.com/listing/{i}") for i in range(15)]
+
+    monkeypatch.setattr("backend.api.search_serpapi", provider)
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        path = "/api/pilot/discover"
+        query = {"city": "Mersin", "category": "Kafe"}
+        assert client.post(path, json={**query, "source_permitted": False}).status_code == 422
+        assert client.post(path, json={**query, "source_permitted": True}).status_code == 503
+        assert calls == []
+        monkeypatch.setenv("SERPAPI_ENABLED", "1")
+        monkeypatch.setenv("SERPAPI_API_KEY", "test-inactive-credential")
+        assert client.post(path, json={**query, "source_permitted": True}).json()["imported"] == 10
+        assert calls == [("Mersin", "Kafe")]
+        assert client.get("/api/pilot/report").json()["observed"]["verified_businesses"] == 0

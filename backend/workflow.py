@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import or_, select, text, update
 from sqlalchemy.orm import Session, aliased
 
-from backend.models import AuditEvent, Goal, InternalMessage, Operations, Task
+from backend.models import AuditEvent, DepartmentAssignment, Goal, InternalMessage, Operations, Task
 
 
 def record(db: Session, task: Task, event: str) -> None:
@@ -29,6 +29,10 @@ def cancel_goal(db: Session, goal_id: int) -> None:
     )
     for task in cancelled:
         record(db, task, "cancelled")
+    db.execute(update(DepartmentAssignment).where(
+        DepartmentAssignment.task_id.in_(select(Task.id).where(Task.goal_id == goal_id)),
+        DepartmentAssignment.status == "assigned",
+    ).values(status="cancelled"))
 
 
 def lock_operations(db: Session) -> None:
@@ -96,7 +100,7 @@ def claim(db: Session) -> tuple[int, int] | None:
 
 
 def finish(db: Session, task_id: int, attempt: int, result: str | None) -> bool:
-    task = db.scalar(select(Task).where(Task.id == task_id).with_for_update())
+    task = db.scalar(select(Task).where(Task.id == task_id).with_for_update().execution_options(populate_existing=True))
     now = datetime.now(UTC)
     if (task is None or task.status != "running" or task.attempts != attempt
             or task.lease_until is None or task.lease_until <= now):

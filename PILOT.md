@@ -22,3 +22,14 @@ Hedefler 100 doğrulanmış işletme, 20 nitelikli fırsat, 10 teklif taslağı 
 3 işletme onaylı demodur. Gerçek ödeme ve pilot demosu ayrı kanıtla ölçülür.
 Bu ortamda SerpAPI anahtarı tanımlı görülmedi ve izinli bir pilot veri kümesi
 sağlanmadı. Gerçek hedeflerin karşılandığı doğrulanmadı.
+
+İlk parti için `POST /api/pilot/import-csv` uç noktasına
+`{"content":"name,category,city,source_url\n…","source_permitted":true}`
+gönderin. Her satırda kaynak bağlantısı gerekir ve bir parti 10 kaydı geçemez.
+İzinli SerpAPI için `POST /api/pilot/discover` aynı beyanı ve en fazla 10
+sonuç sınırını uygular. Her iki akışta kayıtlar ilk aşamada inceleme bekler.
+Canlı pilot için izinli veri ve erişim BLOCKED.
+
+Patron SerpAPI hesabında şimdilik 250 arama kotası olduğunu bildirdi.
+Bu sayı sağlayıcı hesabından doğrulanmadı. Çalışan ortam SerpAPI alan adına
+bağlanamıyor. Varsayılan Compose ayarı çağrıları kapalı tutar.

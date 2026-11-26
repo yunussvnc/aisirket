@@ -87,6 +87,8 @@ async function loadGoals() {
     for (const task of goal.tasks) {
       row.append(element("span", `${task.kind} · ${task.status}${task.result ? " · " + task.result : ""}`));
     }
+    const output = element("div", "");
+    row.append(crmButton("Departman görevleri ve model kullanımı", () => loadAssignmentDetails(goal.id, output)), output);
     if (goal.tasks.some((task) => ["queued", "running"].includes(task.status))) {
       const cancel = element("button", "Bekleyen görevleri iptal et");
       cancel.onclick = () => displayErrors(async () => {
@@ -399,6 +401,33 @@ async function loadConversation(leadPath, root) {
   });
   root.replaceChildren(messages, form("inbound", "Gelen mesajı kaydet", "Gelen mock mesaj"),
     form("outbound", "Giden taslak hazırla", "Giden mock mesaj"));
+}
+
+async function loadAssignmentDetails(goalId, root) {
+  const [assignments, usage] = await Promise.all([
+    managementRequest(`/api/goals/${goalId}/assignments`),
+    managementRequest(`/api/goals/${goalId}/provider-usage`),
+  ]);
+  const records = element("ul", "");
+  const states = {assigned: "Atandı", completed: "Tamamlandı", failed: "Başarısız", cancelled: "İptal edildi"};
+  for (const assignment of assignments) {
+    const item = element("li", `${assignment.department} · ${states[assignment.status]} · ${assignment.instruction}`);
+    if (assignment.output) item.append(element("p", assignment.output));
+    if (assignment.status === "assigned") {
+      for (const [status, label] of [["completed", "Sonucu kaydet"], ["failed", "Başarısızlığı kaydet"]]) {
+        item.append(managementForm([["output", label === "Sonucu kaydet" ? "Departman çıktısı" : "Hata açıklaması", "text"]],
+          label, async ({output}) => {
+            await managementRequest(`/api/assignments/${assignment.id}/result`, "PUT", {status, output});
+            await loadAssignmentDetails(goalId, root);
+          }));
+      }
+    }
+    records.append(item);
+  }
+  const model = element("p", usage.length ? usage.map((item) =>
+    `EVREN · ${item.model} · ${item.status} · ${item.total_tokens ?? "Token bilgisi yok"} token`
+  ).join(" | ") : "Bu hedef için EVREN çağrısı kaydedilmedi.");
+  root.replaceChildren(model, assignments.length ? records : element("p", "Departman görevi yok."));
 }
 
 async function loadManagement() {

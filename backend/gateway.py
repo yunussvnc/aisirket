@@ -1,7 +1,11 @@
-from typing import Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+
+if TYPE_CHECKING:
+    from backend.evren import EvrenClient, Outcome
 
 
 class PlanStep(BaseModel):
@@ -68,6 +72,9 @@ class Gateway:
     ) -> None:
         self._local_provider = local_provider
         self._preferred = preferred
+
+    def plan_evren(self, provider: "EvrenClient", model: str, instruction: str) -> "Outcome":
+        return provider.plan(model, instruction)
 
     def atlas_plan(self, instruction: str) -> AtlasPlan:
         return self.plan_with_source(instruction)[0]

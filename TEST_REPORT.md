@@ -65,3 +65,13 @@ Faz 14'te 18 pytest testi geçti. Rapor, kaynaklı fakat incelemesi eksik
 kaydı ayrı saydı ve mock kaydın pilot incelemesine alınmasını engelledi.
 Sentetik veri yalnızca geçici test veritabanında kullanıldı.
 Ruff ve mypy geçti. Faz 15 teslimi mimari yol haritasıdır.
+
+Faz 03 yeniden çalışmasında değişikliklerden önce 18 test geçti. Yeni
+migrasyonlarla 24 PostgreSQL ağırlıklı pytest testi, Ruff ve mypy geçti.
+EVREN endpoint, 429/kota, zaman aşımı, yönlendirme, 503, geçersiz JSON ve
+kullanım kaydı HTTP simülasyonunda doğrulandı. Mevcut bütçe ve acil
+durdurma regresyonları geçti. Pilot CSV ve SerpAPI testleri izin, kaynak,
+10 kayıt sınırı ve bekleyen inceleme durumunu doğruladı. Canlı çağrı yapılmadı.
+Son Chromium koşusunda patron akışı ve yeni Atlas kullanım bölümü geçti.
+Compose ayarları, Git dışı .env ve çalışan ağa ilişkin engel yeniden
+kontrol edildi.

@@ -176,3 +176,29 @@ class Operations(Base):
     instruction: Mapped[str | None] = mapped_column(String(2000))
     interval_seconds: Mapped[int | None]
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ProviderUsage(Base):
+    __tablename__ = "provider_usage"
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), primary_key=True)
+    model: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(24))
+    prompt_tokens: Mapped[int | None]
+    completion_tokens: Mapped[int | None]
+    total_tokens: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DepartmentAssignment(Base):
+    __tablename__ = "department_assignments"
+    __table_args__ = (
+        CheckConstraint("status IN ('assigned','completed','failed','cancelled')"),
+        UniqueConstraint("task_id", "step"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"))
+    department_id: Mapped[int] = mapped_column(ForeignKey("departments.id"))
+    step: Mapped[int]
+    instruction: Mapped[str] = mapped_column(String(250))
+    status: Mapped[str] = mapped_column(String(16), default="assigned")
+    output: Mapped[str | None] = mapped_column(String(2000))

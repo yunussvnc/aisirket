@@ -24,6 +24,8 @@ services:
       BOSS_PASSWORD: ${BOSS_PASSWORD:?Set BOSS_PASSWORD in .env}
       SESSION_KEY: ${SESSION_KEY:?Set SESSION_KEY in .env}
       LOCAL_HTTP: "1"
+      SERPAPI_ENABLED: ${SERPAPI_ENABLED:-0}
+      SERPAPI_API_KEY: ${SERPAPI_API_KEY:-}
     command: ["sh", "-ec", "alembic upgrade head && python -m backend.seed && exec uvicorn backend.api:app_from_env --factory --host 0.0.0.0"]
     ports:
       - "127.0.0.1:8000:8000"

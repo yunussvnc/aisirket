@@ -11,3 +11,8 @@ TEST_REPORT.md yerel kanıtları, TASKS.md kapsamdaki açık işleri listeler.
 Özellikle Faz 01 profil yönetimi, Faz 03 canlı sağlayıcılar ve canlı iletişim
 entegrasyonları ilgili fazlarda açık. Harcama, dış işlem ve canlı dağıtım
 için patronun ayrı onayını al.
+
+Faz 03 EVREN için EVREN_ANALYSIS.md sırasını uygulayın. Önce resmî OpenAPI,
+salt okunur model/fiyat, kota ve şart yanıtlarını doğrulayın. Ücretsiz CR
+koşulları kanıtlanmadan çıkarım başlatmayın. Main dalına bu teslimi göndermek
+için patron onayı gerekir.

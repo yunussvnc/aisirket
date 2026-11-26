@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
-from backend.models import Budget, Business, Company, ConversationMessage, Department, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Operations, Opportunity, Proposal, Task, User
+from backend.models import Budget, Business, Company, ConversationMessage, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Operations, Opportunity, Proposal, ProviderUsage, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.pilot import pilot_snapshot
 from backend.sales import catalog, recommend
@@ -136,11 +136,51 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
             for goal in records
         ]
 
+    @app.get("/api/goals/{goal_id}/assignments")
+    def goal_assignments(goal_id: int, db: Db, user: Patron) -> list[dict[str, object]]:
+        rows = db.execute(select(DepartmentAssignment, Department.name).join(
+            Task, Task.id == DepartmentAssignment.task_id
+        ).join(Goal).join(Department, Department.id == DepartmentAssignment.department_id).where(
+            Goal.id == goal_id, Goal.company_id == user.company_id
+        ).order_by(DepartmentAssignment.step))
+        return [
+            {"id": row.id, "department": name, "instruction": row.instruction,
+             "status": row.status, "output": row.output} for row, name in rows
+        ]
+
+    @app.put("/api/assignments/{assignment_id}/result")
+    def assignment_result(
+        assignment_id: int, payload: AssignmentResult, db: Db, user: Patron
+    ) -> dict[str, str]:
+        row = db.scalar(select(DepartmentAssignment).join(Task).join(Goal).where(
+            DepartmentAssignment.id == assignment_id, Goal.company_id == user.company_id
+        ).with_for_update(of=DepartmentAssignment))
+        if row is None:
+            raise HTTPException(404, "Departman görevi bulunamadı")
+        if row.status != "assigned":
+            raise HTTPException(409, "Departman görevi sonuç kabul etmiyor")
+        row.status = payload.status
+        row.output = payload.output
+        db.commit()
+        return {"status": payload.status}
+
+    @app.get("/api/goals/{goal_id}/provider-usage")
+    def goal_provider_usage(goal_id: int, db: Db, user: Patron) -> list[dict[str, object]]:
+        rows = db.scalars(select(ProviderUsage).join(Task).join(Goal).where(
+            Goal.id == goal_id, Goal.company_id == user.company_id
+        ))
+        return [
+            {"model": row.model, "status": row.status, "prompt_tokens": row.prompt_tokens,
+             "completion_tokens": row.completion_tokens, "total_tokens": row.total_tokens}
+            for row in rows
+        ]
+
     @app.delete("/api/goals/{goal_id}/tasks", status_code=204)
     def cancel(goal_id: int, db: Db, user: Patron) -> None:
         goal = db.scalar(select(Goal).where(Goal.id == goal_id, Goal.company_id == user.company_id))
         if goal is None:
             raise HTTPException(404, "Hedef bulunamadı")
+        lock_operations(db)
         cancel_goal(db, goal.id)
         db.commit()
 
@@ -178,6 +218,9 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
 
     @app.post("/api/businesses/serpapi")
     def discover_serpapi(payload: DiscoveryQuery, db: Db, user: Patron) -> dict[str, int]:
+        return import_serp_results(payload, db, user.company_id, 50)
+
+    def import_serp_results(payload: DiscoveryQuery, db: Session, company_id: int, limit: int) -> dict[str, int]:
         api_key = os.environ.get("SERPAPI_API_KEY")
         if os.environ.get("SERPAPI_ENABLED") != "1" or not api_key:
             raise HTTPException(503, "SerpAPI kapalı")
@@ -186,7 +229,7 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
                 listings = search_serpapi(client, api_key, payload.city, payload.category)
         except (httpx.HTTPError, ValueError):
             raise HTTPException(502, "SerpAPI isteği başarısız") from None
-        result = save_listings(db, user.company_id, "serpapi", listings)
+        result = save_listings(db, company_id, "serpapi", listings[:limit])
         db.commit()
         return result
 
@@ -516,6 +559,28 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         db.commit()
         return {"stopped": payload.stopped}
 
+    @app.post("/api/pilot/discover")
+    def discover_pilot(payload: PilotDiscoveryQuery, db: Db, user: Patron) -> dict[str, int]:
+        if not payload.source_permitted:
+            raise HTTPException(422, "Veri kaynağının kullanım izni doğrulanmalı")
+        return import_serp_results(payload, db, user.company_id, 10)
+
+    @app.post("/api/pilot/import-csv")
+    def import_pilot_csv(payload: PilotCsvInput, db: Db, user: Patron) -> dict[str, int]:
+        if not payload.source_permitted:
+            raise HTTPException(422, "Veri kaynağının kullanım izni doğrulanmalı")
+        try:
+            listings = parse_csv(payload.content)
+        except (ValueError, csv.Error):
+            raise HTTPException(422, "CSV verisi geçersiz") from None
+        if not 1 <= len(listings) <= 10 or any(
+            row.source_url is None or row.source_url.username is not None for row in listings
+        ):
+            raise HTTPException(422, "Her satır kaynak bağlantısı içermeli, parti boyutu 1–10 olmalı")
+        result = save_listings(db, user.company_id, "csv", listings)
+        db.commit()
+        return result
+
     @app.get("/api/pilot/report")
     def pilot_report(db: Db, user: Patron) -> dict[str, dict[str, int]]:
         return pilot_snapshot(db, user.company_id)
@@ -547,6 +612,11 @@ class Credentials(BaseModel):
 
 class Instruction(BaseModel):
     instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+class AssignmentResult(BaseModel):
+    status: Literal["completed", "failed"]
+    output: str = Field(min_length=1, max_length=2000, pattern=r"\S")
 
 
 class PilotReview(BaseModel):
@@ -589,9 +659,17 @@ class CsvInput(BaseModel):
     content: str = Field(min_length=1, max_length=250_000)
 
 
+class PilotCsvInput(CsvInput):
+    source_permitted: bool = Field(strict=True)
+
+
 class DiscoveryQuery(BaseModel):
     city: str = Field(min_length=1, max_length=120, pattern=r"\S")
     category: str = Field(min_length=1, max_length=120, pattern=r"\S")
+
+
+class PilotDiscoveryQuery(DiscoveryQuery):
+    source_permitted: bool = Field(strict=True)
 
 
 def app_from_env() -> FastAPI:

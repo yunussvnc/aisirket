@@ -34,6 +34,8 @@ async function run() {
     }
     assert.match(await goal.innerText(), /mock_review · done/);
     assert.match(await goal.innerText(), /\[MOCK\]/);
+    await goal.getByRole("button", { name: "Departman görevleri ve model kullanımı" }).click();
+    await goal.getByText("Bu hedef için EVREN çağrısı kaydedilmedi.").waitFor();
     const sector = "Kafe test " + Date.now();
     await page.getByLabel("Sektör").fill(sector);
     await page.getByRole("button", { name: "Örnek işletme keşfet" }).click();
