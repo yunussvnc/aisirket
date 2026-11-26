@@ -39,3 +39,16 @@ Varsayılan Compose akışı mock planlayıcıyı kullanır. Doğrudan çalışt
 için, aynı makinede 11434 numaralı portta Ollama ve kurulu bir model varsa
 `OLLAMA_MODEL` değerini kurulu model etiketiyle belirleyin. Yerel sağlayıcı
 zaman aşımında, HTTP hatasında veya geçersiz planda worker mock plana döner.
+
+## İşletme keşfi
+
+Patron panelinde şehir ve sektör seçerek örnek keşif yapabilir veya UTF-8 CSV
+aktarabilirsiniz. CSV için `name,category,city` zorunludur. İsteğe bağlı alanlar
+`district,address,phone,website,rating,reviews_count,external_id,source_url`.
+Manuel kayıt için `POST /api/businesses`, kaydedilen işletmeye ait bir HTML
+anlık görüntüsünü incelemek için `POST /api/businesses/{id}/html` kullanılır.
+İnceleme yalnızca verilen HTML içeriğini analiz eder.
+
+SerpAPI isteği varsayılan olarak kapalıdır. Doğrudan çalıştırılan API sürecinde
+`SERPAPI_ENABLED=1` ve güvenli şekilde sağlanan `SERPAPI_API_KEY` ile etkinleşir.
+Canlı kullanımdan önce kota, erişim maliyeti ve veri saklama koşulları doğrulanmalıdır.

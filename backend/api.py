@@ -1,8 +1,11 @@
+import csv
+from datetime import UTC, datetime
 import os
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -11,7 +14,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
-from backend.models import Company, Department, Employee, EmployeePermission, Goal, Task, User
+from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
+from backend.models import Business, Company, Department, Employee, EmployeePermission, Goal, Task, User
 from backend.security import hash_password, verify_password
 from backend.workflow import cancel_goal, create_goal
 
@@ -120,6 +124,70 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         cancel_goal(db, goal.id)
         db.commit()
 
+    @app.get("/api/businesses")
+    def businesses(db: Db, user: Patron) -> list[dict[str, object]]:
+        rows = db.scalars(select(Business).where(Business.company_id == user.company_id)
+                          .order_by(Business.id.desc()).limit(200))
+        return [
+            {**row.data, "id": row.id, "source": row.source,
+             "collected_at": row.collected_at.isoformat()}
+            for row in rows
+        ]
+
+    @app.post("/api/businesses")
+    def import_listing(listing: Listing, db: Db, user: Patron) -> dict[str, int]:
+        result = save_listings(db, user.company_id, "manual", [listing])
+        db.commit()
+        return result
+
+    @app.post("/api/businesses/csv")
+    def import_csv(payload: CsvInput, db: Db, user: Patron) -> dict[str, int]:
+        try:
+            listings = parse_csv(payload.content)
+        except (ValueError, csv.Error):
+            raise HTTPException(422, "CSV verisi geçersiz") from None
+        result = save_listings(db, user.company_id, "csv", listings)
+        db.commit()
+        return result
+
+    @app.post("/api/businesses/mock")
+    def discover_mock(payload: DiscoveryQuery, db: Db, user: Patron) -> dict[str, int]:
+        result = save_listings(db, user.company_id, "mock", [mock_listing(payload.city, payload.category)])
+        db.commit()
+        return result
+
+    @app.post("/api/businesses/serpapi")
+    def discover_serpapi(payload: DiscoveryQuery, db: Db, user: Patron) -> dict[str, int]:
+        api_key = os.environ.get("SERPAPI_API_KEY")
+        if os.environ.get("SERPAPI_ENABLED") != "1" or not api_key:
+            raise HTTPException(503, "SerpAPI kapalı")
+        try:
+            with httpx.Client(timeout=8) as client:
+                listings = search_serpapi(client, api_key, payload.city, payload.category)
+        except (httpx.HTTPError, ValueError):
+            raise HTTPException(502, "SerpAPI isteği başarısız") from None
+        result = save_listings(db, user.company_id, "serpapi", listings)
+        db.commit()
+        return result
+
+    @app.post("/api/businesses/{business_id}/html")
+    def analyze_html(business_id: int, payload: HtmlInput, db: Db, user: Patron) -> dict[str, object]:
+        row = db.scalar(select(Business).where(Business.id == business_id,
+                        Business.company_id == user.company_id).with_for_update())
+        if row is None:
+            raise HTTPException(404, "İşletme bulunamadı")
+        items = inspect_html(payload.html)
+        for item in items:
+            item.update(source_url=row.data.get("website"), observed_at=datetime.now(UTC).isoformat())
+        base = Listing.model_validate(row.data)
+        evidence, score = findings(base)
+        evidence = [{**item, "source_url": base.source_url and str(base.source_url),
+                     "observed_at": row.collected_at.isoformat()} for item in evidence]
+        result = {"findings": evidence + items, "score": min(100, score + sum(int(str(e["points"])) for e in items))}
+        row.data = {**row.data, **result}
+        db.commit()
+        return result
+
     return app
 
 
@@ -130,6 +198,19 @@ class Credentials(BaseModel):
 
 class Instruction(BaseModel):
     instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+class HtmlInput(BaseModel):
+    html: str = Field(min_length=1, max_length=250_000, pattern=r"\S")
+
+
+class CsvInput(BaseModel):
+    content: str = Field(min_length=1, max_length=250_000)
+
+
+class DiscoveryQuery(BaseModel):
+    city: str = Field(min_length=1, max_length=120, pattern=r"\S")
+    category: str = Field(min_length=1, max_length=120, pattern=r"\S")
 
 
 def app_from_env() -> FastAPI:

@@ -17,3 +17,10 @@ E2E A–F senaryoları henüz yürütülmedi.
 
 Faz 03 Ollama yönlendirme güncellemesinde sekiz pytest testi geçti. Başarılı
 ve 503 yanıtları taklit edildi. Gerçek Ollama servisi kullanılmadı.
+
+Faz 04'te 10 pytest testi geçti. PostgreSQL'de migrasyon, kaynak kaydı,
+CSV doğrulama, telefonla mükerrer kontrolü ve HTML bulgularının yeniden
+hesaplanması doğrulandı. SerpAPI adaptörü HTTP simülasyonuyla test edildi.
+Ruff, mypy ve JavaScript sözdizimi kontrolü geçti.
+Chromium'da panelden mock keşif, puan gösterimi ve aynı aramada mükerrer
+kaydın engellenmesi de doğrulandı.

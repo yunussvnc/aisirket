@@ -8,3 +8,7 @@ Faz 03 devam ediyor. Yerel, şema doğrulamalı Atlas planı çalışıyor. Sır
 bütçe rezervasyonu, sağlayıcı sağlık kontrolleri ve diğer adaptörler var. Faz 01 profil kapsamı
 ve yetki yönetimini de TASKS.md üzerinden izleyin. Dış işlem, harcama, push ve
 canlı dağıtım için V7.0 onay koşullarını uygulayın.
+
+Faz 04 yerel kabul akışı hazır. Sıradaki faz CRM ve satış. İlk adım işletme
+kaydıyla bağlantılı müşteri adayları, aşamalar ve onay gerektiren teklif
+taslakları. Canlı SerpAPI ve Faz 03 açık kalemlerini ayrıca takip edin.

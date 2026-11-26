@@ -40,7 +40,7 @@ async function loadOrganization() {
     return card;
   });
   document.querySelector("#departments").replaceChildren(...departments);
-  await loadGoals();
+  await Promise.all([loadGoals(), loadBusinesses()]);
   login.hidden = true;
   logout.hidden = false;
   organization.hidden = false;
@@ -119,4 +119,46 @@ document.querySelector("#submit-goal").onclick = () => displayErrors(async () =>
   await loadGoals();
 });
 document.querySelector("#refresh").onclick = () => displayErrors(loadGoals);
+
+async function loadBusinesses() {
+  const response = await fetch("/api/businesses");
+  if (!response.ok) throw new Error("İşletmeler alınamadı.");
+  const businesses = await response.json();
+  document.querySelector("#businesses").replaceChildren(...businesses.map((business) => {
+    const row = element("li", "");
+    row.append(
+      element("strong", business.name),
+      element("span", [business.city, business.category, business.source].join(" · ")),
+      element("span", `Fırsat puanı ${business.score}/100 · ${business.verification}`),
+    );
+    for (const finding of business.findings) {
+      row.append(element("small", `${finding.evidence} · +${finding.points} puan`));
+    }
+    return row;
+  }));
+}
+
+async function submitBusiness(path, payload) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw new Error("İşletme aktarımı başarısız.");
+  const outcome = await response.json();
+  document.querySelector("#business-import-result").textContent =
+    `${outcome.imported} eklendi, ${outcome.duplicates} mükerrer kayıt.`;
+  await loadBusinesses();
+}
+
+const discovery = document.querySelector("#mock-discovery");
+discovery.onsubmit = (event) => {
+  event.preventDefault();
+  displayErrors(() => submitBusiness("/api/businesses/mock", Object.fromEntries(new FormData(discovery))));
+};
+document.querySelector("#import-business").onclick = () => displayErrors(async () => {
+  const file = document.querySelector("#business-csv").files[0];
+  if (!file || file.size > 250000) throw new Error("250 KB veya daha küçük bir CSV seçin.");
+  await submitBusiness("/api/businesses/csv", {content: await file.text()});
+});
 displayErrors(loadOrganization);

@@ -26,6 +26,18 @@
         <button id="refresh">Görevleri yenile</button>
         <ul id="goals"></ul>
       </article>
+      <article>
+        <h2>İşletme keşfi</h2>
+        <form id="mock-discovery">
+          <label>Şehir<input name="city" value="İstanbul" required maxlength="120"></label>
+          <label>Sektör<input name="category" value="Restoran" required maxlength="120"></label>
+          <button>Örnek işletme keşfet</button>
+        </form>
+        <label>CSV dosyası<input id="business-csv" type="file" accept=".csv,text/csv"></label>
+        <button id="import-business">CSV içe aktar</button>
+        <p id="business-import-result" role="status"></p>
+        <ul id="businesses"></ul>
+      </article>
       <div id="atlas"></div>
       <div id="departments"></div>
     </section>

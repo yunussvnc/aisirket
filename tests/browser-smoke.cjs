@@ -33,6 +33,15 @@ async function run() {
     }
     assert.match(await goal.innerText(), /mock_review · done/);
     assert.match(await goal.innerText(), /\[MOCK\]/);
+    const sector = "Kafe test " + Date.now();
+    await page.getByLabel("Sektör").fill(sector);
+    await page.getByRole("button", { name: "Örnek işletme keşfet" }).click();
+    const business = page.locator("#businesses li").filter({ hasText: sector });
+    await business.waitFor();
+    assert.match(await business.innerText(), /Fırsat puanı 35\/100/);
+    await page.getByRole("button", { name: "Örnek işletme keşfet" }).click();
+    await page.getByText("0 eklendi, 1 mükerrer kayıt.").waitFor();
+    assert.equal(await business.count(), 1);
     await page.getByRole("button", { name: "Çıkış yap" }).click();
     await page.getByRole("heading", { name: "Patron girişi" }).waitFor();
     console.log("Chromium smoke passed");

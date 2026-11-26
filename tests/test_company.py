@@ -128,3 +128,34 @@ def test_worker_retry_and_recovery(database):
         assert claim(db) is None
         assert list(db.scalars(select(Task.status).order_by(Task.id))) == ["failed", "cancelled"]
     engine.dispose()
+
+
+def test_discovery_import(database, monkeypatch):
+    monkeypatch.delenv("SERPAPI_ENABLED", raising=False)
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    engine.dispose()
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        assert client.get("/api/businesses").status_code == 401
+        assert client.post("/api/session", json={"username": "patron", "password": "local test password"}).status_code == 204
+        row = {"name": "Örnek Kafe", "category": "Kafe", "city": "İstanbul", "phone": "+90 212 555 00 00"}
+        assert client.post("/api/businesses", json=row).json() == {"imported": 1, "duplicates": 0}
+        content = "name,category,city,phone\nÖrnek Kafe,Kafe,İstanbul,02125550000\n"
+        assert client.post("/api/businesses/csv", json={"content": content}).json() == {"imported": 0, "duplicates": 1}
+        assert client.post("/api/businesses/csv", json={"content": "invalid"}).status_code == 422
+        query = {"city": "İstanbul", "category": "Kafe"}
+        assert client.post("/api/businesses/serpapi", json=query).status_code == 503
+        assert client.post("/api/businesses/mock", json=query).json() == {"imported": 1, "duplicates": 0}
+        assert client.post("/api/businesses/mock", json=query).json() == {"imported": 0, "duplicates": 1}
+        mock, manual = client.get("/api/businesses").json()
+        assert mock["source"] == "mock"
+        assert mock["score"] == 35
+        assert mock["findings"][0]["verification"] == "unverified"
+        assert manual["contact_permission"] == "unknown"
+        path = f"/api/businesses/{manual['id']}/html"
+        result = client.post(path, json={"html": "<title>Kafe</title><img src='menu.png'>"}).json()
+        assert result["score"] == 55
+        assert result["findings"][-1]["verification"] == "provided_snapshot"
+        assert result["findings"][-1]["observed_at"]
+        assert client.post(path, json={"html": "<title>Kafe</title>"}).json()["score"] == 45
