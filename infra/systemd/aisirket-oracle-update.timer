@@ -2,6 +2,7 @@
 Description=Onaylı Oracle güncellemelerini saatlik denetle
 
 [Timer]
+OnBootSec=2min
 OnCalendar=hourly
 Persistent=true
 RandomizedDelaySec=5min

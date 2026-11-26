@@ -58,7 +58,6 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/browser-smoke.cjs
 
   arm64:
-    needs: test
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
@@ -99,7 +98,7 @@ jobs:
           retention-days: 7
 
   approve-oracle:
-    needs: arm64
+    needs: [test, arm64]
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main' &&

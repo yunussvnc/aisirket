@@ -12,8 +12,14 @@ release_file=${AISIRKET_RELEASE_FILE:-/var/lib/aisirket/oracle-release.env}
 if [[ -f "$release_file.previous" ]]; then
     cp -- "$release_file.previous" "$release_file"
     bash scripts/server-compose.sh up -d --no-build --wait --wait-timeout 90
-    rm -f -- "$release_file.previous"
+    rm -f -- "$release_file.previous" "$release_file.activate"
     echo "Kesintiye uğrayan güncelleme geri alındı. Bu koşuda yeni sürüm başlatılmadı."
+    exit 0
+fi
+if [[ -f "$release_file.activate" ]]; then
+    bash scripts/server-compose.sh up -d --no-build --wait --wait-timeout 90
+    rm -f -- "$release_file.activate"
+    echo "Etkin imajın kesintiye uğrayan açılışı tamamlandı."
     exit 0
 fi
 repo=yunussvnc/aisirket
@@ -26,9 +32,6 @@ while IFS=$'\t' read -r id commit; do
     [[ "$approval" == 1 ]] || continue
     git fetch --no-tags https://github.com/yunussvnc/aisirket.git refs/heads/main
     git merge-base --is-ancestor "$commit" FETCH_HEAD
-    export AISIRKET_TARGET=oracle
-    active=$(bash scripts/server-compose.sh exec -T web printenv AISIRKET_DATABASE_NAME)
-    [[ "$active" =~ ^[a-z0-9_]+$ ]]
     container=$(bash scripts/server-compose.sh ps -q web)
     active_commit=$(docker inspect "$container" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
     [[ "$active_commit" =~ ^[a-f0-9]{40}$ ]]

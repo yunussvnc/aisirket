@@ -8,6 +8,7 @@ fi
 export AISIRKET_TARGET=oracle
 release_file=${AISIRKET_RELEASE_FILE:-/var/lib/aisirket/oracle-release.env}
 recovery_file="${release_file}.previous"
+activation_file="${release_file}.activate"
 candidate_image=$1
 stack=(bash scripts/server-compose.sh)
 container=$("${stack[@]}" ps -q web)
@@ -42,7 +43,7 @@ rollback() {
         echo "Yeni sürüm hazır olmadı. Önceki imaj ve veritabanına dönülüyor." >&2
         pin "$previous_image" "$previous_db"
         if "${stack[@]}" up -d --no-build --wait --wait-timeout 90; then
-            rm -f -- "$recovery_file"
+            rm -f -- "$recovery_file" "$activation_file"
         else
             echo "Önceki sürüm geri başlatılamadı." >&2
         fi
@@ -65,6 +66,11 @@ ORACLE_APP_IMAGE="$candidate_image" ORACLE_DATABASE_NAME="$database" \
     "${stack[@]}" up -d --no-build --wait --wait-timeout "${AISIRKET_ROLLOUT_TIMEOUT:-90}" web
 pin "$candidate_image" "$database"
 "${stack[@]}" up -d --no-build --wait --wait-timeout 90 worker
-"${stack[@]}" up -d --no-build --wait --wait-timeout 90 proxy
+# Persist the cutover before opening traffic. A crash after this point must
+# start the selected candidate, since it may already have accepted writes.
+touch "$activation_file"
 rm -f -- "$recovery_file"
+trap - EXIT
+"${stack[@]}" up -d --no-build --wait --wait-timeout 90 proxy
+rm -f -- "$activation_file"
 echo "Yeni sürüm etkin; önceki imaj ve veritabanı saklandı."

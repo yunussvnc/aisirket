@@ -10,7 +10,7 @@ export AISIRKET_RELEASE_FILE="$local_trial/oracle-release.env"
 stack=(bash scripts/server-compose.sh)
 cleanup() {
     "${stack[@]}" down -v >/dev/null 2>&1 || true
-    rm -f -- "$local_trial/"{production.env,cert.pem,key.pem,db.dump,oracle-release.env,oracle-release.env.previous,openssl.log}
+    rm -f -- "$local_trial/"{production.env,cert.pem,key.pem,db.dump,oracle-release.env,oracle-release.env.previous,oracle-release.env.activate,openssl.log}
     rmdir "$local_trial"
 }
 trap cleanup EXIT
