@@ -1,0 +1,130 @@
+import os
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
+
+from backend.api import create_app
+from backend.models import AuditEvent, Company, Employee, InternalMessage, Task
+from backend.security import hash_password, verify_password
+from backend.seed import seed
+from backend.worker import run_once
+from backend.workflow import claim, create_goal, finish
+
+
+@pytest.fixture
+def database(monkeypatch):
+    base_url = make_url(os.environ["TEST_DATABASE_URL"])
+    name = f"company_test_{uuid4().hex}"
+    engine = create_engine(base_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    url = base_url.set(database=name)
+    with engine.connect() as connection:
+        connection.exec_driver_sql(f'CREATE DATABASE "{name}"')
+    monkeypatch.setenv("DATABASE_URL", url.render_as_string(hide_password=False))
+    config = Config("alembic.ini")
+    try:
+        command.upgrade(config, "head")
+        command.downgrade(config, "base")
+        command.upgrade(config, "head")
+        yield os.environ["DATABASE_URL"]
+    finally:
+        with engine.connect() as connection:
+            connection.exec_driver_sql(f'DROP DATABASE "{name}" WITH (FORCE)')
+        engine.dispose()
+
+
+def test_password_hash():
+    first = hash_password("local test password")
+    assert first != hash_password("local test password")
+    assert verify_password("local test password", first)
+    assert not verify_password("wrong", first)
+
+
+def test_patron_organization(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+        assert db.scalar(select(func.count()).select_from(Employee)) == 25
+    engine.dispose()
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        assert client.get("/").status_code == 200
+        assert client.get("/health").json() == {"status": "ok"}
+        assert client.get("/api/organization").status_code == 401
+        assert client.post("/api/session", json={"username": "patron", "password": "wrong"}).status_code == 401
+        login = client.post("/api/session", json={"username": "patron", "password": "local test password"})
+        assert login.status_code == 204
+        assert {"httponly", "secure", "samesite=strict"} <= set(
+            part.strip().lower() for part in login.headers["set-cookie"].split(";")
+        )
+        response = client.get("/api/organization")
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data["departments"]) == 6
+        assert len(data["employees"]) == 25
+        assert data["employees"][0]["name"] == "Atlas"
+        assert data["employees"][0]["permissions"] == ["tasks:plan"]
+        assert sum(employee["active"] for employee in data["employees"]) == 5
+        assert client.delete("/api/session").status_code == 204
+        assert client.get("/api/organization").status_code == 401
+
+
+def test_workflow_api(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        assert client.post("/api/goals", json={"instruction": "Plan hazırla"}).status_code == 401
+        assert client.post("/api/session", json={"username": "patron", "password": "local test password"}).status_code == 204
+        assert client.post("/api/goals", json={"instruction": "   "}).status_code == 422
+        response = client.post("/api/goals", json={"instruction": "Plan hazırla"})
+        assert response.status_code == 201
+        assert run_once(engine)
+        engine.dispose()
+        assert run_once(engine)
+        assert not run_once(engine)
+        tasks = client.get("/api/goals").json()[0]["tasks"]
+        assert [task["status"] for task in tasks] == ["done", "done"]
+        assert all(task["result"].startswith("[MOCK]") for task in tasks)
+        with Session(engine) as db:
+            assert db.scalar(select(func.count()).select_from(InternalMessage)) == 2
+            assert db.scalar(select(func.count()).select_from(AuditEvent)) == 5
+        goal_id = client.post("/api/goals", json={"instruction": "İptal edilecek"}).json()["id"]
+        assert client.delete(f"/api/goals/{goal_id}/tasks").status_code == 204
+        assert not run_once(engine)
+        assert [task["status"] for task in client.get("/api/goals").json()[0]["tasks"]] == [
+            "cancelled", "cancelled",
+        ]
+    engine.dispose()
+
+
+def test_worker_retry_and_recovery(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+        company = db.scalar(select(Company))
+        create_goal(db, company.id, "Toparlanma testi")
+    with Session(engine) as db, db.begin():
+        task_id, attempt = claim(db)
+        assert attempt == 1
+        assert claim(db) is None
+        db.get_one(Task, task_id).lease_until = datetime.now(UTC) - timedelta(seconds=1)
+    with Session(engine) as db, db.begin():
+        assert claim(db) == (task_id, 2)
+        assert not finish(db, task_id, 1, "Eski sonuç")
+        assert finish(db, task_id, 2, None)
+        assert claim(db) is None
+        db.get_one(Task, task_id).available_at = datetime.now(UTC) - timedelta(seconds=1)
+    with Session(engine) as db, db.begin():
+        assert claim(db) == (task_id, 3)
+        assert finish(db, task_id, 3, None)
+        assert claim(db) is None
+        assert list(db.scalars(select(Task.status).order_by(Task.id))) == ["failed", "cancelled"]
+    engine.dispose()

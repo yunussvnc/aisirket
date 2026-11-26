@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: aisirket
+      POSTGRES_DB: aisirket
+      POSTGRES_PASSWORD: local-development
+    volumes:
+      - company-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aisirket -d aisirket"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  web:
+    image: aisirket-web
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://aisirket:local-development@db/aisirket
+      BOSS_USERNAME: ${BOSS_USERNAME:-patron}
+      BOSS_PASSWORD: ${BOSS_PASSWORD:?Set BOSS_PASSWORD in .env}
+      SESSION_KEY: ${SESSION_KEY:?Set SESSION_KEY in .env}
+      LOCAL_HTTP: "1"
+    command: ["sh", "-ec", "alembic upgrade head && python -m backend.seed && exec uvicorn backend.api:app_from_env --factory --host 0.0.0.0"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+  worker:
+    image: aisirket-web
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://aisirket:local-development@db/aisirket
+    command: ["python", "-m", "backend.worker"]
+volumes:
+  company-data:

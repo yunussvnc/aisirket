@@ -1,0 +1,28 @@
+# AI Company OS
+
+V7.0 için geliştirilen yerel şirket paneli. Patron oturumu, Atlas ve organizasyon,
+PostgreSQL üzerinde kalıcı hedef kuyruğu ve etiketli mock görev yürütme bulunur.
+
+## Bulut geliştirme ortamı
+
+`bash scripts/start-cloud.sh` çalıştırın. Betik gerekirse yerel patron parolasını ve
+oturum anahtarını `.env` dosyasına üretir, PostgreSQL, web ve worker süreçlerini
+başlatır ve veritabanı sağlık kontrolünü yapar. Kullanıcı adı varsayılan olarak
+`patron`; yerel parola `.env` içindeki `BOSS_PASSWORD` alanındadır.
+
+## Docker Desktop
+
+`.env.example` dosyasını `.env` olarak kopyalayın. Uzun ve rastgele parola ile
+oturum anahtarı tanımlayın. `docker compose up -d --build --wait` çalıştırın.
+Panel yerel makinede 8000 numaralı portta dinler. İlk açılışta Alembic şemayı uygular
+ve başlangıç kayıtlarını ekler. `docker compose down` servisleri durdurur ve veriyi
+volume içinde saklar.
+
+## Geliştirme testleri
+
+Python 3.12 ile `python -m venv .venv` ve `python -m pip install -r requirements.txt`
+kullanın. İkinci komutu sanal ortamı etkinleştirdikten sonra çalıştırın.
+`TEST_DATABASE_URL` değerini, geçici test veritabanı oluşturup silebilen bir
+geliştirme PostgreSQL rolünün SQLAlchemy bağlantı dizesi olarak belirleyin.
+`python -m pytest -q`, `ruff check .`, `mypy backend` ve `node --check web/app.js`
+komutları doğrulamaları yürütür.

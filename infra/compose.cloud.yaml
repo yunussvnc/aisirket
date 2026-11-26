@@ -1,0 +1,8 @@
+services:
+  web:
+    build:
+      secrets:
+        - build_ca
+secrets:
+  build_ca:
+    file: ${SSL_CERT_FILE:?Set the trusted TLS CA bundle path}
