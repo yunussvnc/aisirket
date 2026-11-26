@@ -1,16 +1,10 @@
-import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from zipfile import ZipFile
-from uuid import uuid4
 
-import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from backend.api import create_app
@@ -19,27 +13,6 @@ from backend.security import hash_password, verify_password
 from backend.seed import seed
 from backend.worker import run_once
 from backend.workflow import claim, create_goal, finish
-
-
-@pytest.fixture
-def database(monkeypatch):
-    base_url = make_url(os.environ["TEST_DATABASE_URL"])
-    name = f"company_test_{uuid4().hex}"
-    engine = create_engine(base_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
-    url = base_url.set(database=name)
-    with engine.connect() as connection:
-        connection.exec_driver_sql(f'CREATE DATABASE "{name}"')
-    monkeypatch.setenv("DATABASE_URL", url.render_as_string(hide_password=False))
-    config = Config("alembic.ini")
-    try:
-        command.upgrade(config, "head")
-        command.downgrade(config, "base")
-        command.upgrade(config, "head")
-        yield os.environ["DATABASE_URL"]
-    finally:
-        with engine.connect() as connection:
-            connection.exec_driver_sql(f'DROP DATABASE "{name}" WITH (FORCE)')
-        engine.dispose()
 
 
 def test_password_hash():

@@ -10,7 +10,7 @@
   kalıcılık, lease kurtarma, deneme sınırı, iptal ve audit kaydı test edildi.
 - Faz 03 kısmi. Şema doğrulamalı yerel mock Atlas planlayıcısı çalışıyor. Model
   yönlendirme, bütçe rezervasyonu ve canlı adaptörler bekliyor.
-- Faz 12–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
+- Faz 13–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
 - Faz 03 güncellemesi. İsteğe bağlı yerel Ollama yönlendirmesi ve mock fallback
   HTTP test doubles ile doğrulandı. Gerçek Ollama kurulumu çalıştırılmadı.
 - Faz 04 yerel kabul kriterleri doğrulandı. Mock keşif, manuel kayıt ve CSV
@@ -47,3 +47,7 @@
 - Faz 11 panel kabul akışı doğrulandı. Fırsat eşleştirmesi, finans özeti,
   operasyon kontrolleri, yerel görüşme ve tema panele eklendi. Tam çalışan
   profilleri ve tüm finans ayrıntıları açık.
+- Faz 12 yerel güvenlik testleri geçti. Şirketler arası kaynak erişimi
+  engellendi, pano yanıtlarına başlıklar eklendi ve pip-audit bulguları
+  bağımlılık güncellemeleriyle giderildi. Canlı webhook ve üretim altyapısı
+  için bağımsız güvenlik değerlendirmesi açık.

@@ -50,3 +50,9 @@ acil durdurma, geç sonucun reddi ve yeniden başlatma doğrulandı.
 
 Faz 11 Chromium geçişinde tema, fırsat kaydı ve eşleştirme, finans özeti,
 acil durdurma, sürdürme ve onaylı mock görüşme akışı geçti.
+
+Faz 12'de 17 pytest testi ile şirket izolasyonu, yetkisiz kaynak erişimi,
+yanıt başlıkları ve önceki regresyonlar geçti. Ruff ve mypy geçti. pip-audit
+ilk taramada iki pakette 14 kayıt bildirdi. FastAPI, Starlette ve pytest
+güncellendiğinde aynı tarama bilinen açık bildirmedi. İzlenen kaynaklarda
+hedefli anahtar deseni kontrolü ve .env dosyasının Git dışı olması doğrulandı.

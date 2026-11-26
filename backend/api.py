@@ -1,7 +1,7 @@
 import csv
 from datetime import UTC, datetime, timedelta
 import os
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Literal
 from typing import Annotated
@@ -34,6 +34,20 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
     web = Path(__file__).resolve().parents[1] / "web"
     app = FastAPI(title="AI Company OS")
     app.mount("/assets", StaticFiles(directory=web), name="assets")
+
+    @app.middleware("http")
+    async def response_headers(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        if request.url.path not in {"/docs", "/redoc", "/docs/oauth2-redirect"}:
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+            )
+        if request.url.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "private, no-store")
+        return response
 
     def get_db() -> Iterator[Session]:
         with Session(engine) as db:
