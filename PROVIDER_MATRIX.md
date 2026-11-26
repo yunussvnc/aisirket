@@ -2,5 +2,5 @@
 
 | Sağlayıcı | Durum |
 | --- | --- |
-| Yerel mock worker | PostgreSQL iş akışı testlerinde doğrulandı |
+| Yerel mock planlayıcı | Şema doğrulaması ve PostgreSQL iş akışında test edildi |
 | Canlı AI, keşif ve iletişim sağlayıcıları | not_started |

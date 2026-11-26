@@ -1,0 +1,47 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { chromium } = require("playwright");
+
+async function run() {
+  const config = Object.fromEntries(
+    fs.readFileSync(".env", "utf8").split(/\r?\n/)
+      .filter((line) => line.includes("=") && !line.startsWith("#"))
+      .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
+  );
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER_EXECUTABLE_PATH || undefined,
+  });
+  try {
+    const page = await browser.newPage();
+    await page.goto("http://127.0.0.1:8000/");
+    await page.getByRole("heading", { name: "Patron girişi" }).waitFor();
+    await page.getByLabel("Kullanıcı adı").fill(config.BOSS_USERNAME || "patron");
+    await page.getByLabel("Parola").fill(config.BOSS_PASSWORD);
+    await page.getByRole("button", { name: "Giriş yap" }).click();
+    await page.getByRole("heading", { name: "Organizasyon" }).waitFor();
+    assert.equal(await page.locator("#departments article").count(), 6);
+    assert.equal(await page.locator("#departments li, #atlas li").count(), 25);
+    const instruction = "[YEREL TEST] Tarayıcı görev kontrolü " + Date.now();
+    await page.getByLabel("Hedef", { exact: true }).fill(instruction);
+    await page.getByRole("button", { name: "Görev oluştur" }).click();
+    const goal = page.locator("#goals li").filter({ hasText: instruction });
+    await goal.waitFor();
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await page.getByRole("button", { name: "Görevleri yenile" }).click();
+      if ((await goal.innerText()).includes("mock_review · done")) break;
+      await page.waitForTimeout(300);
+    }
+    assert.match(await goal.innerText(), /mock_review · done/);
+    assert.match(await goal.innerText(), /\[MOCK\]/);
+    await page.getByRole("button", { name: "Çıkış yap" }).click();
+    await page.getByRole("heading", { name: "Patron girişi" }).waitFor();
+    console.log("Chromium smoke passed");
+  } finally {
+    await browser.close();
+  }
+}
+
+run().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

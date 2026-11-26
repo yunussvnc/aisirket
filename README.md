@@ -26,3 +26,9 @@ kullanın. İkinci komutu sanal ortamı etkinleştirdikten sonra çalıştırın
 geliştirme PostgreSQL rolünün SQLAlchemy bağlantı dizesi olarak belirleyin.
 `python -m pytest -q`, `ruff check .`, `mypy backend` ve `node --check web/app.js`
 komutları doğrulamaları yürütür.
+
+## Tarayıcı testi
+
+Playwright erişilebilirken `node tests/browser-smoke.cjs` çalıştırın. Test,
+çalışan Compose uygulamasında `[YEREL TEST]` etiketli bir hedef oluşturur.
+İsteğe bağlı `BROWSER_EXECUTABLE_PATH` ile Chromium ikili dosyasını seçebilirsiniz.
