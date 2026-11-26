@@ -6,15 +6,17 @@ local_trial=$(mktemp -d)
 export AISIRKET_ENV_FILE="$local_trial/production.env"
 export AISIRKET_PROJECT="aisirket-check-${BASHPID}"
 export AISIRKET_PRODUCTION=1
+export AISIRKET_RELEASE_FILE="$local_trial/oracle-release.env"
 stack=(bash scripts/server-compose.sh)
 cleanup() {
     "${stack[@]}" down -v >/dev/null 2>&1 || true
-    rm -f -- "$local_trial/"{production.env,cert.pem,key.pem,db.dump}
+    rm -f -- "$local_trial/"{production.env,cert.pem,key.pem,db.dump,oracle-release.env,oracle-release.env.previous,openssl.log}
     rmdir "$local_trial"
 }
 trap cleanup EXIT
-openssl req -quiet -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
-    -addext subjectAltName=DNS:localhost -keyout "$local_trial/key.pem" -out "$local_trial/cert.pem"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+    -addext subjectAltName=DNS:localhost -keyout "$local_trial/key.pem" -out "$local_trial/cert.pem" \
+    2>"$local_trial/openssl.log" || { cat "$local_trial/openssl.log" >&2; exit 1; }
 export TRIAL_DIR="$local_trial"
 .venv/bin/python - <<'PY' > "$AISIRKET_ENV_FILE"
 import os
@@ -129,3 +131,27 @@ bash scripts/backup.sh "$local_trial/db.dump"
 restored=$(bash scripts/restore-check.sh "$local_trial/db.dump")
 test "$restored" = 25
 echo "PostgreSQL yedek geri yükleme geçti."
+if [[ ${AISIRKET_TARGET:-standard} == oracle ]]; then
+    unset ORACLE_APP_IMAGE
+    good=$("${stack[@]}" exec -T web printenv AISIRKET_DATABASE_NAME)
+    original=$(docker inspect "$("${stack[@]}" ps -q web)" --format '{{.Config.Image}}')
+    broken="aisirket-web:oracle-$(printf 'f%.0s' {1..40})"
+    next="aisirket-web:oracle-$(printf 'e%.0s' {1..40})"
+    docker build --tag "$broken" - <<DOCKERFILE
+FROM $original
+ENTRYPOINT ["false"]
+DOCKERFILE
+    if AISIRKET_ROLLOUT_TIMEOUT=12 bash scripts/oracle-rollout.sh "$broken"; then
+        echo "Bozuk imaj başarıyla etkinleşmemeliydi." >&2
+        exit 1
+    fi
+    test "$("${stack[@]}" exec -T web printenv AISIRKET_DATABASE_NAME)" = "$good"
+    test "$(docker inspect "$("${stack[@]}" ps -q web)" --format '{{.Config.Image}}')" = "$original"
+    docker tag "$original" "$next"
+    bash scripts/oracle-rollout.sh "$next"
+    test "$("${stack[@]}" exec -T web printenv AISIRKET_DATABASE_NAME)" != "$good"
+    test "$("${stack[@]}" exec -T db psql -X -At -U aisirket -d "$good" -c 'select count(*) from goals')" = 2
+    restored_database=$("${stack[@]}" exec -T web printenv AISIRKET_DATABASE_NAME)
+    test "$("${stack[@]}" exec -T db psql -X -At -U aisirket -d "$restored_database" -c 'select count(*) from goals')" = 2
+    echo "Bozuk sürümde otomatik geri dönüş ve yeni sürümde kalıcı veri doğrulandı."
+fi

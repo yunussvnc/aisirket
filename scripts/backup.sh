@@ -16,5 +16,10 @@ if [[ -e "$out" ]]; then
 fi
 scratch=$(mktemp "${out}.XXXXXX")
 trap 'rm -f -- "$scratch"' EXIT
-"${compose[@]}" exec -T db pg_dump -U aisirket -Fc aisirket > "$scratch"
+database=aisirket
+if [[ ${AISIRKET_PRODUCTION:-0} == 1 && ${AISIRKET_TARGET:-standard} == oracle ]]; then
+    database=$("${compose[@]}" exec -T web printenv AISIRKET_DATABASE_NAME)
+    [[ "$database" =~ ^[a-z0-9_]+$ ]]
+fi
+"${compose[@]}" exec -T db pg_dump -U aisirket -Fc "$database" > "$scratch"
 ln -- "$scratch" "$out"

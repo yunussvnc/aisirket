@@ -1,6 +1,6 @@
 # Oracle Cloud Always Free ARM64 kurulumu
 
-Hedef **VM.Standard.A1.Flex**, **2 OCPU**, **12 GB RAM**, **Canonical Ubuntu 24.04
+Hedef **VM.Standard.A1.Flex**, **2 OCPU**, **10 GB RAM**, **Canonical Ubuntu 24.04
 LTS aarch64** ve **50 GB boot volume**. Oracle profili, mevcut Hetzner
 profilini ayrı bırakır. Bu kılavuzdaki canlı işlemler patronun ayrı onayından
 sonra uygulanır.
@@ -21,15 +21,17 @@ sonra uygulanır.
    edin.
 4. Oracle'un 26 Kasım 2026'da erişilen sayfasında ayda **1.500 OCPU-saat ve
    9.000 GB-saat**, ev bölgesinde **200 GB toplam boot ve block volume** ve
-   **5 volume yedeği** yer alıyor. 31 günlük ayda bu VM tek başına 1.488
-   OCPU-saat ve 8.928 GB-saat kullanır. Konsol hesabınız için farklı limit veya
+   **5 volume yedeği** yer alıyor. 31 günlük ayda 2 OCPU ve 10 GB, 1.488 OCPU-saat ve 7.440 GB-saat
+   kullanır. 12 GB seçilirse RAM tüketimi 8.928 GB-saate çıkar.
+   10 GB RAM seçeneği 1.560 GB-saat boşluk bırakır, 12 GB seçeneği
+   72 GB-saat bırakır. Her iki seçenekte CPU payı 12 OCPU-saattir. Konsol hesabınız için farklı limit veya
    ücret gösterirse kaynak oluşturmayın. Ücretsiz hesabı ücretli plana
    yükseltmeyin ve kapasite yoksa ücretli shape seçmeyin.
 5. Depodaki ön kontrol, konsoldan alınan değerleri toplam sınırla karşılaştırır.
 
    ```bash
-   # Ay günü, diğer A1 OCPU-saat, diğer A1 GB-saat, mevcut disk GB, yeni boot GB
-   bash scripts/oracle-quota.sh 31 0 0 0 50
+   # Ay günü, diğer A1 OCPU-saat, diğer A1 GB-saat, mevcut disk GB, yeni boot GB, RAM GB
+   bash scripts/oracle-quota.sh 31 0 0 0 50 10
    ```
 
    **Compute → Instances** sayfasındaki kullanılabilirlik ayrıca kontrol
@@ -50,7 +52,7 @@ sonra uygulanır.
    PostgreSQL 5432 ve FastAPI 8000 dışarıya açılmaz.
 3. **Compute → Instances → Create instance → Edit image and shape** ekranında
    **Canonical Ubuntu 24.04 LTS (aarch64)**, **Ampere / VM.Standard.A1.Flex**,
-   **2 OCPU** ve **12 GB** seçin. Boot diskini **50 GB** bırakın.
+   **2 OCPU** ve **10 GB** seçin. Boot diskini **50 GB** bırakın.
 4. **Add SSH keys** bölümüne yalnızca yerel **açık** SSH anahtarını yükleyin.
    Özel anahtar kendi cihazınızda kalır. **Review** ekranında bölge, shape,
    kota ve ücretsiz uygunluğu yeniden denetleyin. **Create** ayrıca onay
@@ -58,7 +60,7 @@ sonra uygulanır.
 5. DNS alan adını IP'ye yönlendirin, geçerli HTTPS sertifikası hazırlayın ve
    Ubuntu'ya SSH ile bağlanın. `uname -m` için `aarch64`,
    `lsb_release -rs` için `24.04`, `nproc` için 2 ve
-   `free -h` için yaklaşık 12 GB kontrol edin. `df -h /` ile disk alanını
+   `free -h` için yaklaşık 10 GB kontrol edin. `df -h /` ile disk alanını
    inceleyin. Docker Engine ve Compose 2.24.4+ kurun ve
    `sudo systemctl enable --now docker` çalıştırın. Docker erişimi ayrıcalıklıdır.
 
@@ -76,8 +78,8 @@ sonra uygulanır.
   için işaretleyin. Ortam koruması varsa **Review deployments** adımını
   ayrıca tamamlayın.
 - Test işi PostgreSQL, Ruff, mypy ve Chromium çalıştırır. Native
-  `ubuntu-24.04-arm` işi ARM64 imajını derler, üretim Compose smoke testini
-  çalıştırır ve test paketini kaydeder. Onay işi, GitHub'ın kısa ömürlü
+  `ubuntu-24.04-arm` işi ARM64 imajını derler, Chromium ve üretim Compose
+  testlerini çalıştırır ve test paketini kaydeder. Onay işi, GitHub'ın kısa ömürlü
   OIDC kimliğiyle imaj arşivi için provenance üretir ve ayrı
   `oracle-arm64-approved` paketini yayınlar. GitHub Actions'ta SSH anahtarı,
   OCI anahtarı veya SSH sunucu erişimi kullanılmaz.
@@ -106,6 +108,8 @@ uyarınca ayarlayın. Oracle profili için şu alanı da ekleyin.
 
 ```ini
 ORACLE_APP_IMAGE=aisirket-web:oracle-ONAYLI_TAM_SHA
+# DB parolasında URI özel karakteri varsa URL kodlanmış değer gerekir.
+ORACLE_POSTGRES_URI_PASSWORD=
 ```
 
 Dosyayı koruyun ve gerçek sırları terminal çıktısına basmayın. İlk
@@ -133,7 +137,44 @@ AISIRKET_PRODUCTION=1 bash scripts/restore-check.sh /var/backups/aisirket/pilot.
 önceki onaylı SHA ve imajla şema uyumunu kontrol edin. Gerekiyorsa yedeği ayrı
 veritabanına dönün ve doğrulamadan sonra bağlantı hedefini değiştirin.
 
-## 5. EVREN salt okunur, doğrudan bağlantı
+## 5. Onaylı paketlerden otomatik güncelleme ve geri dönüş
+
+İlk canlı sürüm çalıştıktan sonra ayrı bir `aisirket-deploy` sistem
+kullanıcısı hazırlayın. Bu kullanıcı `/opt/aisirket` checkout'una erişir,
+Docker grubundadır, `/etc/aisirket/production.env` dosyasını okuyabilir ve
+OCI sunucusu üzerinde kendi GitHub CLI oturumuyla onaylı paketleri okuyabilir.
+Docker grup üyeliği ayrıcalıklıdır. GitHub Actions'a SSH veya OCI anahtarı
+yükleme gerekmez.
+
+```bash
+sudo install -m 0644 infra/systemd/aisirket-oracle-update.service /etc/systemd/system/
+sudo install -m 0644 infra/systemd/aisirket-oracle-update.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now aisirket-oracle-update.timer
+systemctl list-timers aisirket-oracle-update.timer
+```
+
+Zamanlayıcı saatlik kontrol eder. Yalnızca patronun onay işinin başarıyla geçtiği
+`main` paketlerini ve mevcut sürümün ardılı olan commit'leri alır.
+İmzayı, SHA'yı ve mimariyi doğrular. Uygulama ve worker durduktan sonra
+PostgreSQL'i yeni bir veritabanına kopyalar. Migrasyonlar kopyada çalışır.
+Aday sürüm hazır olmazsa önceki imaj ve veritabanı açılır. Başarısız SHA
+yeniden denenmeden önce operatör incelemesine alınır. Anahtar veya ücretli çağrı
+otomatik etkinleştirilmez.
+
+Aktif imaj ve veritabanı seçimi `/var/lib/aisirket/oracle-release.env`
+dosyasına atomik yazılır. Sonraki yedekler aktif veritabanını okur. Eski
+veritabanı, yerel imaj ve indirilen paketler saklanır. Disk koşulu geçmezse
+sürüm değişmez. Saklanan verileri doğrulanmış yedek ve ayrı onay olmadan silmeyin.
+Güncelleme kısa bakım kesintisi oluşturur. Yeni sürüm açıldıktan sonra gelen
+yazılar eski veritabanına kendiliğinden taşınmaz. Bu nedenle sonradan yapılan
+manuel geri dönüşte yeni veriler ayrıca uzlaştırılır.
+
+İlk kurulumdaki Compose ve systemd dosyalarının kendisi, işletim checkout'unda
+ayrı operatör incelemesiyle güncellenir. Otomatik yol imzalı uygulama imajını
+dağıtır ve mevcut altyapı ayarlarını kullanır.
+
+## 6. EVREN salt okunur, doğrudan bağlantı
 
 Bu adımı **Oracle sunucusunda** ve deployment onayından sonra çalıştırın.
 İlk komut anahtar gerektirmeden OpenAPI'ye bağlanır. İkinci komut yalnızca

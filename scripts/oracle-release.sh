@@ -7,7 +7,8 @@ if [[ $# != 1 || $(uname -m) != aarch64 ]]; then
 fi
 bundle=$(realpath "$1")
 commit=$(<"$bundle/COMMIT")
-test "$commit" = "$(git rev-parse HEAD)"
+test "$commit" = "${ORACLE_EXPECTED_COMMIT:-$(git rev-parse HEAD)}"
+[[ "$commit" =~ ^[a-f0-9]{40}$ ]]
 image="aisirket-web:oracle-$commit"
 if ! git diff --quiet HEAD --; then
     echo "Dağıtım checkout'unda yerel değişiklik var." >&2

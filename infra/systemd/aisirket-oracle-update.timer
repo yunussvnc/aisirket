@@ -1,0 +1,10 @@
+[Unit]
+Description=Onaylı Oracle güncellemelerini saatlik denetle
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
