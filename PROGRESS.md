@@ -10,7 +10,7 @@
   kalıcılık, lease kurtarma, deneme sınırı, iptal ve audit kaydı test edildi.
 - Faz 03 kısmi. Şema doğrulamalı yerel mock Atlas planlayıcısı çalışıyor. Model
   yönlendirme, bütçe rezervasyonu ve canlı adaptörler bekliyor.
-- Faz 08–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
+- Faz 09–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
 - Faz 03 güncellemesi. İsteğe bağlı yerel Ollama yönlendirmesi ve mock fallback
   HTTP test doubles ile doğrulandı. Gerçek Ollama kurulumu çalıştırılmadı.
 - Faz 04 yerel kabul kriterleri doğrulandı. Mock keşif, manuel kayıt ve CSV
@@ -32,3 +32,7 @@
   CV'den kullanıcı tarafından bildirilen becerilerle eşleştiriliyor ve
   başvuru taslağı oluşturuluyor. Canlı ilan keşfi, CV dosyası ayrıştırma,
   başvuru takibi ve panel açık.
+- Faz 08 yerel finans kabul akışı doğrulandı. Kuruş cinsinden bütçe rezervasyonu
+  eşzamanlı isteklerde limiti koruyor. Atlas veri özeti potansiyel teklif
+  değerini, gideri ve kaydedilen tahsilatı ayrı raporluyor. AI maliyeti
+  otomatik bağlama ve çalışan performans raporları açık.

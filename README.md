@@ -71,3 +71,11 @@ kullanır. Örnek kapsam, gerçek hizmet ve fiyat bilgisiyle karıştırılmamal
 becerileri saklayın. `POST /api/opportunities/{id}/match` uç noktasına CV'nizdeki
 becerileri gönderin. Yanıt eşleşen ve eksik becerileri, 0–100 puanı ve düzenlenebilir
 başvuru taslağını içerir.
+
+## Bütçe ve tahsilat
+
+`PUT /api/finance/budget` ile kuruş cinsinden limit belirleyin.
+`POST /api/finance/entries?kind=reserved` ile benzersiz referanslı rezervasyon
+oluşturun, `POST /api/finance/reservations/{id}/resolve?kind=expense` veya
+`kind=released` ile kapatın. Tahsilatı `kind=payment` olarak kaydedin.
+`GET /api/finance` potansiyel teklif değerini ve tahsilatı ayrı gösterir.

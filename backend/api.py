@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
-from backend.models import Business, Company, Department, Employee, EmployeePermission, Goal, Lead, Opportunity, Proposal, Task, User
+from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
+from backend.models import Budget, Business, Company, Department, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Opportunity, Proposal, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.sales import catalog, recommend
 from backend.security import hash_password, verify_password
@@ -361,6 +362,58 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
                         else "Bu ilanda belirtilen beceriler için doğrulanmış eşleşme bulunamadı.")
                      + " Taslağı göndermeden önce deneyim ve portföy bilgilerimi gözden geçireceğim.",
         }
+
+    @app.get("/api/finance")
+    def finance_report(db: Db, user: Patron) -> dict[str, int]:
+        lock_budget(db, user.company_id)
+        return report(db, user.company_id)
+
+    @app.put("/api/finance/budget")
+    def set_budget(payload: BudgetInput, db: Db, user: Patron) -> dict[str, int]:
+        lock_budget(db, user.company_id)
+        current = totals(db, user.company_id)
+        if payload.limit_kurus < current["spent_kurus"] + current["reserved_kurus"]:
+            raise HTTPException(409, "Bütçe mevcut harcama ve rezervasyonları karşılamıyor")
+        db.merge(Budget(company_id=user.company_id, limit_kurus=payload.limit_kurus))
+        db.commit()
+        return {"limit_kurus": payload.limit_kurus}
+
+    @app.post("/api/finance/entries", status_code=201)
+    def add_finance_entry(
+        payload: AmountInput, kind: Literal["reserved", "payment"], db: Db, user: Patron
+    ) -> dict[str, object]:
+        lock_budget(db, user.company_id)
+        row = db.scalar(select(FinanceEntry).where(FinanceEntry.company_id == user.company_id,
+                                                   FinanceEntry.reference == payload.reference))
+        if row is None:
+            if kind == "reserved" and payload.amount_kurus > totals(db, user.company_id)["available_kurus"]:
+                raise HTTPException(409, "Bütçe yetersiz")
+            row = FinanceEntry(company_id=user.company_id, reference=payload.reference,
+                               amount_kurus=payload.amount_kurus, kind=kind)
+            db.add(row)
+            db.flush()
+        elif row.amount_kurus != payload.amount_kurus or (
+            row.kind != kind and not (kind == "reserved" and row.kind in {"expense", "released"})
+        ):
+            raise HTTPException(409, "İşlem referansı daha önce kullanıldı")
+        result = {"id": row.id, "kind": row.kind}
+        db.commit()
+        return result
+
+    @app.post("/api/finance/reservations/{entry_id}/resolve")
+    def resolve_reservation(
+        entry_id: int, kind: Literal["expense", "released"], db: Db, user: Patron
+    ) -> dict[str, str]:
+        lock_budget(db, user.company_id)
+        row = db.scalar(select(FinanceEntry).where(FinanceEntry.id == entry_id,
+                                                   FinanceEntry.company_id == user.company_id))
+        if row is None:
+            raise HTTPException(404, "Rezervasyon bulunamadı")
+        if row.kind not in {"reserved", kind}:
+            raise HTTPException(409, "Rezervasyon bu karara açık değil")
+        row.kind = kind
+        db.commit()
+        return {"kind": kind}
 
     return app
 

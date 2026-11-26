@@ -1,4 +1,5 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from zipfile import ZipFile
@@ -244,3 +245,36 @@ def test_opportunity_matching(database):
         assert match["missing"] == ["SQL"]
         assert "SQL" not in match["draft"]
         assert client.post(path, json={"skills": [" "]}).status_code == 422
+
+
+def test_finance_budget_and_receipts(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    engine.dispose()
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        client.put("/api/finance/budget", json={"limit_kurus": 1000}).raise_for_status()
+
+        def reserve(reference):
+            return client.post("/api/finance/entries?kind=reserved", json={"reference": reference, "amount_kurus": 600})
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            responses = list(workers.map(reserve, ("task-a", "task-b")))
+        assert sorted(response.status_code for response in responses) == [201, 409]
+        winner = 0 if responses[0].status_code == 201 else 1
+        item = responses[winner].json()
+        assert reserve(("task-a", "task-b")[winner]).json() == item
+        assert client.put("/api/finance/budget", json={"limit_kurus": 599}).status_code == 409
+        client.post(f"/api/finance/reservations/{item['id']}/resolve?kind=expense").raise_for_status()
+        client.post("/api/finance/entries?kind=payment", json={"reference": "receipt-1", "amount_kurus": 1500}).raise_for_status()
+
+        client.post("/api/businesses", json={"name": "Kafe", "category": "Kafe", "city": "Mersin"}).raise_for_status()
+        business_id = client.get("/api/businesses").json()[0]["id"]
+        lead_id = client.post(f"/api/leads/{business_id}").json()["id"]
+        client.post(f"/api/leads/{lead_id}/suggested-proposal").raise_for_status()
+        snapshot = client.get("/api/finance").raise_for_status().json()
+        assert snapshot == {
+            "limit_kurus": 1000, "reserved_kurus": 0, "spent_kurus": 600, "available_kurus": 400,
+            "received_kurus": 1500, "potential_kurus": 500_000, "net_cash_kurus": 900,
+        }

@@ -38,3 +38,6 @@ Chromium'da 375 px genişlikte demo başlığı ve yatay taşma kontrolü geçti
 
 Faz 07'de 13 pytest testi geçti. İş fırsatında oturum, kaynak URL, tekilleştirme,
 beceri puanı ve eksik beceriyi taslağa eklememe doğrulandı. Ruff ve mypy geçti.
+
+Faz 08'de 14 pytest testi geçti. Eşzamanlı iki rezervasyondan yalnızca bütçeye
+sığan işlem kabul edildi. Tekrar, limit düşürme, gider ve tahsilat ayrımı doğrulandı.

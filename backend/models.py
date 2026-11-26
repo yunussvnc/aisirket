@@ -134,3 +134,25 @@ class Opportunity(Base):
     title: Mapped[str] = mapped_column(String(200))
     source_url: Mapped[str] = mapped_column(String(2048))
     skills: Mapped[list[str]] = mapped_column(JSON)
+
+
+class Budget(Base):
+    __tablename__ = "budgets"
+    __table_args__ = (CheckConstraint("limit_kurus >= 0"),)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), primary_key=True)
+    limit_kurus: Mapped[int]
+
+
+class FinanceEntry(Base):
+    __tablename__ = "finance_entries"
+    __table_args__ = (
+        UniqueConstraint("company_id", "reference"),
+        CheckConstraint("amount_kurus > 0"),
+        CheckConstraint("kind IN ('reserved','released','expense','payment')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    reference: Mapped[str] = mapped_column(String(120))
+    amount_kurus: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
