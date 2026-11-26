@@ -32,3 +32,10 @@ komutları doğrulamaları yürütür.
 Playwright erişilebilirken `node tests/browser-smoke.cjs` çalıştırın. Test,
 çalışan Compose uygulamasında `[YEREL TEST]` etiketli bir hedef oluşturur.
 İsteğe bağlı `BROWSER_EXECUTABLE_PATH` ile Chromium ikili dosyasını seçebilirsiniz.
+
+## Yerel Ollama denemesi
+
+Varsayılan Compose akışı mock planlayıcıyı kullanır. Doğrudan çalıştırılan worker
+için, aynı makinede 11434 numaralı portta Ollama ve kurulu bir model varsa
+`OLLAMA_MODEL` değerini kurulu model etiketiyle belirleyin. Yerel sağlayıcı
+zaman aşımında, HTTP hatasında veya geçersiz planda worker mock plana döner.

@@ -14,3 +14,6 @@ mock görev sonucu ve çıkış doğrulandı.
 
 Bağımlılık CVE taraması, canlı entegrasyonlar ve V7.0
 E2E A–F senaryoları henüz yürütülmedi.
+
+Faz 03 Ollama yönlendirme güncellemesinde sekiz pytest testi geçti. Başarılı
+ve 503 yanıtları taklit edildi. Gerçek Ollama servisi kullanılmadı.

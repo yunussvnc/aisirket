@@ -5,6 +5,6 @@ volume'de. Patron hesabı için mevcut yerel .env dosyasını kullanın. Geçici
 amaçlı hedef varsa [YEREL TEST] önekiyle belirtilmiştir.
 
 Faz 03 devam ediyor. Yerel, şema doğrulamalı Atlas planı çalışıyor. Sırada
-model yönlendirme, işlem öncesi bütçe rezervasyonu ve canlı adaptörler var. Faz 01 profil kapsamı
+bütçe rezervasyonu, sağlayıcı sağlık kontrolleri ve diğer adaptörler var. Faz 01 profil kapsamı
 ve yetki yönetimini de TASKS.md üzerinden izleyin. Dış işlem, harcama, push ve
 canlı dağıtım için V7.0 onay koşullarını uygulayın.

@@ -11,3 +11,5 @@
 - Faz 03 kısmi. Şema doğrulamalı yerel mock Atlas planlayıcısı çalışıyor. Model
   yönlendirme, bütçe rezervasyonu ve canlı adaptörler bekliyor.
 - Faz 04–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
+- Faz 03 güncellemesi. İsteğe bağlı yerel Ollama yönlendirmesi ve mock fallback
+  HTTP test doubles ile doğrulandı. Gerçek Ollama kurulumu çalıştırılmadı.
