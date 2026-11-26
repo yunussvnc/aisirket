@@ -1,5 +1,5 @@
 import csv
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -18,11 +18,11 @@ from sqlalchemy.orm import Session
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
-from backend.models import Budget, Business, Company, ConversationMessage, Department, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Opportunity, Proposal, Task, User
+from backend.models import Budget, Business, Company, ConversationMessage, Department, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Operations, Opportunity, Proposal, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.sales import catalog, recommend
 from backend.security import hash_password, verify_password
-from backend.workflow import cancel_goal, create_goal
+from backend.workflow import cancel_goal, create_goal, lock_operations, stop_running
 
 
 def create_app(database_url: str, session_key: str, secure_cookie: bool = True) -> FastAPI:
@@ -455,6 +455,52 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         db.commit()
         return {"state": "mock_sent", "channel": "mock"}
 
+    @app.get("/api/operations")
+    def operations_status(db: Db, user: Patron) -> dict[str, object]:
+        row = db.get(Operations, user.company_id)
+        return {
+            "stopped": row.stopped if row else False,
+            "due_at": row.due_at.isoformat() if row and row.due_at else None,
+            "interval_seconds": row.interval_seconds if row else None,
+        }
+
+    @app.put("/api/operations/schedule")
+    def set_schedule(payload: ScheduleInput, db: Db, user: Patron) -> dict[str, str]:
+        lock_operations(db)
+        row = db.get(Operations, user.company_id)
+        if row is None:
+            row = Operations(company_id=user.company_id, stopped=False)
+            db.add(row)
+        row.instruction = payload.instruction
+        row.interval_seconds = payload.interval_seconds
+        due = datetime.now(UTC) + timedelta(seconds=payload.interval_seconds)
+        row.due_at = due
+        db.commit()
+        return {"due_at": due.isoformat()}
+
+    @app.delete("/api/operations/schedule", status_code=204)
+    def clear_schedule(db: Db, user: Patron) -> None:
+        lock_operations(db)
+        row = db.get(Operations, user.company_id)
+        if row is not None:
+            row.instruction = None
+            row.interval_seconds = None
+            row.due_at = None
+        db.commit()
+
+    @app.put("/api/operations/stop")
+    def set_stop(payload: StopInput, db: Db, user: Patron) -> dict[str, bool]:
+        lock_operations(db)
+        row = db.get(Operations, user.company_id)
+        if row is None:
+            row = Operations(company_id=user.company_id, stopped=payload.stopped)
+            db.add(row)
+        row.stopped = payload.stopped
+        if payload.stopped:
+            stop_running(db, user.company_id)
+        db.commit()
+        return {"stopped": payload.stopped}
+
     return app
 
 
@@ -465,6 +511,15 @@ class Credentials(BaseModel):
 
 class Instruction(BaseModel):
     instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+class ScheduleInput(BaseModel):
+    instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+    interval_seconds: int = Field(ge=60, le=2_592_000, strict=True)
+
+
+class StopInput(BaseModel):
+    stopped: bool = Field(strict=True)
 
 
 class MessageInput(BaseModel):

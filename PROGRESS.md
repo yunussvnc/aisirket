@@ -10,7 +10,7 @@
   kalıcılık, lease kurtarma, deneme sınırı, iptal ve audit kaydı test edildi.
 - Faz 03 kısmi. Şema doğrulamalı yerel mock Atlas planlayıcısı çalışıyor. Model
   yönlendirme, bütçe rezervasyonu ve canlı adaptörler bekliyor.
-- Faz 10–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
+- Faz 11–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
 - Faz 03 güncellemesi. İsteğe bağlı yerel Ollama yönlendirmesi ve mock fallback
   HTTP test doubles ile doğrulandı. Gerçek Ollama kurulumu çalıştırılmadı.
 - Faz 04 yerel kabul kriterleri doğrulandı. Mock keşif, manuel kayıt ve CSV
@@ -40,3 +40,7 @@
   geçmişe kaydediliyor. Mock onay için patron ve açık izin beyanı gerekli.
   İletişim kapatıldığında yeni taslak ve bekleyen onay engelleniyor.
   WhatsApp, e-posta, web sohbeti ve takvim entegrasyonları açık.
+- Faz 10 zamanlayıcı ve acil durdurma kabul akışı doğrulandı. Kalıcı
+  zamanlama worker tarafından işleniyor. Durdurma yeni iş alımını durduruyor,
+  devam eden görevi iptal ediyor ve geç sonucu reddediyor. Günlük yönetim
+  raporları ve bütçe bildirimleri açık.

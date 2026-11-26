@@ -166,3 +166,13 @@ class ConversationMessage(Base):
     body: Mapped[str] = mapped_column(String(2000))
     state: Mapped[str] = mapped_column(String(24))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Operations(Base):
+    __tablename__ = "operations"
+    __table_args__ = (CheckConstraint("interval_seconds IS NULL OR interval_seconds >= 60"),)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), primary_key=True)
+    stopped: Mapped[bool] = mapped_column(Boolean, default=False)
+    instruction: Mapped[str | None] = mapped_column(String(2000))
+    interval_seconds: Mapped[int | None]
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -1,9 +1,9 @@
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import or_, select, text, update
 from sqlalchemy.orm import Session, aliased
 
-from backend.models import AuditEvent, Goal, InternalMessage, Task
+from backend.models import AuditEvent, Goal, InternalMessage, Operations, Task
 
 
 def record(db: Session, task: Task, event: str) -> None:
@@ -31,8 +31,34 @@ def cancel_goal(db: Session, goal_id: int) -> None:
         record(db, task, "cancelled")
 
 
+def lock_operations(db: Session) -> None:
+    db.execute(text("SELECT pg_advisory_xact_lock(731527)"))
+
+
+def scheduled_goals(db: Session, now: datetime) -> None:
+    due = db.scalars(select(Operations).where(
+        Operations.stopped.is_(False), Operations.due_at <= now
+    ).order_by(Operations.due_at).limit(20))
+    for operation in due:
+        if operation.instruction is not None and operation.interval_seconds is not None:
+            create_goal(db, operation.company_id, operation.instruction)
+            operation.due_at = now + timedelta(seconds=operation.interval_seconds)
+    db.flush()
+
+
+def stop_running(db: Session, company_id: int) -> None:
+    tasks = db.scalars(update(Task).where(
+        Task.status == "running",
+        Task.goal_id.in_(select(Goal.id).where(Goal.company_id == company_id)),
+    ).values(status="cancelled", lease_until=None).returning(Task))
+    for task in tasks:
+        record(db, task, "emergency_stop")
+
+
 def claim(db: Session) -> tuple[int, int] | None:
+    lock_operations(db)
     now = datetime.now(UTC)
+    scheduled_goals(db, now)
     expired = db.scalars(
         select(Task).where(Task.status == "running", Task.lease_until <= now)
         .order_by(Task.id).limit(50).with_for_update(skip_locked=True)
@@ -53,8 +79,10 @@ def claim(db: Session) -> tuple[int, int] | None:
         record(db, task, "dependency_cancelled")
     db.flush()
     candidate = db.scalar(
-        select(Task).outerjoin(parent, Task.depends_on == parent.id)
-        .where(Task.status == "queued", Task.available_at <= now,
+        select(Task).join(Goal, Goal.id == Task.goal_id)
+        .outerjoin(Operations, Operations.company_id == Goal.company_id)
+        .outerjoin(parent, Task.depends_on == parent.id)
+        .where(or_(Operations.stopped.is_(None), Operations.stopped.is_(False)), Task.status == "queued", Task.available_at <= now,
                or_(Task.depends_on.is_(None), parent.status == "done"))
         .order_by(Task.available_at, Task.id).limit(1).with_for_update(of=Task, skip_locked=True)
     )

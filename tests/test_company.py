@@ -14,7 +14,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from backend.api import create_app
-from backend.models import AuditEvent, Company, Employee, InternalMessage, Task
+from backend.models import AuditEvent, Company, Employee, InternalMessage, Operations, Task
 from backend.security import hash_password, verify_password
 from backend.seed import seed
 from backend.worker import run_once
@@ -304,3 +304,32 @@ def test_mock_conversation_approval(database):
         client.post(f"/api/leads/{lead_id}/opt-out").raise_for_status()
         assert client.post(f"{path}/{pending['id']}/approve", json={"consent_confirmed": True}).status_code == 409
         assert client.post(path, json=payload).status_code == 409
+
+
+def test_scheduling_and_emergency_stop(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+        company_id = db.scalar(select(Company.id))
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        client.put("/api/operations/schedule", json={"instruction": "Günlük plan", "interval_seconds": 60}).raise_for_status()
+        assert not run_once(engine)
+        with Session(engine) as db, db.begin():
+            db.get_one(Operations, company_id).due_at = datetime.now(UTC) - timedelta(seconds=1)
+            task_id, attempt = claim(db)
+        assert len(client.get("/api/goals").json()) == 1
+        client.put("/api/operations/stop", json={"stopped": True}).raise_for_status()
+        with Session(engine) as db, db.begin():
+            assert not finish(db, task_id, attempt, "Gecikmiş çıktı")
+            assert db.get_one(Task, task_id).status == "cancelled"
+            db.get_one(Operations, company_id).due_at = datetime.now(UTC) - timedelta(seconds=1)
+        assert not run_once(engine)
+        assert len(client.get("/api/goals").json()) == 1
+        client.put("/api/operations/stop", json={"stopped": False}).raise_for_status()
+        assert run_once(engine)
+        assert run_once(engine)
+        assert not run_once(engine)
+        assert len(client.get("/api/goals").json()) == 2
+        assert client.delete("/api/operations/schedule").status_code == 204
+    engine.dispose()

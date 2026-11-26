@@ -79,3 +79,11 @@ başvuru taslağını içerir.
 oluşturun, `POST /api/finance/reservations/{id}/resolve?kind=expense` veya
 `kind=released` ile kapatın. Tahsilatı `kind=payment` olarak kaydedin.
 `GET /api/finance` potansiyel teklif değerini ve tahsilatı ayrı gösterir.
+
+## Otomatik operasyon
+
+`PUT /api/operations/schedule` ile `instruction` ve en az 60 saniye olan
+`interval_seconds` değerini verin. Acil durdurma için
+`PUT /api/operations/stop` ile `{"stopped": true}` gönderin. Durdurulan
+işin geç sonucu kaydedilmez. Çalışmaya başlamış yerel çağrının süreci,
+kendi zaman aşımına kadar devam edebilir.
