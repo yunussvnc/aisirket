@@ -56,3 +56,7 @@ yanıt başlıkları ve önceki regresyonlar geçti. Ruff ve mypy geçti. pip-au
 ilk taramada iki pakette 14 kayıt bildirdi. FastAPI, Starlette ve pytest
 güncellendiğinde aynı tarama bilinen açık bildirmedi. İzlenen kaynaklarda
 hedefli anahtar deseni kontrolü ve .env dosyasının Git dışı olması doğrulandı.
+
+Faz 13'te ayrı Compose projesi yerel TLS sertifikası güven zincirine eklenerek
+doğrulandı. HTTPS sağlık yanıtı, Secure oturum ve 25 çalışan listesi geçti.
+Yedek ve geri yükleme betikleri ayrı veritabanında 25 kayıt döndürdü.

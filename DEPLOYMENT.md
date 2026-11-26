@@ -10,3 +10,30 @@ Yerel veritabanı dökümü için `docker compose exec -T db pg_dump -U aisirket
 doğrulayın. `docker compose exec -T db createdb -U aisirket aisirket_restore`
 ve ardından `docker compose exec -T db pg_restore -U aisirket --exit-on-error
 -d aisirket_restore < aisirket.dump` kullanın. Dökümü korumalı bir konumda tutun.
+
+## Yerel HTTPS provası
+
+Üretime benzer profili ayrı bir Compose proje adıyla çalıştırın. Korumalı
+bir ortam dosyasında `POSTGRES_PASSWORD`, ona karşılık gelen
+`DATABASE_URL`, `BOSS_PASSWORD`, `SESSION_KEY`, `TLS_CERT_FILE` ve
+`TLS_KEY_FILE` tanımlayın. Dosya yolları Compose işleminin okuyabildiği mutlak
+yollar olmalı. Uzak sunucuya açılacak kurulum için güvenilir bir TLS sertifikası
+ve planlanan alan adı gerekir.
+
+```sh
+docker compose --project-name aisirket-tls --env-file /secure/aisirket.env \
+  -f compose.yaml -f infra/compose.production.yaml up -d --build --wait
+```
+
+Bulut proxy CA paketi gerekiyorsa baz dosyadan sonra
+`-f infra/compose.cloud.yaml` ekleyin. Varsayılan bağlama loopback üzerinde
+8443 portudur. Sağlık kontrolünü TLS sertifikasının zincirini doğrulayarak
+`/health` üzerinde çalıştırın. HTTPS profilinde uygulamanın düz HTTP portu
+host'a yayımlanmaz. Oturum uç noktasına Nginx hız sınırı uygulanır.
+
+Yerel geliştirme veritabanı için `bash scripts/backup.sh dosya.dump` ve
+`bash scripts/restore-check.sh dosya.dump` kullanın. İkinci betik geçici bir
+veritabanında deneme geri yüklemesi yapar. Dağıtım geri dönüşünden önce
+uygulama imaj sürümünü ve migrasyon uyumluluğunu kaydedin. Uyumsuz bir şema
+için yedeği ayrı bir veritabanına yükleyip doğruladıktan sonra bağlantı
+hedefini değiştirin.

@@ -10,7 +10,7 @@
   kalıcılık, lease kurtarma, deneme sınırı, iptal ve audit kaydı test edildi.
 - Faz 03 kısmi. Şema doğrulamalı yerel mock Atlas planlayıcısı çalışıyor. Model
   yönlendirme, bütçe rezervasyonu ve canlı adaptörler bekliyor.
-- Faz 13–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
+- Faz 14–15 henüz başlatılmadı. V7.0 tam teslim kapısı açık.
 - Faz 03 güncellemesi. İsteğe bağlı yerel Ollama yönlendirmesi ve mock fallback
   HTTP test doubles ile doğrulandı. Gerçek Ollama kurulumu çalıştırılmadı.
 - Faz 04 yerel kabul kriterleri doğrulandı. Mock keşif, manuel kayıt ve CSV
@@ -51,3 +51,7 @@
   engellendi, pano yanıtlarına başlıklar eklendi ve pip-audit bulguları
   bağımlılık güncellemeleriyle giderildi. Canlı webhook ve üretim altyapısı
   için bağımsız güvenlik değerlendirmesi açık.
+- Faz 13 yerel HTTPS provası geçti. Ayrı Compose ortamında Nginx,
+  Secure oturum çerezi ve veritabanı sağlık kontrolü doğrulandı.
+  Yedek ayrı veritabanına geri yüklendi. Canlı dağıtım ve merkezi
+  izleme açık.
