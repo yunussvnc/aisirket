@@ -20,6 +20,7 @@ from backend.discovery import Listing, findings, inspect_html, mock_listing, par
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
 from backend.models import Budget, Business, Company, ConversationMessage, Department, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Operations, Opportunity, Proposal, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
+from backend.pilot import pilot_snapshot
 from backend.sales import catalog, recommend
 from backend.security import hash_password, verify_password
 from backend.workflow import cancel_goal, create_goal, lock_operations, stop_running
@@ -515,6 +516,27 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         db.commit()
         return {"stopped": payload.stopped}
 
+    @app.get("/api/pilot/report")
+    def pilot_report(db: Db, user: Patron) -> dict[str, dict[str, int]]:
+        return pilot_snapshot(db, user.company_id)
+
+    @app.put("/api/businesses/{business_id}/pilot-review")
+    def review_pilot_business(
+        business_id: int, payload: PilotReview, db: Db, user: Patron
+    ) -> dict[str, str]:
+        row = db.scalar(select(Business).where(Business.id == business_id, Business.company_id == user.company_id)
+                        .with_for_update())
+        if row is None:
+            raise HTTPException(404, "İşletme bulunamadı")
+        if row.source == "mock" or not row.data.get("source_url") or str(row.data["name"]).lower().startswith("[yerel test]"):
+            raise HTTPException(409, "Gerçek kaynak bağlantısı olan bir işletme gerekli")
+        state = "verified" if payload.verified else "unverified"
+        row.data = {**row.data, "verification": state,
+                    "lawful_processing": "reviewed" if payload.verified else "unreviewed",
+                    "pilot_review_note": payload.note, "pilot_reviewed_at": datetime.now(UTC).isoformat()}
+        db.commit()
+        return {"verification": state}
+
     return app
 
 
@@ -525,6 +547,11 @@ class Credentials(BaseModel):
 
 class Instruction(BaseModel):
     instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+class PilotReview(BaseModel):
+    verified: bool = Field(strict=True)
+    note: str = Field(min_length=1, max_length=1000, pattern=r"\S")
 
 
 class ScheduleInput(BaseModel):

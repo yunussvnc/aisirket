@@ -306,3 +306,30 @@ def test_scheduling_and_emergency_stop(database):
         assert len(client.get("/api/goals").json()) == 2
         assert client.delete("/api/operations/schedule").status_code == 204
     engine.dispose()
+
+
+def test_pilot_report_counts_only_reviewed_sourced_records(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    engine.dispose()
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        client.post("/api/businesses/mock", json={"city": "Mersin", "category": "Kafe"}).raise_for_status()
+        mock = client.get("/api/businesses").json()[0]["id"]
+        review = {"verified": True, "note": "Test ortamında kaynak inceleme kararı"}
+        assert client.put(f"/api/businesses/{mock}/pilot-review", json=review).status_code == 409
+        client.post("/api/businesses", json={
+            "name": "Kafe", "category": "Kafe", "city": "Mersin", "source_url": "https://example.com/listing",
+        }).raise_for_status()
+        assert client.get("/api/pilot/report").json()["observed"] == {
+            "sourced_businesses": 1, "verified_businesses": 0, "qualified_leads": 0, "proposal_drafts": 0,
+        }
+        business_id = client.get("/api/businesses").json()[0]["id"]
+        client.put(f"/api/businesses/{business_id}/pilot-review", json=review).raise_for_status()
+        lead_id = client.post(f"/api/leads/{business_id}").json()["id"]
+        proposal = client.post(f"/api/leads/{lead_id}/suggested-proposal").json()["id"]
+        client.post(f"/api/leads/{lead_id}/proposals/{proposal}/decision", json={"status": "approved"}).raise_for_status()
+        assert client.get("/api/pilot/report").json()["observed"] == {
+            "sourced_businesses": 1, "verified_businesses": 1, "qualified_leads": 1, "proposal_drafts": 1,
+        }
