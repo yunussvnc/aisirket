@@ -40,7 +40,7 @@ async function loadOrganization() {
     return card;
   });
   document.querySelector("#departments").replaceChildren(...departments);
-  await Promise.all([loadGoals(), loadBusinesses(), loadCrm()]);
+  await Promise.all([loadGoals(), loadBusinesses(), loadCrm(), loadManagement()]);
   login.hidden = true;
   logout.hidden = false;
   organization.hidden = false;
@@ -245,11 +245,177 @@ async function loadCrm() {
           await loadCrm();
         }));
       }
+      const conversation = element("div", "");
+      card.append(crmButton("Mock görüşmeyi aç", () => loadConversation(path, conversation)), conversation);
       column.append(card);
     }
     return column;
   }));
   document.querySelector("#crm").replaceChildren(...board);
 }
+
+
+async function managementRequest(path, method = "GET", data) {
+  const response = await fetch(path, {
+    method, headers: {"Content-Type": "application/json"}, body: data && JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(typeof error.detail === "string" ? error.detail : "İşlem tamamlanamadı.");
+  }
+  return response.status === 204 ? null : response.json();
+}
+
+function managementForm(fields, label, action) {
+  const form = element("form", "");
+  for (const [name, text, type] of fields) {
+    const title = element("label", text);
+    const input = document.createElement("input");
+    input.name = name;
+    input.type = type;
+    input.required = true;
+    if (type === "number") input.min = "0";
+    title.append(input);
+    form.append(title);
+  }
+  const submit = element("button", label);
+  form.append(submit);
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(form));
+    submit.disabled = true;
+    displayErrors(async () => {
+      try { await action(values); }
+      finally { submit.disabled = false; }
+    });
+  };
+  return form;
+}
+
+async function loadOpportunities() {
+  const root = document.querySelector("#opportunities");
+  const rows = await managementRequest("/api/opportunities");
+  const list = element("ul", "");
+  for (const row of rows) {
+    const item = element("li", "");
+    const link = element("a", row.title);
+    link.href = row.source_url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const output = element("p", "");
+    output.setAttribute("role", "status");
+    item.append(link, managementForm([["skills", "CV becerileri, virgülle ayırın", "text"]],
+      "Becerileri eşleştir", async (values) => {
+        const result = await managementRequest(`/api/opportunities/${row.id}/match`, "POST", {
+          skills: values.skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+        });
+        output.textContent = `${result.score}/100 · ${result.draft}`;
+      }), output);
+    list.append(item);
+  }
+  root.replaceChildren(managementForm([
+    ["title", "İlan başlığı", "text"], ["source_url", "Kaynak bağlantısı", "url"],
+    ["skills", "Gerekli beceriler, virgülle ayırın", "text"],
+  ], "Fırsatı kaydet", async (values) => {
+    await managementRequest("/api/opportunities", "POST", {
+      ...values, skills: values.skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+    });
+    await loadOpportunities();
+  }), rows.length ? list : element("p", "Henüz kayıtlı fırsat yok."));
+}
+
+async function loadFinance() {
+  const root = document.querySelector("#finance");
+  const totals = await managementRequest("/api/finance");
+  const money = new Intl.NumberFormat("tr-TR", {style: "currency", currency: "TRY"});
+  const report = element("ul", "");
+  const labels = {
+    limit_kurus: "Bütçe limiti", available_kurus: "Kullanılabilir bütçe", reserved_kurus: "Rezerve",
+    spent_kurus: "Gider", received_kurus: "Tahsilat", potential_kurus: "Teklif potansiyeli", net_cash_kurus: "Net nakit",
+  };
+  for (const [key, label] of Object.entries(labels)) {
+    report.append(element("li", label + " · " + money.format(totals[key] / 100)));
+  }
+  root.replaceChildren(report,
+    managementForm([["limit_kurus", "Bütçe limiti (kuruş)", "number"]], "Bütçeyi kaydet", async (values) => {
+      await managementRequest("/api/finance/budget", "PUT", {limit_kurus: Number(values.limit_kurus)});
+      await loadFinance();
+    }),
+    managementForm([["reference", "Tahsilat referansı", "text"], ["amount_kurus", "Tutar (kuruş)", "number"]],
+      "Tahsilatı kaydet", async (values) => {
+        await managementRequest("/api/finance/entries?kind=payment", "POST", {
+          reference: values.reference, amount_kurus: Number(values.amount_kurus),
+        });
+        await loadFinance();
+      }));
+}
+
+async function loadOperations() {
+  const root = document.querySelector("#operations");
+  const state = await managementRequest("/api/operations");
+  root.replaceChildren(
+    element("p", state.stopped ? "Operasyon durduruldu." : "Operasyon etkin."),
+    element("p", state.due_at ? "Sonraki görev · " + new Date(state.due_at).toLocaleString("tr-TR") : "Zamanlanmış görev yok."),
+    crmButton(state.stopped ? "Operasyonu sürdür" : "Acil durdur", async () => {
+      await managementRequest("/api/operations/stop", "PUT", {stopped: !state.stopped});
+      await loadOperations();
+    }),
+    managementForm([["instruction", "Zamanlanacak görev", "text"], ["interval_seconds", "Aralık (saniye)", "number"]],
+      "Zamanlamayı kaydet", async (values) => {
+        await managementRequest("/api/operations/schedule", "PUT", {
+          instruction: values.instruction, interval_seconds: Number(values.interval_seconds),
+        });
+        await loadOperations();
+      }));
+  if (state.due_at) root.append(crmButton("Zamanlamayı kaldır", async () => {
+    await managementRequest("/api/operations/schedule", "DELETE");
+    await loadOperations();
+  }));
+}
+
+async function loadConversation(leadPath, root) {
+  const path = leadPath + "/conversation";
+  const rows = await managementRequest(path);
+  const messages = element("ul", "");
+  const states = {received: "Gelen", awaiting_approval: "Onay bekliyor", mock_sent: "Mock gönderim"};
+  for (const row of rows) {
+    const message = element("li", states[row.state] + " · " + row.body);
+    if (row.state === "awaiting_approval") {
+      const approval = element("label", "İletişim iznini doğruladım");
+      const checkbox = element("input", "");
+      checkbox.type = "checkbox";
+      approval.prepend(checkbox);
+      message.append(approval, crmButton("Mock gönderimi onayla", async () => {
+        if (!checkbox.checked) throw new Error("Önce iletişim iznini doğrulayın.");
+        await managementRequest(`${path}/${row.id}/approve`, "POST", {consent_confirmed: true});
+        await loadConversation(leadPath, root);
+      }));
+    }
+    messages.append(message);
+  }
+  const form = (direction, label, field) => managementForm([["body", field, "text"]], label, async ({body}) => {
+    await managementRequest(path, "POST", {direction, body});
+    await loadConversation(leadPath, root);
+  });
+  root.replaceChildren(messages, form("inbound", "Gelen mesajı kaydet", "Gelen mock mesaj"),
+    form("outbound", "Giden taslak hazırla", "Giden mock mesaj"));
+}
+
+async function loadManagement() {
+  await Promise.all([loadOpportunities(), loadFinance(), loadOperations()]);
+}
+
+const theme = document.querySelector("#theme");
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  theme.textContent = dark ? "Açık tema" : "Koyu tema";
+  theme.setAttribute("aria-pressed", String(dark));
+}
+setTheme(localStorage.getItem("company-theme") === "dark");
+theme.onclick = () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  localStorage.setItem("company-theme", dark ? "dark" : "light");
+  setTheme(dark);
+};
 
 displayErrors(loadOrganization);

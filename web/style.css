@@ -22,3 +22,15 @@ small { color: #426159; }
 #crm { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; }
 #crm article { margin-bottom: .5rem; }
 #crm button { margin: .3rem .3rem 0 0; }
+#organization > article { margin: 1rem 0; }
+#organization form { margin: .75rem 0; padding: .75rem; }
+#finance ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .5rem; }
+#finance li { border: 0; padding: .65rem; background: #edf5f1; border-radius: .4rem; }
+:focus-visible { outline: 3px solid #ce731b; outline-offset: 3px; }
+:root[data-theme="dark"] { background: #172522; color: #f2f5ed; color-scheme: dark; }
+:root[data-theme="dark"] :is(article, form, #atlas) { background: #243731; border-color: #50675e; }
+:root[data-theme="dark"] #finance li { background: #334c42; }
+:root[data-theme="dark"] small { color: #c9dfd3; }
+:root[data-theme="dark"] a { color: #a2e9dd; }
+:root[data-theme="dark"] #status { color: #ffadb7; }
+input[type="checkbox"] { width: auto; margin-right: .4rem; }

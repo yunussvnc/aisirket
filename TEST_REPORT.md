@@ -47,3 +47,6 @@ reddi, mock gönderim, tekrar ve opt-out doğrulandı.
 
 Faz 10'da 16 pytest testi geçti. Boş kuyruk, süre dolunca tek hedef,
 acil durdurma, geç sonucun reddi ve yeniden başlatma doğrulandı.
+
+Faz 11 Chromium geçişinde tema, fırsat kaydı ve eşleştirme, finans özeti,
+acil durdurma, sürdürme ve onaylı mock görüşme akışı geçti.

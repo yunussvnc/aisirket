@@ -13,4 +13,5 @@
 | FIN-01 | 08 | P0 | tested | CRM-01 | Eşzamanlı bütçe kontrolü ve tahsilat ayrımı | backend/finance.py; AI gider entegrasyonu ve performans görünümü açık |
 | COMMS-01 | 09 | P0 | tested | CRM-01 | İzin ve onay kontrollü mock görüşme | backend/api.py; canlı sağlayıcılar ve panel açık |
 | OPS-01 | 10 | P0 | tested | QUEUE-01 | Zamanlama ve acil durdurma | backend/workflow.py; bütçe uyarıları ve günlük raporlar açık |
-| RELEASE-01 | 11–15 | P1 | not_started | OPS-01 | UX, güvenlik, dağıtım, pilot ve SaaS kapıları | Tam tarayıcı senaryoları ve bağımlılık güvenlik taraması bekliyor |
+| UX-01 | 11 | P1 | tested | OPS-01 | Panel yönetim akışı Chromium ile doğrulandı | web/app.js; ayrıntılı profil ve finans ekranı açık |
+| RELEASE-01 | 12–15 | P1 | not_started | OPS-01 | UX, güvenlik, dağıtım, pilot ve SaaS kapıları | Tam tarayıcı senaryoları ve bağımlılık güvenlik taraması bekliyor |

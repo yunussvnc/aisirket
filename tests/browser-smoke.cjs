@@ -64,6 +64,28 @@ async function run() {
     await lead.getByRole("button", { name: "Onayla" }).click();
     await page.locator("#crm section").filter({ has: page.getByRole("heading", { name: "Nitelikli" }) })
       .getByText(leadName).waitFor();
+    await lead.getByRole("button", { name: "Mock görüşmeyi aç" }).click();
+    await lead.getByLabel("Giden mock mesaj").fill("Mock pilot yanıtı");
+    await lead.getByRole("button", { name: "Giden taslak hazırla" }).click();
+    await lead.getByLabel("İletişim iznini doğruladım").check();
+    await lead.getByRole("button", { name: "Mock gönderimi onayla" }).click();
+    await lead.getByText(/Mock gönderim · Mock pilot yanıtı/).waitFor();
+    await page.getByRole("button", { name: "Koyu tema" }).click();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    const job = "[YEREL TEST] İlan " + Date.now();
+    await page.getByLabel("İlan başlığı").fill(job);
+    await page.getByLabel("Kaynak bağlantısı").fill("https://example.com/job/" + Date.now());
+    await page.getByLabel("Gerekli beceriler, virgülle ayırın").fill("Python, SQL");
+    await page.getByRole("button", { name: "Fırsatı kaydet" }).click();
+    const jobRow = page.locator("#opportunities li").filter({ hasText: job });
+    await jobRow.getByLabel("CV becerileri, virgülle ayırın").fill("Python");
+    await jobRow.getByRole("button", { name: "Becerileri eşleştir" }).click();
+    await jobRow.getByText(/50\/100/).waitFor();
+    await page.locator("#finance").getByText(/Teklif potansiyeli/).waitFor();
+    await page.getByRole("button", { name: "Acil durdur" }).click();
+    await page.getByText("Operasyon durduruldu.").waitFor();
+    await page.getByRole("button", { name: "Operasyonu sürdür" }).click();
+    await page.getByText("Operasyon etkin.").waitFor();
     await page.getByRole("button", { name: "Çıkış yap" }).click();
     await page.getByRole("heading", { name: "Patron girişi" }).waitFor();
     console.log("Chromium smoke passed");
