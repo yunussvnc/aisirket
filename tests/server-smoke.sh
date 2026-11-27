@@ -10,7 +10,7 @@ export AISIRKET_RELEASE_FILE="$local_trial/oracle-release.env"
 stack=(bash scripts/server-compose.sh)
 cleanup() {
     "${stack[@]}" down -v >/dev/null 2>&1 || true
-    rm -f -- "$local_trial/"{production.env,cert.pem,key.pem,db.dump,oracle-release.env,oracle-release.env.previous,oracle-release.env.activate,openssl.log}
+    rm -f -- "$local_trial/"{production.env,cert.pem,key.pem,db.dump,oracle-release.env,oracle-release.env.previous,oracle-release.env.activate,openssl.log,legacy.env,evren.env}
     rmdir "$local_trial"
 }
 trap cleanup EXIT
@@ -35,11 +35,33 @@ print("TLS_PORT=0")
 if os.environ.get("AISIRKET_TARGET") == "oracle":
     print("ORACLE_APP_IMAGE=" + os.environ["ORACLE_APP_IMAGE"])
 PY
+if [[ ${AISIRKET_TARGET:-standard} == oracle ]]; then
+    export AISIRKET_EVREN_ENV_FILE="$local_trial/evren.env"
+    cp -- "$AISIRKET_ENV_FILE" "$local_trial/legacy.env"
+    printf '%s\n' 'EVREN_ENABLED=false' 'EVREN_MODEL=legacy-fixture' 'PAID_API_ENABLED=true' >> "$local_trial/legacy.env"
+    sudo python3 scripts/oracle-evren-config.py "$local_trial/legacy.env" "$AISIRKET_EVREN_ENV_FILE"
+    test "$(stat -c '%u:%g:%a' "$local_trial/legacy.env")" = 0:0:600
+    test "$(stat -c '%u:%g:%a' "$AISIRKET_EVREN_ENV_FILE")" = 0:1000:640
+    sudo grep -qx 'EVREN_MODEL=legacy-fixture' "$AISIRKET_EVREN_ENV_FILE"
+    sudo grep -qx 'PAID_API_ENABLED=false' "$AISIRKET_EVREN_ENV_FILE"
+    sudo sh -c 'printf "%s\n" EVREN_MODEL=already-configured >> "$1"' _ "$AISIRKET_EVREN_ENV_FILE"
+    before=$(sudo sha256sum "$AISIRKET_EVREN_ENV_FILE")
+    sudo python3 scripts/oracle-evren-config.py "$local_trial/legacy.env" "$AISIRKET_EVREN_ENV_FILE"
+    test "$before" = "$(sudo sha256sum "$AISIRKET_EVREN_ENV_FILE")"
+    if AISIRKET_EVREN_ENV_FILE="$AISIRKET_ENV_FILE" AISIRKET_EVREN_WORKER=1 "${stack[@]}" config --quiet; then
+        echo "Üretim env dosyasının worker mount olarak reddedilmesi gerekli." >&2
+        exit 1
+    fi
+fi
 "${stack[@]}" config --quiet
 if [[ ${AISIRKET_TARGET:-standard} == oracle ]]; then
     "${stack[@]}" up -d --no-build --wait --wait-timeout 90
 else
     "${stack[@]}" up -d --build --wait --wait-timeout 90
+fi
+if [[ ${AISIRKET_TARGET:-standard} == oracle ]]; then
+    "${stack[@]}" exec -T worker sh -ec 'test "$(id -g)" = 1000 && test -r /app/.env && test ! -w /app/.env && grep -qx EVREN_MODEL=already-configured /app/.env && ! grep -q "^BOSS_PASSWORD=" /app/.env'
+    "${stack[@]}" exec -T web test ! -e /app/.env
 fi
 export TEST_HTTPS_URL="https://localhost:$("${stack[@]}" port proxy 443 | awk -F: '{print $NF}')"
 curl -fsS --retry 5 --retry-connrefused --cacert "$local_trial/cert.pem" "$TEST_HTTPS_URL/health"
@@ -153,5 +175,7 @@ DOCKERFILE
     test "$("${stack[@]}" exec -T db psql -X -At -U aisirket -d "$good" -c 'select count(*) from goals')" = 2
     restored_database=$("${stack[@]}" exec -T web printenv AISIRKET_DATABASE_NAME)
     test "$("${stack[@]}" exec -T db psql -X -At -U aisirket -d "$restored_database" -c 'select count(*) from goals')" = 2
-    echo "Bozuk sürümde otomatik geri dönüş ve yeni sürümde kalıcı veri doğrulandı."
+    test "$before" = "$(sudo sha256sum "$AISIRKET_EVREN_ENV_FILE")"
+    "${stack[@]}" exec -T worker test -r /app/.env
+    echo "Bozuk sürümde otomatik geri dönüş, kalıcı veri ve EVREN izinleri doğrulandı."
 fi

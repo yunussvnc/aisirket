@@ -6,9 +6,8 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
-User=aisirket-deploy
-Group=aisirket-deploy
-SupplementaryGroups=docker
+User=root
+Group=root
 WorkingDirectory=/opt/aisirket
 Environment=AISIRKET_TARGET=oracle
 Environment=AISIRKET_ENV_FILE=/etc/aisirket/production.env

@@ -9,6 +9,7 @@ COPY migrations migrations
 COPY web web
 RUN chmod -R a+rX backend migrations web
 COPY --chmod=644 alembic.ini .
-RUN useradd --create-home company
+RUN groupadd --gid 1000 company \
+    && useradd --uid 1000 --gid 1000 --create-home company
 USER company
 CMD ["uvicorn", "backend.api:app_from_env", "--factory", "--host", "0.0.0.0"]

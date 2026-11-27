@@ -66,3 +66,24 @@ Parolayı sohbet veya loglarla paylaşmayın.
 Bu alternatif paket için yerel sözdizimi, başlatma kontrolü ve uygunsuz
 mimariyi engelleyen ön kontrol doğrulanır. Windows'ta gerçek SSH oturumu ve
 Oracle VM üzerinde paket kurulumu ayrıca denenmelidir.
+
+## Çalışan Oracle kurulumu için EVREN güncellemesi
+
+GitHub'dan güncel `oracle-windows.ps1` ve `oracle-windows-bootstrap.sh`
+dosyalarını aynı klasöre indirin. Bu sürüme ait `oracle-arm64-approved`
+artifact dosyasını ayrı bir klasöre açın ve PowerShell'de şunu çalıştırın.
+
+```powershell
+.\oracle-windows.ps1 -Mode Upgrade -ApprovedBundle 'C:\Yol\oracle-arm64-approved' -FreeQuotaChecked
+```
+
+Güncelleme `production.env` dosyasını root:root 0600 olarak tutar. İlk
+geçişte önceki EVREN ayarlarını ayrı `/etc/aisirket/evren.env` dosyasına
+taşımak üzere kopyalar. Ayrı dosya zaten varsa içeriğini korur ve yalnızca
+izinlerini root:1000 0640 olarak düzeltir. Worker bu ayrı dosyayı salt okunur
+bağlar. Süresi dolmuş sıfır CR onayını güncelleme yenilemez.
+
+Mevcut veritabanı silinmez. Aday sürüm veritabanının ayrı kopyasında denenir.
+Hazırlık hatasında önceki imaj ve veritabanı açılır. Başarılı geçişten sonra
+sağlık kontrolünü SSH tünelinden yenileyin. Önceki EVREN zaman aşımı, görevde
+açık biçimde `EVREN · Zaman aşımı · MOCK plana geçildi` olarak görünür.

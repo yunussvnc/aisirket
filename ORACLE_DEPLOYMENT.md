@@ -139,10 +139,7 @@ veritabanına dönün ve doğrulamadan sonra bağlantı hedefini değiştirin.
 
 ## 5. Onaylı paketlerden otomatik güncelleme ve geri dönüş
 
-İlk canlı sürüm çalıştıktan sonra ayrı bir `aisirket-deploy` sistem
-kullanıcısı hazırlayın. Bu kullanıcı `/opt/aisirket` checkout'una erişir,
-Docker grubundadır, `/etc/aisirket/production.env` dosyasını okuyabilir ve
-OCI sunucusu üzerinde kendi GitHub CLI oturumuyla onaylı paketleri okuyabilir.
+İlk canlı sürüm çalıştıktan sonra systemd servisini root olarak çalıştırın. Bu servis root:root 0600 olan üretim dosyasını okur ve onaylı paketleri almak için sunucuda root hesabına ait GitHub CLI oturumu kullanır. Kurulum dizini farklıysa servis dosyasındaki çalışma ve komut yollarını buna göre düzenleyin.
 Docker grup üyeliği ayrıcalıklıdır. GitHub Actions'a SSH veya OCI anahtarı
 yükleme gerekmez.
 
@@ -189,6 +186,6 @@ AISIRKET_TARGET=oracle AISIRKET_EVREN_WORKER=1 bash scripts/server-compose.sh \
   run --rm --no-deps --entrypoint python worker -m backend.evren --direct
 ```
 
-EVREN anahtarı ikinci adımda korumalı env dosyasına yerel olarak eklenir.
+EVREN anahtarı ikinci adımda `/etc/aisirket/evren.env` dosyasına yerel olarak eklenir. Bu dosya `root:1000 0640`, `production.env` ise `root:root 0600` kalır.
 Şart kabulü, çıkarım, gerçek CR harcaması veya ücretli çağrı bu komutların
 kapsamında değildir.

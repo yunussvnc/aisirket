@@ -19,8 +19,17 @@ esac
 if [[ ${AISIRKET_CLOUD_CA:-0} == 1 ]]; then
     files+=(-f infra/compose.cloud.yaml)
 fi
-if [[ ${AISIRKET_EVREN_WORKER:-0} == 1 ]]; then
+evren_file=${AISIRKET_EVREN_ENV_FILE:-/etc/aisirket/evren.env}
+evren_worker=${AISIRKET_EVREN_WORKER:-auto}
+if [[ "$evren_worker" == 1 || (
+    "$evren_worker" == auto && ${AISIRKET_TARGET:-standard} == oracle && -f "$evren_file"
+) ]]; then
+    if [[ ! -f "$evren_file" || -L "$evren_file" || "$evren_file" -ef "$env_file" ]] ||
+       [[ $(stat -c '%u:%g:%a' "$evren_file") != 0:1000:640 ]]; then
+        echo "EVREN dosyası ayrı bir root:1000 0640 dosyası olmalı." >&2
+        exit 2
+    fi
     files+=(-f infra/compose.evren.yaml)
-    export AISIRKET_EVREN_ENV_FILE="$env_file"
+    export AISIRKET_EVREN_ENV_FILE="$evren_file"
 fi
 exec docker compose --project-name "$project" "${env_files[@]}" "${files[@]}" "$@"

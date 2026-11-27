@@ -92,8 +92,6 @@ ve yedekten geri yüklemeyi kapsar.
 ## EVREN kullanımı
 
 Ücretsiz erişim ve kullanım şartları önce EVREN_ANALYSIS.md uyarınca
-doğrulanmalıdır. Sonra worker için `AISIRKET_EVREN_WORKER=1` seçeneği korumalı
-üretim dosyasını konteynere salt okunur bağlar. Dosyayı worker kullanıcısının
-okuyabildiğini doğrulayın. Şirket ve ilgili departman için günlük UTC token
+doğrulanmalıdır. Oracle worker, yalnızca ayrı `/etc/aisirket/evren.env` dosyasını salt okunur bağlar. Dosya `root:1000 0640` olmalıdır. `production.env` dosyası `root:root 0600` olarak kalır. Şirket ve ilgili departman için günlük UTC token
 limitlerini panelden belirleyin. Başarısız çağrılar otomatik tekrar gönderilmez.
 Ücretli çağrı ve sağlayıcı değişikliği patron onayı gerektirir.

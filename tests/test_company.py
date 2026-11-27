@@ -96,6 +96,8 @@ def test_worker_retry_and_recovery(database):
     with Session(engine) as db, db.begin():
         task_id, attempt = claim(db)
         assert attempt == 1
+        remaining = db.get_one(Task, task_id).lease_until - datetime.now(UTC)
+        assert 175 < remaining.total_seconds() <= 180
         assert claim(db) is None
         db.get_one(Task, task_id).lease_until = datetime.now(UTC) - timedelta(seconds=1)
     with Session(engine) as db, db.begin():
@@ -361,13 +363,12 @@ def test_evren_worker_assignment_and_audit(database):
         })
 
     with (
-        httpx.Client(transport=httpx.MockTransport(provider)) as http,
         TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client,
     ):
         client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
         client.put("/api/token-budgets/0", json={"limit_tokens": 16000}).raise_for_status()
         goal = client.post("/api/goals", json={"instruction": "Kapsamı incele"}).json()["id"]
-        mock_evren = (EvrenClient(http, "test-credential"), "example")
+        mock_evren = (EvrenClient("test-credential", httpx.MockTransport(provider)), "example")
         assert run_once(engine, evren=mock_evren)
         assert run_once(engine, evren=mock_evren)
         assert not run_once(engine, evren=mock_evren)
@@ -471,4 +472,31 @@ def test_daily_token_budget_reserves_unknown_usage(database):
         db.flush()
         assert daily_usage(db, company_id)["reserved_tokens"] == 0
         assert permits_call(db, company_id)
+    engine.dispose()
+
+
+def test_evren_timeout_is_visible_and_logs_do_not_include_secrets(database, caplog):
+    import logging
+
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+
+    def handler(request):
+        raise httpx.ReadTimeout("sentinel-secret", request=request)
+
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        client.put("/api/token-budgets/0", json={"limit_tokens": 8000}).raise_for_status()
+        goal = client.post("/api/goals", json={"instruction": "sentinel-private-prompt"}).json()["id"]
+        with caplog.at_level(logging.INFO, logger="aisirket.worker"):
+            assert run_once(engine, evren=(EvrenClient("sentinel-secret", httpx.MockTransport(handler)), "example"))
+            assert run_once(engine)
+        task = client.get("/api/goals").json()[0]["tasks"][0]
+        assert task["evren_status"] == "timeout"
+        assert task["result"].startswith("[MOCK] ")
+        assert client.get(f"/api/goals/{goal}/provider-usage").json()[0]["status"] == "timeout"
+        assert '"evren_status": "timeout"' in caplog.text
+        assert "sentinel-secret" not in caplog.text
+        assert "sentinel-private-prompt" not in caplog.text
     engine.dispose()

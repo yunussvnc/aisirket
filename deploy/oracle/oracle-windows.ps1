@@ -1,6 +1,6 @@
 param(
     [string]$KeyPath = (Join-Path $env:USERPROFILE 'Downloads\ssh-key-2026-11-26.key'),
-    [ValidateSet('Check', 'Install', 'Tunnel')]
+    [ValidateSet('Check', 'Install', 'Upgrade', 'Tunnel')]
     [string]$Mode = 'Check',
     [string]$ApprovedBundle,
     [string]$CertificatePath,
@@ -68,7 +68,8 @@ try {
         $files = @('COMMIT', 'SHA256SUMS', 'image.tar.gz') | ForEach-Object { Join-Path $bundle $_ }
         & scp.exe @sshOptions @files "${target}:$folderName/"
         if ($LASTEXITCODE -ne 0) { throw 'Paket aktarımı başarısız.' }
-        Invoke-Bootstrap "bash -s -- install $commit FREE_QUOTA_CHECKED"
+        $operation = $Mode.ToLowerInvariant()
+        Invoke-Bootstrap "bash -s -- $operation $commit FREE_QUOTA_CHECKED"
     }
 } finally {
     if ($pushed) { Pop-Location }

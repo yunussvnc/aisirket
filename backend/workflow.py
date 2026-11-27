@@ -6,6 +6,9 @@ from sqlalchemy.orm import Session, aliased
 from backend.models import AuditEvent, DepartmentAssignment, Goal, InternalMessage, Operations, Task
 
 
+TASK_LEASE_SECONDS = 180
+
+
 def record(db: Session, task: Task, event: str) -> None:
     db.add(AuditEvent(goal_id=task.goal_id, task_id=task.id, event=event))
 
@@ -97,7 +100,7 @@ def claim(db: Session) -> tuple[int, int] | None:
         return None
     candidate.status = "running"
     candidate.attempts += 1
-    candidate.lease_until = now + timedelta(seconds=30)
+    candidate.lease_until = now + timedelta(seconds=TASK_LEASE_SECONDS)
     record(db, candidate, "claimed")
     return candidate.id, candidate.attempts
 

@@ -77,6 +77,20 @@ logout.addEventListener("click", async () => {
   }
 });
 
+const evrenStatusLabels = {
+  attempted: "Yanıt henüz kaydedilmedi",
+  timeout: "Zaman aşımı",
+  quota: "Kota veya erişim limiti",
+  access_denied: "Erişim reddedildi",
+  invalid_response: "Geçersiz sağlayıcı yanıtı",
+  http_error: "Sağlayıcı HTTP hatası",
+  transport_error: "Bağlantı hatası",
+};
+
+function evrenFailure(status) {
+  return evrenStatusLabels[status] || "Bilinmeyen sağlayıcı durumu";
+}
+
 async function loadGoals() {
   const response = await fetch("/api/goals");
   if (!response.ok) throw new Error("Görevler alınamadı.");
@@ -85,6 +99,13 @@ async function loadGoals() {
     const row = element("li", "");
     row.append(element("strong", goal.instruction));
     for (const task of goal.tasks) {
+      if (task.kind === "mock_plan" && task.result?.startsWith("[EVREN] ")) {
+        row.append(element("strong", "EVREN · gerçek çıkarım"));
+      } else if (task.evren_status && task.evren_status !== "ok") {
+        const fallback = task.result?.startsWith("[MOCK] ") ? " · MOCK plana geçildi"
+          : task.result?.startsWith("[OLLAMA] ") ? " · Ollama planına geçildi" : "";
+        row.append(element("strong", `EVREN · ${evrenFailure(task.evren_status)}${fallback}`));
+      }
       row.append(element("span", `${task.kind} · ${task.status}${task.result ? " · " + task.result : ""}`));
     }
     const output = element("div", "");
@@ -120,7 +141,15 @@ document.querySelector("#submit-goal").onclick = () => displayErrors(async () =>
   input.value = "";
   await loadGoals();
 });
-document.querySelector("#refresh").onclick = () => displayErrors(loadGoals);
+const refreshGoals = document.querySelector("#refresh");
+refreshGoals.onclick = () => displayErrors(async () => {
+  refreshGoals.disabled = true;
+  try {
+    await loadGoals();
+  } finally {
+    refreshGoals.disabled = false;
+  }
+});
 
 async function loadBusinesses() {
   const response = await fetch("/api/businesses");
@@ -440,7 +469,7 @@ async function loadAssignmentDetails(goalId, root) {
     records.append(item);
   }
   const model = element("p", usage.length ? usage.map((item) =>
-    `EVREN · ${item.model} · ${item.status} · ${item.total_tokens ?? "Token bilgisi yok"} token`
+    `EVREN · ${item.model} · ${item.status === "ok" ? "Gerçek yanıt" : evrenFailure(item.status)} · ${item.total_tokens ?? "Token bilgisi yok"} token`
   ).join(" | ") : "Bu hedef için EVREN çağrısı kaydedilmedi.");
   root.replaceChildren(model, assignments.length ? records : element("p", "Departman görevi yok."));
 }

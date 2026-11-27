@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import time
 from datetime import UTC, datetime
@@ -14,6 +15,12 @@ from backend.gateway import AtlasPlan, Gateway, MockPlanner, OllamaPlanner
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
+
+logger = logging.getLogger("aisirket.worker")
+
+
+def log_event(event: str, **fields: int | str) -> None:
+    logger.info(json.dumps({"event": event, **fields}))
 
 
 def evren_plan(
@@ -45,6 +52,7 @@ def evren_plan(
             instruction = assignment.instruction
             evidence = department_evidence(db, goal.company_id, department.name)
         db.add(ProviderUsage(task_id=task_id, model=model, status="attempted"))
+    log_event("evren_started", task_id=task_id, attempt=attempt)
     outcome = (gateway.plan_evren(client, model, instruction) if evidence is None
                else gateway.run_department(client, model, instruction, evidence))
     with Session(engine) as db, db.begin():
@@ -54,6 +62,7 @@ def evren_plan(
             row.prompt_tokens = outcome.usage.prompt_tokens
             row.completion_tokens = outcome.usage.completion_tokens
             row.total_tokens = outcome.usage.total_tokens
+    log_event("evren_finished", task_id=task_id, status=outcome.status)
     return outcome
 
 
@@ -67,6 +76,7 @@ def run_once(
     if work is None:
         return False
     task_id, attempt = work
+    log_event("task_claimed", task_id=task_id, attempt=attempt)
     outcome = evren_plan(engine, gateway, *evren, task_id, attempt) if evren else None
     external = outcome.plan if outcome else None
     with Session(engine) as db, db.begin():
@@ -85,6 +95,7 @@ def run_once(
                 if finish(db, task_id, attempt, output, terminal_failure=not success):
                     assignment.status = "completed" if success else "failed"
                     assignment.output = output
+                    log_event("department_finalized", task_id=task_id, status=assignment.status)
             return True
         result: str | None = None
         try:
@@ -94,6 +105,8 @@ def run_once(
                     # The goal stores the original instruction, so the queue artifact
                     # stores the actionable plan steps without duplicating it.
                     steps = [step.model_dump() for step in plan.steps]
+                    log_event("atlas_plan", task_id=task_id, source=source,
+                              evren_status=outcome.status if outcome else "not_called")
                     result = f"[{source}] " + json.dumps(
                         {"steps": steps, "external_execution": False}, ensure_ascii=False
                     )
@@ -101,10 +114,7 @@ def run_once(
                     parent = db.get_one(Task, task.depends_on)
                     if parent.result and parent.result.startswith(("[MOCK] ", "[OLLAMA] ", "[EVREN] ")):
                         label, payload = parent.result.split(" ", 1)
-                        AtlasPlan.model_validate({
-                            "objective": goal.instruction,
-                            **json.loads(payload),
-                        })
+                        AtlasPlan.model_validate({"objective": goal.instruction, **json.loads(payload)})
                         result = f"{label} Plan şeması doğrulandı. Harici işlem yapılmadı."
         except (ValidationError, ValueError):
             pass
@@ -126,17 +136,24 @@ def run_once(
     return True
 
 
-if __name__ == "__main__":
-    engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
-    with (
-        httpx.Client(base_url="http://127.0.0.1:11434", timeout=10, trust_env=False) as client,
-        httpx.Client() as evren_http,
-    ):
+def main() -> None:
+    engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True, hide_parameters=True)
+    with httpx.Client(base_url="http://127.0.0.1:11434", timeout=10, trust_env=False) as client:
         model = os.environ.get("OLLAMA_MODEL")
         gateway = Gateway(MockPlanner(), OllamaPlanner(model, client) if model else None)
         while True:
             config = read_config()
             evren_model = approved_model(config, datetime.now(UTC))
-            active = (EvrenClient(evren_http, config["EVREN_API_KEY"]), evren_model) if evren_model else None
+            active = (EvrenClient(config["EVREN_API_KEY"]), evren_model) if evren_model else None
             if not run_once(engine, gateway, active):
                 time.sleep(1)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.WARNING, format="%(message)s")
+    logger.setLevel(logging.INFO)
+    try:
+        main()
+    except Exception as error:
+        log_event("worker_stopped", error_type=type(error).__name__)
+        raise SystemExit(1) from None

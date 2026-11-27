@@ -131,8 +131,11 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         records = db.scalars(select(Goal).where(Goal.company_id == user.company_id).order_by(Goal.id.desc()))
         return [
             {"id": goal.id, "instruction": goal.instruction, "tasks": [
-                {"kind": task.kind, "status": task.status, "result": task.result}
-                for task in db.scalars(select(Task).where(Task.goal_id == goal.id).order_by(Task.id))
+                {"kind": task.kind, "status": task.status, "result": task.result, "evren_status": provider_status}
+                for task, provider_status in db.execute(
+                    select(Task, ProviderUsage.status).outerjoin(ProviderUsage, ProviderUsage.task_id == Task.id)
+                    .where(Task.goal_id == goal.id).order_by(Task.id)
+                )
             ]}
             for goal in records
         ]

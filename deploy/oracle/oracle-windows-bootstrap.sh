@@ -2,7 +2,7 @@
 set -euo pipefail
 
 mode=${1:-check}
-[[ "$mode" == check || "$mode" == install-check || "$mode" == install ]]
+[[ "$mode" == check || "$mode" == install-check || "$mode" == install || "$mode" == upgrade ]]
 . /etc/os-release
 echo "Sunucu: $(hostname) · $PRETTY_NAME · $(uname -m)"
 echo "CPU: $(nproc)"
@@ -30,11 +30,16 @@ test -r "$bundle/image.tar.gz"
 test "$(cat "$bundle/COMMIT")" = "$commit"
 sudo -n true
 
-sudo apt-get update
-sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
-sudo apt-get install -y docker.io docker-compose-v2 git ca-certificates curl openssl
-sudo timedatectl set-timezone Europe/Istanbul
-sudo systemctl enable --now docker
+if [[ "$mode" == upgrade ]]; then
+    test -d "$repo/.git"
+    sudo -n test -f /etc/aisirket/production.env
+else
+    sudo apt-get update
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
+    sudo apt-get install -y docker.io docker-compose-v2 git ca-certificates curl openssl
+    sudo timedatectl set-timezone Europe/Istanbul
+    sudo systemctl enable --now docker
+fi
 sudo docker compose version
 if ! gh attestation verify --help >/dev/null 2>&1; then
     cli_key=$(mktemp)
@@ -69,6 +74,16 @@ gzip -dc "$bundle/image.tar.gz" | sudo docker load
 image="aisirket-web:oracle-$commit"
 test "$(sudo docker image inspect "$image" --format '{{.Os}}/{{.Architecture}}')" = linux/arm64
 test "$(sudo docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$commit"
+
+if [[ "$mode" == upgrade ]]; then
+    sudo mkdir -p /var/lib/aisirket/updates
+    sudo flock /var/lib/aisirket/updates/update.lock bash -euc '
+        python3 scripts/oracle-evren-config.py /etc/aisirket/production.env /etc/aisirket/evren.env
+        bash scripts/oracle-rollout.sh "$1"
+    ' _ "$image"
+    sudo env AISIRKET_TARGET=oracle bash scripts/server-compose.sh ps
+    exit 0
+fi
 
 # First install only. Existing configuration and database volumes stay in place.
 sudo install -d -m 0755 /etc/aisirket
@@ -109,6 +124,7 @@ EVREN_ENABLED=false
 PAID_API_ENABLED=false
 ENV
 ROOT_SETUP
+sudo python3 scripts/oracle-evren-config.py /etc/aisirket/production.env /etc/aisirket/evren.env
 sudo env AISIRKET_TARGET=oracle bash scripts/server-compose.sh config --quiet
 sudo env AISIRKET_TARGET=oracle bash scripts/server-compose.sh up -d --no-build --wait --wait-timeout 120
 sudo env AISIRKET_TARGET=oracle bash scripts/server-compose.sh ps

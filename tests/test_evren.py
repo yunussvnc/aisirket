@@ -1,3 +1,4 @@
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -29,22 +30,19 @@ def test_read_only_metadata_paths():
         paths.append(request.url.path)
         return httpx.Response(200, json={"example": True})
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
-        assert len(EvrenClient(http, "test-credential").metadata()) == 4
+    assert len(EvrenClient("test-credential", httpx.MockTransport(handler)).metadata()) == 4
     assert paths == ["/v1/models", "/v1/quota", "/v1/terms/text", "/v1/terms/status"]
 
 
 def test_evren_errors_and_usage():
     plan = MockPlanner().plan("Kapsamı incele")
     for status, expected in ((429, "quota"), (402, "quota"), (503, "http_error"), (302, "http_error")):
-        with httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(status))) as http:
-            assert EvrenClient(http, "test-credential").plan("example", "Kapsamı incele").status == expected
+        assert EvrenClient("test-credential", httpx.MockTransport(lambda request: httpx.Response(status))).plan("example", "Kapsamı incele").status == expected
 
     def timeout(request):
         raise httpx.ReadTimeout("timeout", request=request)
 
-    with httpx.Client(transport=httpx.MockTransport(timeout)) as http:
-        assert EvrenClient(http, "test-credential").plan("example", "Kapsamı incele").status == "timeout"
+    assert EvrenClient("test-credential", httpx.MockTransport(timeout)).plan("example", "Kapsamı incele").status == "timeout"
 
     def response(request):
         assert str(request.url) == BASE_URL + "/chat/completions"
@@ -56,11 +54,10 @@ def test_evren_errors_and_usage():
             "usage": {"prompt_tokens": 200, "completion_tokens": 50, "total_tokens": 250},
         })
 
-    with httpx.Client(transport=httpx.MockTransport(response)) as http:
-        client = EvrenClient(http, "test-credential")
-        assert client.plan("valid", "Kapsamı incele").status == "ok"
-        invalid = client.plan("invalid", "Kapsamı incele")
-        assert invalid.status == "invalid_response" and invalid.usage.total_tokens == 250
+    client = EvrenClient("test-credential", httpx.MockTransport(response))
+    assert client.plan("valid", "Kapsamı incele").status == "ok"
+    invalid = client.plan("invalid", "Kapsamı incele")
+    assert invalid.status == "invalid_response" and invalid.usage.total_tokens == 250
 
 
 def test_openapi_is_read_only_and_sends_no_key():
@@ -70,5 +67,41 @@ def test_openapi_is_read_only_and_sends_no_key():
         assert "Authorization" not in request.headers
         return httpx.Response(200, json={"paths": {}})
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
-        assert EvrenClient(http, "test-credential").request("GET", "/openapi.json") == {"paths": {}}
+    assert EvrenClient("test-credential", httpx.MockTransport(handler)).request("GET", "/openapi.json") == {"paths": {}}
+
+
+def test_inference_and_metadata_inactivity_limits():
+    timeouts = []
+
+    def handler(request):
+        timeouts.append(request.extensions["timeout"])
+        return httpx.Response(200, json={})
+
+    provider = EvrenClient("test-credential", httpx.MockTransport(handler))
+    provider.request("GET", "/models")
+    provider.request("POST", "/chat/completions")
+    assert [item["read"] for item in timeouts] == [8, 120]
+    assert [item["connect"] for item in timeouts] == [8, 8]
+
+
+def test_total_deadline_bounds_headers_and_trickling_body(monkeypatch):
+    from backend.evren import EvrenError
+
+    class SlowBody(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            for _ in range(10):
+                await asyncio.sleep(.01)
+                yield b" "
+
+    async def handler(request):
+        await asyncio.sleep(.01)
+        return httpx.Response(200, stream=SlowBody())
+
+    monkeypatch.setattr("backend.evren.INFERENCE_TIMEOUT_SECONDS", .035)
+    provider = EvrenClient("test-credential", httpx.MockTransport(handler))
+    try:
+        provider.request("POST", "/chat/completions")
+    except EvrenError as error:
+        assert error.status == "timeout"
+    else:
+        raise AssertionError("Streaming HTTP request exceeded the total deadline")

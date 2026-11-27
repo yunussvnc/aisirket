@@ -2,7 +2,7 @@ services:
   worker:
     volumes:
       - type: bind
-        source: ${AISIRKET_EVREN_ENV_FILE:-./.env}
+        source: ${AISIRKET_EVREN_ENV_FILE:?Set the dedicated EVREN configuration file}
         target: /app/.env
         read_only: true
         bind:

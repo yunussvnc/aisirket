@@ -29,6 +29,7 @@ async function run() {
     await goal.waitFor();
     for (let attempt = 0; attempt < 10; attempt++) {
       await page.getByRole("button", { name: "Görevleri yenile" }).click();
+      await page.locator("#refresh:enabled").waitFor();
       if ((await goal.innerText()).includes("mock_review · done")) break;
       await page.waitForTimeout(300);
     }
@@ -36,6 +37,16 @@ async function run() {
     assert.match(await goal.innerText(), /\[MOCK\]/);
     await goal.getByRole("button", { name: "Departman görevleri ve model kullanımı" }).click();
     await goal.getByText("Bu hedef için EVREN çağrısı kaydedilmedi.").waitFor();
+    const withTimeout = async (route) => {
+      const response = await route.fetch();
+      const goals = await response.json();
+      goals.find((item) => item.instruction === instruction).tasks[0].evren_status = "timeout";
+      await route.fulfill({response, json: goals});
+    };
+    await page.route("**/api/goals", withTimeout);
+    await page.locator("#refresh").click();
+    await goal.getByText("EVREN · Zaman aşımı · MOCK plana geçildi").waitFor();
+    await page.unroute("**/api/goals", withTimeout);
     const sector = "Kafe test " + Date.now();
     await page.getByLabel("Sektör").fill(sector);
     await page.getByRole("button", { name: "Örnek işletme keşfet" }).click();
