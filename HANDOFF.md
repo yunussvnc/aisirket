@@ -1,5 +1,30 @@
 # Devam noktası
 
+28 Kasım 2026 23:55 İstanbul: kullanıcı onaylı tek EVREN denemesi tamamlandı.
+Bir POST **5.317,89 ms** sonunda `http_error` verdi; tam HTTP durum kodu
+kaydedilmedi, retry yapılmadı. Goal **3**, plan task **5** ve review task
+**6** `done`; sonuç **MOCK fallback**, gerçek EVREN başarısı değil.
+Provider tokenları `null`/bilinmiyor. Günlük uygulama hesabı reported 0,
+unconfirmed 1, reserved 8.000; şirket limiti 200.000 ve departman limitleri
+30.000 olarak korundu. Sağlayıcı günlük kota sayacının 0 kalması token
+tüketiminin kesin sıfır olduğu anlamına gelmez.
+
+**Tek denemelik onay kullanıldı; yeni gerçek test için ayrı onay gerekir.**
+Goal 3 kalıcı tekrar engelidir. Bu kaydı silmeyin, runner'ı değiştirerek
+korumayı aşmayın ve execute komutunu yeniden çalıştırmayın. Salt okunur
+inceleme serbest; otomatik veya manuel yeni inference başlatmayın.
+[EVREN sonucu](EVREN_SMOKE_RESULT.md) ölçümleri, [test raporu](TEST_REPORT.md)
+üretim/veri koruma kanıtlarını içerir. AI-EVREN-02 **partially_implemented**;
+tek deneme raporlandı ancak genel canlı EVREN kabulü geçmedi.
+
+Cleanup tamamlandı: `EVREN_ENABLED=false`, `PAID_API_ENABLED=false`,
+`approved_model=None`; worker aynı `d7adefc` imajında running/restart 0,
+DB `SELECT 1` ve sağlık kontrolü başarılı. Config/release/bütçe özetleri
+değişmedi; 21 tablodaki önceden mevcut kayıtlar korundu. Yalnız onaylı bir
+goal, iki task, bir ProviderUsage ve beklenen MOCK mesaj/audit kayıtları
+eklendi. Korumalı kanıt/yedek dizini
+`/var/backups/aisirket/evren-atlas-once-20261128T205521Z`; bunu da saklayın.
+
 28 Kasım 2026 (Europe/Istanbul): mevcut Oracle sunucusunda patronun onaylı
 `d7adefca652d9b18ed1c4d97e58beae39df20c38` güncellemesi tamamlandı.
 Checkout, web ve worker aynı SHA'da; web/worker running, restart sayıları 0.
@@ -14,40 +39,41 @@ yedeği saklanıyor. Eski veritabanını, imajları veya yedekleri silmeyin.
 `production.env` root:root 0600, ayrı `evren.env` root:1000 0640;
 worker yalnız ayrı dosyayı `/app/.env` yoluna salt okunur bağlıyor.
 Güncel kullanıcı sınırı: salt okunur metadata GET kontrolleri serbest;
-gerçek tek EVREN çıkarımı ancak yeni açık onaydan sonra yapılabilir.
+onaylı tek gerçek EVREN denemesi tüketildi, yeni deneme ayrı onay ister.
 `EVREN_ENABLED=false` olarak kalmalı; ücretli API kapalı, SerpAPI 0, Ollama
-yok. Onaydan önce gerçek çıkarım, yeni goal veya onay süresi yenilemesi yok.
-Güncelleme mevcut EVREN onayını yenilemedi.
+yok. Yeni onay olmadan başka gerçek çıkarım, test goal'ü veya onay süresi
+yenilemesi yok. Kalıcı ücretsiz onay süresi yenilenmedi.
 Release recovery işaretleri yok; otomatik güncelleme timer'ı inactive.
 
-28 Kasım 23:40–23:44 İstanbul ön kontrolünde Oracle üzerinden gerçek GET ile
+Tarihsel hazırlık: 28 Kasım 23:40–23:44 İstanbul ön kontrolünde gerçek GET ile
 `deepseek-v4.1-flash` prompt/completion fiyatı 0 CR, `free_until=2026-12-01`
 ve şart sürümü 1 accepted doğrulandı. Günlük 0 / 15 milyon ve 5 dakika
 0 / 2,5 milyon token; hesap concurrency 0 / 8, model 0 / 2, fair share aktif;
 held CR ve remaining CR 0. Altı mevcut EVREN test fonksiyonu aynı üretim
 worker imajında HTTP MockTransport ile geçti; Windows sandbox denemesi sonuçsuz
-kesildi. Gerçek model POST'u 0. MOCK yalnız bellekte 0.078 ms önizlendi.
-Yeni kalıcı kayıt/bütçe/config değişikliği yok; dört task done, önceki tek
-26 Kasım timeout kaydı aynı. Şirket 200.000 / departmanlar 30.000 token.
+kesildi. Bu hazırlık anında gerçek model POST'u 0, MOCK yalnız bellekte
+0.078 ms önizlendi ve yeni kalıcı kayıt/bütçe/config değişikliği yoktu;
+dört task done ve önceki tek 26 Kasım timeout kaydı aynıydı. Şirket 200.000 /
+departmanlar 30.000 token. Bu tarihsel durum, yukarıdaki 23:55 sonucunun
+yerine geçmez.
 
-AI-EVREN-02 **partially_implemented / onay bekliyor**. Ücretsiz onay süresi
+Ücretsiz onay süresi
 `2026-11-27T18:45Z` tarihinde dolmuş halde; kalıcı dosyada yenilenmedi.
 [EVREN incelemesi](EVREN_ANALYSIS.md) gerçek GET kanıtını,
-[EVREN smoke planı](EVREN_SMOKE_PLAN.md) onaylanacak tam talimatı ve tek POST
-sınırlarını içerir. Gerçek smoke yapılmadı. Planlanan 8.000 token rezervasyonu
+[EVREN smoke planı](EVREN_SMOKE_PLAN.md) tarihsel onay talimatı ve tek POST
+sınırlarını içerir. Kullanılan 8.000 token rezervasyonu
 kesin sağlayıcı tüketim tavanı değildir; 120 saniye API / 180 saniye lease,
 retry 0. Mevcut bütçeleri değiştirmeyin; tek çağrı için bağımsız sayaç ve
-hedef task koruması gerekir. Onaydan sonra fiyat/kota/şartları yeniden GET
-ile doğrulayın; sırları çıktıya yazmayın. AI-01'in genel canlı doğrulaması açık.
+hedef task koruması kullanıldı. Her yeni onaylı denemede fiyat/kota/şartları
+yeniden GET ile doğrulayın; sırları çıktıya yazmayın. AI-01'in genel canlı
+doğrulaması açık.
 
 Tek çağrı yardımcısı `scripts/evren-atlas-smoke.py` hazır; sekiz çevrimdışı
 güvenlik testi geçti. Son kaynak 23:49:31 İstanbul'da aynı imajdan yalnız
-`--prepare` ile doğrulandı: POST 0, onay bekliyor; config/bütçe ve
-goal/task/provider/audit durumu değişmedi. Daemon running/restart 0, sağlık
-ok. Eş talimatlı mevcut goal, durumundan bağımsız olarak yeni execute'ü
-engeller; bağlantı kopmasında yeniden çalıştırmayın. Yürütme modu henüz
-çalıştırılmadı. Onay gelirse planın bütün sınırlarını uygulayın; onaydan önce
-worker durdurma, test goal'ü veya geçici çıkarım izni oluşturmayın.
+`--prepare` ile doğrulanmıştı: o hazırlıkta POST 0 ve config/bütçe/
+goal/task/provider/audit durumu değişmedi. Sonraki onaylı execute 23:55'te
+bir kez çalıştı ve HTTP hatası/MOCK ile bitti. Eş talimatlı goal 3,
+durumundan bağımsız olarak yeni execute'ü engeller; yeniden çalıştırmayın.
 
 İkinci SSH bağlantısında TCP/22 zaman aşımı yeniden görüldü; kök neden
 kanıtlanmadı. Windows betiği sabit host anahtarı/fingerprint doğrulamasını
@@ -77,4 +103,5 @@ ve iş başvurusu için patronun ayrı onayı gerekir.
 
 Hetzner kılavuzu SERVER_SETUP.md dosyasında. Üretim profili yerel prova gördü.
 Oracle üzerindeki EVREN GET erişimi doğrulandı; tek gerçek deneme ayrı açık
-onay bekler. Gerçek pilot, departman yürütmesi ve diğer fazların eksikleri açık.
+onayla yapılıp HTTP hatası/MOCK sonucu verdi. Yeni deneme yeni onay ister.
+Gerçek pilot, departman yürütmesi ve diğer fazların eksikleri açık.

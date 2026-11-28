@@ -1,4 +1,21 @@
-# EVREN Atlas denemesi — HAZIRLIK / ONAY BEKLİYOR
+# EVREN Atlas denemesi — ONAY KULLANILDI / HTTP HATASI / MOCK
+
+28 Kasım 2026 23:55 İstanbul: açık kullanıcı onayıyla **bir gerçek POST**
+denendi; 5.317,89 ms sonunda `http_error` oluştu. Retry yapılmadı.
+Goal 3, plan task 5 ve review task 6 `done` durumunda; sonuç **MOCK fallback**,
+başarılı EVREN çıkarımı değil. Token alanları `null`/bilinmiyor; 8.000 token
+uygulama rezervasyonu korunuyor. Kalıcı EVREN kapalı ve servisler sağlıklı.
+
+Tek denemelik onay tüketildi. Goal 3 kalıcı tekrar engelidir; silinmez,
+runner değiştirilerek aşılmaz ve mevcut komut yeniden çalıştırılmaz.
+Yeni gerçek deneme ayrı kullanıcı onayı ister. Tam ölçümler, CR/kota,
+veri koruma ve cleanup kanıtı [sonuç raporunda](EVREN_SMOKE_RESULT.md).
+
+## Tarihsel hazırlık ve onay planı — yürütme öncesi kayıt
+
+Aşağıdaki hazırlık metni 23:55'teki onaylı denemeden önceki durumu ve
+onaylanan sınırları korur; güncel bir “onay bekliyor” veya yeniden yürütme
+izni değildir.
 
 28 Kasım 2026 · Europe/Istanbul
 

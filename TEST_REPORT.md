@@ -224,3 +224,57 @@ Gerçek EVREN yanıt süresi ve token tüketimi henüz ölçülmedi; çıkarım 
 yok. Güncel sağlayıcı günlük kullanımı 0 ve kalan kota 15.000.000 token.
 Kalıcı EVREN false ve süresi dolmuş önceki onay değişmedi. Gerçek tek deneme
 için kullanıcı onayı bekleniyor.
+
+## AI-EVREN-02 — kullanıcı onaylı tek gerçek POST, 28 Kasım 2026 23:55 İstanbul
+
+Zaman: **20:55:24–20:55:34 UTC / 23:55:24–23:55:34 İstanbul**.
+Durum: **tek denemelik onay kullanıldı; gerçek EVREN kabulü başarısız,
+AI-EVREN-02 partially_implemented**. Önceki bölümlerdeki POST 0/onay bekliyor
+kayıtları tarihsel hazırlık anını gösterir. Aşağıdaki denemede gerçek model
+uç noktasına tam bir POST gönderildi; tekrar yapılmadı.
+
+| Kabul / kanıt | Gerçek sonuç |
+| --- | --- |
+| Yalnız onaylı model ve sıfır maliyet ön koşulu | `deepseek-v4.1-flash`; taze GET ile prompt/completion 0 / 0 CR, `free_until=2026-12-01`, şartlar accepted doğrulandı |
+| Tek gerçek deneme | POST sayacı **1**, retry **0**; `POST /v1/chat/completions` **5.317,89 ms**, ProviderUsage **http_error**. Tam HTTP durum kodu kaydedilmedi |
+| Gerçek EVREN başarısını MOCK'tan ayır | Goal **3**, plan task **5**, review task **6**, ikisi done; sonuç **MOCK fallback**. EVREN planı kabulü **geçmedi**. Runner exit **1** bu canlı başarısızlıkla uyumlu |
+| Token tüketimini dürüst raporla | Prompt/completion/toplam **null**, tüketim **bilinmiyor**. Uygulama reported 0, unconfirmed 1, reserved **8.000**; şirket limiti 200.000. Kota sayacının 0 kalması token tüketiminin kesin sıfır kanıtı değildir |
+| CR/kota karşılaştır | Önce/sonra beş dakika 0 / 2.500.000, günlük used 0 / remaining 15.000.000, held CR 0, remaining CR 0; CR farkı **0**. Hesap concurrency 0 / 8, model 0 / 2, fair_share_active true |
+| Yan etkiyi sınırla | Gerçek departman ataması artışı 0; departman yürütmesi veya dış işlem yok. Yalnız bir goal, iki task, bir ProviderUsage ve beklenen MOCK mesaj/audit kayıtları eklendi |
+| Üretim verilerini koru | 21 tablodaki önceden mevcut kayıtlar korundu; config/release dosya ve bütçe limit özetleri değişmedi. Mevcut şirket 200.000 / altı departman 30.000 token limitlerine dokunulmadı |
+| Cleanup ve servis | `EVREN_ENABLED=false`, `PAID_API_ENABLED=false`, `approved_model=None`. Worker aynı d7adefc imajında running, restart 0; DB SELECT 1 ve sağlık kontrolü başarılı. SSH sabit sunucu anahtarı/parmak izi doğrulaması korundu |
+| Tekrar engeli | Goal 3 kalıcı marker olarak saklandı. Onay tüketildi; kaydı silerek veya runner'ı değiştirerek yeni deneme başlatılmaz. Yeni gerçek test ayrı kullanıcı onayı gerektirir |
+
+İstek sınırları: `max_tokens=800`, mutlak API timeout 120 saniye,
+task lease 180 saniye; 8.000 token uygulama rezervasyonu kesin sağlayıcı
+tüketim/faturalama tavanı değildir. Talimat:
+
+> [EVREN TEST] Dış işlem yapmadan, yalnız Pazarlama ve Finans için birer kısa iç plan adımı öner. Gerçek müşteri verisi kullanma.
+
+MOCK planının kaydedilen iki adımı:
+
+- Pazarlama: “İhtiyacı ve başarı ölçütlerini belirle.”
+- Finans: “Maliyet tahminini patron incelemesine hazırla.”
+
+Yerel review ikinci inference değildir. Her iki task'ın done olması,
+ProviderUsage http_error ve MOCK kaynağını başarılı EVREN sonucuna çevirmez.
+Tam HTTP durum kodu kayıtta olmadığı için sağlayıcı kök nedeni
+bu denemeden belirlenemedi.
+
+| Ölçüm | Süre |
+| --- | --- |
+| Seçili model GET | 401,68 ms |
+| Model kotası GET, önce | 190,75 ms |
+| Şart durumu GET | 180,56 ms |
+| Tek gerçek POST | 5.317,89 ms |
+| Model kotası GET, sonra | 221,08 ms |
+| Toplam görev yürütme ölçümü | 5.396,81 ms |
+
+Korumalı sunucu kanıt/yedek dizini:
+`/var/backups/aisirket/evren-atlas-once-20261128T205521Z`.
+`report.json`, `baseline.json` ve veritabanı dökümü saklanıyor.
+Döküm SHA256:
+`2dccfb77b9ac2175f3e203e04b999f92bd46de57b1b2f66167a5e0418c8803d7`.
+İnsan tarafından okunabilir sonuç [EVREN_SMOKE_RESULT.md](EVREN_SMOKE_RESULT.md)
+içinde. Yetkilendirilmiş tek deneme ve raporlama tamamlandı; gerçek EVREN
+çıkarım/departman kabulü ve diğer açık faz işleri tamamlandı sayılmadı.

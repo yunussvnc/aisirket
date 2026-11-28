@@ -132,3 +132,23 @@
   goal/task/provider/audit kayıtları değişmedi; daemon running/restart 0,
   sağlık ok. Eş talimatlı test goal'ü kalıcı tekrar engeli olarak kullanılır.
   Gerçek çıkarım ve onun süre/token/sonuç ölçümü hâlâ yeni açık onay bekliyor.
+
+- 28 Kasım 2026 23:55:24–23:55:34 İstanbul: açık kullanıcı onayıyla
+  `deepseek-v4.1-flash` için bir gerçek POST denendi. Süre 5.317,89 ms,
+  ProviderUsage `http_error`; tam HTTP durum kodu kaydedilmedi. Retry 0.
+  Goal 3, plan task 5 ve review task 6 done; sonuç MOCK fallback olduğundan
+  gerçek EVREN kabulü geçmedi. Toplam görev yürütme ölçümü 5.396,81 ms.
+- Taze GET seçili model için prompt/completion 0 / 0 CR,
+  `free_until=2026-12-01` ve accepted şartları doğruladı. Önce/sonra CR/hold
+  0, günlük sağlayıcı kullanımı 0 ve kalan kota 15 milyondu. Token alanları
+  null/bilinmiyor; kota sayacının 0 kalması tüketimin kesin sıfır kanıtı değil.
+  Uygulamada reported 0 / unconfirmed 1 / reserved 8.000 korundu; şirket ve
+  departman limitleri değiştirilmedi. Gerçek departman ataması/yürütmesi yok.
+- Cleanup'ta kalıcı EVREN false, paid false ve approved_model None;
+  worker aynı d7adefc imajında running/restart 0, DB ve servis sağlığı geçti.
+  21 tablodaki eski kayıtlar/config/release/bütçeler korundu; yalnız onaylı
+  bir goal, iki task, bir kullanım ve beklenen MOCK mesaj/audit kayıtları
+  eklendi. Kanıt/yedek `/var/backups/aisirket/evren-atlas-once-20261128T205521Z`.
+  Ayrıntılar EVREN_SMOKE_RESULT.md içinde. Tek denemelik onay kullanıldı;
+  goal 3 kalıcı tekrar engeli olarak saklanır. Yeni gerçek test ayrı onay
+  ister. Yetkili tek deneme raporlandı; AI-EVREN-02 genel canlı kabulü kısmi.

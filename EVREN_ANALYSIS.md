@@ -1,6 +1,30 @@
 # EVREN API incelemesi
 
-## 28 Kasım 2026 — gerçek GET ön kontrolü, çıkarım onayı bekleniyor
+## 28 Kasım 2026 23:55 İstanbul — tek gerçek deneme tamamlandı, EVREN başarısız
+
+Kullanıcının açık onayıyla `deepseek-v4.1-flash` için tam **bir** gerçek
+POST denendi: **5.317,89 ms**, ProviderUsage **`http_error`**. Tam HTTP durum
+kodu kaydedilmedi; retry yapılmadı. Goal 3 / task 5 ve 6 `done` oldu,
+ancak sonuç **MOCK fallback**; gerçek EVREN başarısı yok. Prompt/completion/
+toplam tokenlar `null`, dolayısıyla tüketim **bilinmiyor**. Uygulamada bir
+belirsiz çağrı için 8.000 token rezervasyonu korunuyor.
+
+POST öncesi taze metadata seçili model için 0 / 0 CR fiyat,
+`free_until=2026-12-01` ve kabul edilmiş şartları doğruladı. Önce/sonra CR
+ve held CR 0; günlük sağlayıcı kullanımı 0, kalan kota 15 milyon token.
+Bu kota gözlemi, bilinmeyen token tüketimini sıfır olarak kanıtlamaz.
+
+Kalıcı EVREN false, ücretli API false; worker aynı imajda running/restart 0,
+DB ve servis sağlığı başarılı. Önceden mevcut veriler/config/bütçeler
+korundu; yalnız onaylı test kayıtları eklendi. Tek denemelik onay kullanıldı;
+goal 3 silinmez ve koruma aşılmaz. Yeni gerçek test ayrı onay gerektirir.
+AI-EVREN-02 genel canlı çıkarım kabulü `partially_implemented` kalır.
+[Sonuç raporu](EVREN_SMOKE_RESULT.md) tam ölçümleri ve sınırları içerir.
+
+## 28 Kasım 2026 23:40–23:49 — tarihsel GET ve onay öncesi hazırlık
+
+Aşağıdaki “onay bekliyor” ve POST 0 ifadeleri hazırlık anına aittir;
+23:55'te yapılan tek gerçek denemenin güncel durumu yukarıda kayıtlıdır.
 
 Oracle sunucusunun doğrudan bağlantısıyla 23:40–23:44 İstanbul
 (20:40–20:44 UTC) arasında salt okunur gerçek GET kontrolleri yapıldı.
