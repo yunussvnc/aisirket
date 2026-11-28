@@ -127,12 +127,15 @@ def enqueue_ready(db: Session, run: GoalRun) -> None:
             ("blocked", "unstaffed")
         )).order_by(WorkItem.id).with_for_update()):
             deps = dependencies(db, item.id)
-            if any(dep.status in ("failed", "cancelled") for dep in deps):
+            # Yardım yanıtları (parent_id dolu) isteğe bağlıdır: başarısız olurlarsa ana işi iptal etmez.
+            core = [dep for dep in deps if dep.parent_id is None]
+            if any(dep.status in ("failed", "cancelled") for dep in core):
                 item.status = "cancelled"
                 item.review_note = "Bağımlı görev tamamlanamadığı için yürütülmedi."
                 item.completed_at = datetime.now(UTC)
                 changed = True
-            elif item.status == "blocked" and all(dep.status == "done" for dep in deps):
+            elif (item.status == "blocked" and all(dep.status == "done" for dep in core)
+                  and all(dep.status in TERMINAL_ITEM for dep in deps)):
                 task = Task(goal_id=run.goal_id, kind=WORK)
                 db.add(task)
                 db.flush()
@@ -140,7 +143,7 @@ def enqueue_ready(db: Session, run: GoalRun) -> None:
                 item.status = "queued"
                 # Devir anında bağımlılık sonuçları işi yapacak çalışana paylaşılır.
                 for dep in deps:
-                    if dep.employee_id and dep.employee_id != item.employee_id:
+                    if dep.status == "done" and dep.employee_id and dep.employee_id != item.employee_id:
                         send_message(db, run, "result", f"[{dep.output_source}] {dep.title} sonucu paylaşıldı.",
                                      sender=dep.employee_id, recipient=item.employee_id, item_id=dep.id)
                 changed = True
@@ -230,14 +233,23 @@ def stop_run(db: Session, run: GoalRun) -> None:
 
 def sweep(engine: Engine, limit: int = 20) -> None:
     """Worker boştayken askıda kalabilecek hedefleri mutabakata alır (deneme sınırı, iptal)."""
-    with Session(engine) as db, db.begin():
-        lock_operations(db)
-        goals = db.scalars(select(GoalRun.goal_id).join(Task, Task.goal_id == GoalRun.goal_id).where(
-            GoalRun.status.in_(("planning", "running", "needs_staffing", "synthesizing")),
-            Task.kind.in_(KINDS), Task.status.in_(("failed", "cancelled")),
-        ).distinct().limit(limit)).all()
-        for goal_id in goals:
-            reconcile(db, goal_id)
+    dead = ("failed", "cancelled")
+    try:
+        with Session(engine) as db, db.begin():
+            lock_operations(db)
+            stuck_items = select(WorkItem.goal_id).join(Task, Task.id == WorkItem.task_id).where(
+                WorkItem.status.in_(("queued", "running")), Task.status.in_(dead))
+            stuck_steps = select(GoalRun.goal_id).join(Task, Task.goal_id == GoalRun.goal_id).where(
+                ((GoalRun.status == "planning") & (Task.kind == ORCHESTRATE))
+                | ((GoalRun.status == "synthesizing") & (Task.kind == SYNTHESIZE)),
+                Task.status.in_(dead))
+            goals = db.scalars(select(GoalRun.goal_id).where(
+                GoalRun.goal_id.in_(stuck_items.union(stuck_steps).subquery().select())
+            ).order_by(GoalRun.goal_id).limit(limit)).all()
+            for goal_id in goals:
+                reconcile(db, goal_id)
+    except Exception as error:  # tarama hatası worker'ı durdurmaz; ayrıntı loglanmaz
+        log_event("sweep_failed", error=type(error).__name__)
 
 
 def locked_task(db: Session, task_id: int, attempt: int) -> Task | None:
@@ -444,15 +456,17 @@ def request_help(db: Session, run: GoalRun, item: WorkItem, requests: tuple[Help
                          status="blocked", depth=item.depth + 1, verified=False, review_status="pending")
         db.add(child)
         db.flush()
-        # Yardım yanıtı, talep edenin çıktısını kullanacak işlere girdi olarak akar.
+        if not send_message(db, run, "help_request", help_request.question, sender=item.employee_id, item_id=child.id):
+            child.status = "cancelled"
+            child.review_note = "Mesaj sınırı doldu."
+            continue
+        assign(db, run, child, None)
+        if child.employee_id is None:
+            continue  # personelsiz yardım ana işleri bekletmez
+        # Yardım yanıtı, talep edenin çıktısını kullanacak işlere isteğe bağlı girdi olarak akar.
         for dependent_id in db.scalars(select(WorkDependency.work_item_id).where(
                 WorkDependency.depends_on_id == item.id)).all():
             db.add(WorkDependency(work_item_id=dependent_id, depends_on_id=child.id))
-        if send_message(db, run, "help_request", help_request.question, sender=item.employee_id, item_id=child.id):
-            assign(db, run, child, None)
-        else:
-            child.status = "cancelled"
-            child.review_note = "Mesaj sınırı doldu."
     refresh_staffing_status(db, run)
 
 
@@ -568,6 +582,23 @@ def decide(db: Session, actor: str, run: GoalRun, decision: str, note: str | Non
     # Patron onayı yalnız gerçek sağlayıcı çıktılarını doğrulanmış sayar; MOCK asla doğrulanmaz.
     for item in db.scalars(select(WorkItem).where(WorkItem.goal_id == run.goal_id, WorkItem.status == "done")):
         item.verified = decision == "approved" and item.output_source not in (None, "MOCK")
+
+
+def cancel(db: Session, actor: str, run: GoalRun) -> None:
+    require_human(actor, "approvals:decide")
+    if run.status not in ("planning", *ACTIVE_RUN, "synthesizing"):
+        raise ValueError("Hedef iptal edilebilir durumda değil")
+    db.execute(update(Task).where(Task.goal_id == run.goal_id, Task.status.in_(("queued", "running")))
+               .values(status="cancelled", lease_until=None))
+    for item in db.scalars(select(WorkItem).where(WorkItem.goal_id == run.goal_id, WorkItem.status == "running")
+                           .with_for_update()):
+        item.status = "cancelled"
+        item.review_note = "Hedef patron tarafından iptal edildi."
+        item.completed_at = datetime.now(UTC)
+    for attempt in db.scalars(select(AgentRun).join(WorkItem, WorkItem.id == AgentRun.work_item_id).where(
+            WorkItem.goal_id == run.goal_id, AgentRun.status == "attempted").with_for_update(of=AgentRun)):
+        settle_unknown(run, attempt)
+    stop_run(db, run)
 
 
 def set_daily_budget(db: Session, actor: str, profile: AgentProfile, limit: int) -> None:

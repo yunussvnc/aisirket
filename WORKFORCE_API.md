@@ -13,7 +13,11 @@ görünürken). Hiçbir uç nokta tahmini ilerleme yüzdesi üretmez.
 | GET | `/api/workforce/goals` | Son 50 hedef: `id, instruction, status, plan_source, items` |
 | GET | `/api/workforce/goals/{id}` | Sınırlar, kullanım, iş öğeleri, sentez raporu |
 | GET | `/api/workforce/goals/{id}/messages` | Hedefin tüm şirket içi mesajları |
+| POST | `/api/workforce/goals/{id}/cancel` | Patron iptali; kuyruk/çalışan görevler iptal, hedef `stopped`, aksi `409` |
 | POST | `/api/workforce/goals/{id}/decision` | `{decision: approved\|rejected, note?}`; yalnız `awaiting_approval` iken, aksi `409` |
+
+Acil durdurma: çalışan iş öğesi olan hedef `stopped` olur (eksik sonuç onaya
+sunulmaz); yalnız kuyrukta bekleyen hedefler durdurma kaldırılınca sürer.
 
 Hedef durumları: `planning`, `running`, `needs_staffing`, `synthesizing`,
 `awaiting_approval`, `approved`, `rejected`, `failed`, `stopped`.

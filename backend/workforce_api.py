@@ -149,6 +149,17 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         db.commit()
         return {"status": run.status}
 
+    @router.post("/goals/{goal_id}/cancel")
+    def cancel(goal_id: int, db: Db, user: Patron) -> dict[str, str]:
+        lock_operations(db)
+        run = run_or_404(db, user, goal_id, lock=True)
+        try:
+            workforce.cancel(db, "patron", run)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from None
+        db.commit()
+        return {"status": run.status}
+
     def agent_metrics(db: Session, employee_id: int) -> dict[str, object]:
         counts = dict(db.execute(select(WorkItem.status, func.count()).where(WorkItem.employee_id == employee_id)
                                  .group_by(WorkItem.status)).tuples().all())

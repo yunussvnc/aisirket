@@ -32,5 +32,21 @@ Regresyon testleri: `test_legacy_cancel_stops_goal_instead_of_requesting_approva
 `test_lost_real_call_releases_reservation_without_double_call`,
 `test_help_answer_feeds_dependent_work`.
 
-## Tur 2 — düzeltmeler
-Sonuç bu bölüme denetçi yanıtından sonra yazılır.
+## Tur 2 — commit e2fc1be
+Karar: **ACCEPT**. M1, M2, M3, L1, L2, L3 denetçi testleriyle yeniden doğrulandı
+(pytest 74/81, Ruff, mypy temiz). Yeni bulgular:
+
+| Kod | Önem | Bulgu | Durum |
+| --- | --- | --- | --- |
+| N1 | Orta | L3 düzeltmesiyle düşen/başarısız yardım talebi ana plan işlerini kaskad iptal ediyordu | Düzeltildi: yardım bağımlılığı bloklamaz; kenar yalnız mesaj kabul edilip çalışan atanınca eklenir |
+| N2 | Düşük | 20'den fazla açık hedefte `sweep` bazı hedefleri hiç seçmeyebilirdi | Düzeltildi: yalnız gerçekten askıdaki hedefler, `goal_id` sıralı |
+| N3 | Düşük | Acil durdurma, o anda çalışan işi olan hedefi kalıcı `stopped` yapar; yalnız kuyrukta bekleyen hedef devamda sürer | Bilinçli tasarım: çalışan iş iptal edilince sonuç eksik kalır, Atlas eksik raporu onaya sunmaz |
+| N4 | Düşük | Eski iptal uç noktası görevsiz (personel bekleyen) hedefi durduramıyordu | Düzeltildi: `POST /api/workforce/goals/{id}/cancel` |
+| S1 | Spekülatif | `sweep` istisnası worker'ı düşürebilirdi | Düzeltildi: yalnız istisna türü loglanır |
+
+Regresyon testleri: `test_dropped_help_request_does_not_cancel_core_work`,
+`test_workforce_cancel_endpoint_stops_unstaffed_goal`. Tüm paket 76 test + 81 alt
+kontrol, Ruff, mypy, Chromium regresyonu geçti.
+
+## Tur 3 — N1/N2/N4 düzeltmeleri
+Sonuç denetçi yanıtından sonra yazılır.

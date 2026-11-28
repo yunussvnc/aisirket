@@ -334,3 +334,35 @@ def test_help_answer_feeds_dependent_work(env):
     assert help_item["id"] in items["proposal"]["depends_on"]
     proposal_call = next(call for call in provider.calls if call.skill == "proposal")
     assert any("Bütçe aralığı" in text or "İrem yanıtı" in text for text in proposal_call.inputs)
+
+
+def test_dropped_help_request_does_not_cancel_core_work(env):
+    engine, client = env
+
+    class AskOnce(ScriptedProvider):
+        def run(self, request):
+            self.calls.append(request)
+            asks = (HelpRequest("Yazılım ve Ürün", "Teknik not?"),) if request.skill == "lead_research" else ()
+            return AgentResult("ok", f"[TEST] {request.employee_name}", "TEST", 0, asks)
+
+    for name in ("Elif", "İrem"):
+        client.put(f"/api/workforce/agents/{employee_id(client, name)}/active", json={"active": True}).raise_for_status()
+    for limit in (5, 40):
+        goal = client.post("/api/workforce/goals", json={"instruction": SCENARIO, "max_messages": limit}).json()["id"]
+        drain(engine, AskOnce())
+        items = {item["key"]: item for item in client.get(f"/api/workforce/goals/{goal}").json()["items"]}
+        assert items["proposal"]["status"] == items["pricing"]["status"] == "done", limit
+
+
+def test_workforce_cancel_endpoint_stops_unstaffed_goal(env):
+    engine, client = env
+    goal = client.post("/api/workforce/goals", json={"instruction": SCENARIO}).json()["id"]
+    drain(engine)
+    assert client.get(f"/api/workforce/goals/{goal}").json()["status"] == "needs_staffing"
+    assert client.post(f"/api/workforce/goals/{goal}/cancel").json() == {"status": "stopped"}
+    assert client.post(f"/api/workforce/goals/{goal}/cancel").status_code == 409
+    client.put(f"/api/workforce/agents/{employee_id(client, 'Elif')}/active", json={"active": True}).raise_for_status()
+    drain(engine)
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["status"] == "stopped" and detail["final_report"] is None
+    assert {item["status"] for item in detail["items"]} == {"done", "cancelled"}
