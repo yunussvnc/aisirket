@@ -32,9 +32,42 @@ UUID/32hex normalleştirmesi ve 256 karakter mesaj sınırı korunuyor.
 
 Yerel mock/sözleşme paketi: 39 test, 81 alt kontrol geçti. Ruff ve mypy
 (17 dosya) geçti; app.js, hq.js, avatars.js JavaScript sözdizimi geçti.
-Tam backend, x86 Chromium ve native ARM64 üretim/Chromium testleri mevcut
-GitHub iş akışında ayrı aday PR üzerinden yürütülecek; sonuçları ayrıca
-kaydedilecek. Gerçek LLM/ücretli API çağrısı yapılmaz.
+Oracle ARM64 üzerinde ayrı kaynak dizini, yeni PostgreSQL ve geçici Compose
+projeleriyle tam backend paketi 63 test / 81 alt kontrol olarak geçti.
+Native Ruff ve mypy geçti. HTTPS/Secure cookie, acil durdurma, scheduler,
+kalıcı kuyruk, worker restart ve yedek geri yükleme geçti. Bozuk imajla
+geri dönüş ve yeni veritabanı kopyasında başarılı sürüm geçişi doğrulandı.
+Native ARM64 Chromium/Playwright tam smoke geçti: 25 masa, Atlas profil
+sekmeleri, organizasyon, komuta, keşif/CSV, CRM/teklif/mock görüşme,
+tema, fırsat, finans/token, durdurma/sürdürme ve çıkış akışları.
+Tarayıcı dış domain istekleri testte engellendi; gerçek API çağrısı yok.
+
+Üretim container kimlikleri/imajları ve config/release özetleri test öncesi
+ve sonrası aynı; son sertifika doğrulamalı sağlık yanıtı ok. Üretim DB'si
+testlere bağlanmadı. Test kaynakları temizlendi. Üretim d7adefc olarak kaldı.
+
+## Hazır aday paketi
+
+Test edilen uygulama commit'i: `9e1134a3e0b3a6f3d973243d32a6f1f725299db5`.
+Yerel paket: `artifacts/oracle-candidate/oracle-arm64-candidate-9e1134a.tar.gz`.
+SHA256: `9413f05679aa1bc3f4686ab5ba0c1255c89d10c34372c8d420e275685c731d7d`.
+İçerik: ARM64 image.tar.gz, COMMIT, SHA256SUMS ve onay beklediğini belirten
+STATUS. Sanal ofis ve EVREN diagnostics/thinking aynı imajda.
+Doğrulama yardımcısının env aktarma düzeltmesi uygulama imajı içeriğini
+değiştirmedi; backend/web/migration/Dockerfile/requirements karşılaştırıldı.
+
+Oracle'da eksik BuildKit CLI yalnız aday dizinine resmî Docker buildx
+v0.39.1 kaynağından SHA256 doğrulanarak alındı; host daemon veya üretim
+ayarları değiştirilmedi. Test yardımcısının geçici env yollarını alt
+konteynere aktarması düzeltildi. İlk altyapı hataları kabul sayılmadı;
+yukarıdaki sonuçlar son başarılı koşuya aittir.
+
+## GitHub yayınlama sınırı
+
+Otomatik onay incelemesi aday push + draft PR oluşturmayı ayrıca dış
+yayınlama onayı gerektiği gerekçesiyle reddetti. Push/PR yapılmadı.
+Main 4c9de4e ve iki Claude dalı korunuyor. Yerel aday checkpoint'i hazır.
+GitHub yayınlama, main merge ve üretim dağıtımı için kullanıcı onayı gerekir.
 
 ## Paket onay sınırı
 

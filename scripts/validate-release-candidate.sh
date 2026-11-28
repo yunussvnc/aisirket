@@ -40,7 +40,7 @@ args=(-v /usr/bin/docker:/usr/bin/docker:ro -v /var/run/docker.sock:/var/run/doc
 for path in /usr/libexec/docker /usr/lib/docker; do
     if [[ -d "$path" ]]; then args+=(-v "$path:$path:ro"); fi
 done
-exec docker run --rm -i --user 0 --network host "${args[@]}" -v "$PWD:$PWD" -v /tmp:/tmp -w "$PWD" -e TRIAL_DIR -e AISIRKET_TARGET -e ORACLE_APP_IMAGE -e VALIDATION_IMAGE "$VALIDATION_IMAGE" python "$@"
+exec docker run --rm -i --user 0 --network host "${args[@]}" -v "$PWD:$PWD" -v /tmp:/tmp -w "$PWD" -e TRIAL_DIR -e AISIRKET_TARGET -e ORACLE_APP_IMAGE -e VALIDATION_IMAGE -e AISIRKET_ENV_FILE -e AISIRKET_PROJECT -e AISIRKET_PRODUCTION -e AISIRKET_RELEASE_FILE -e AISIRKET_EVREN_ENV_FILE -e TEST_HTTPS_URL "$VALIDATION_IMAGE" python "$@"
 PYWRAPPER
 chmod +x .venv/bin/python
 AISIRKET_TARGET=oracle ORACLE_APP_IMAGE="$VALIDATION_IMAGE" bash tests/server-smoke.sh
