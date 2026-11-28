@@ -585,11 +585,12 @@ def decide(db: Session, actor: str, run: GoalRun, decision: str, note: str | Non
 
 
 def cancel(db: Session, actor: str, run: GoalRun) -> None:
-    require_human(actor, "approvals:decide")
+    require_human(actor, "goals:cancel")
     if run.status not in ("planning", *ACTIVE_RUN, "synthesizing"):
         raise ValueError("Hedef iptal edilebilir durumda değil")
-    db.execute(update(Task).where(Task.goal_id == run.goal_id, Task.status.in_(("queued", "running")))
-               .values(status="cancelled", lease_until=None))
+    for task_id in db.scalars(update(Task).where(Task.goal_id == run.goal_id, Task.status.in_(("queued", "running")))
+                              .values(status="cancelled", lease_until=None).returning(Task.id)).all():
+        db.add(AuditEvent(goal_id=run.goal_id, task_id=task_id, event="cancelled"))
     for item in db.scalars(select(WorkItem).where(WorkItem.goal_id == run.goal_id, WorkItem.status == "running")
                            .with_for_update()):
         item.status = "cancelled"

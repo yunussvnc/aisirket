@@ -48,5 +48,15 @@ Regresyon testleri: `test_dropped_help_request_does_not_cancel_core_work`,
 `test_workforce_cancel_endpoint_stops_unstaffed_goal`. Tüm paket 76 test + 81 alt
 kontrol, Ruff, mypy, Chromium regresyonu geçti.
 
-## Tur 3 — N1/N2/N4 düzeltmeleri
-Sonuç denetçi yanıtından sonra yazılır.
+## Tur 3 — commit e7abd4d
+Karar: **ACCEPT**. Kritik, Yüksek ve Orta bulgu kalmadı. N1, N2, N4 denetçi
+testleriyle doğrulandı (pytest 76/81, denetçi geçici testleri 12/12, Ruff,
+mypy temiz). Düşük notlar kapatıldı: iptal artık ayrı `goals:cancel` insan-yalnız
+yetkisini kullanır ve iptal edilen her görev için `audit_logs` kaydı yazar.
+Açık kalan Düşük maddeler: L4 (sağlayıcı tavanı, Faz 7), L5 (araç yürütme,
+Faz 9), L6 (`/office` sorgu sayısı).
+
+## Faz kabul kararı
+Faz 1, Faz 2 (MOCK planlayıcı) ve Faz 4 (temel) **kabul edildi**: otomatik
+testler geçti ve bağımsız denetim açık Kritik/Yüksek bulgu bildirmedi. Faz 3,
+9, 10 kısmi; Faz 5–8 planlı.
