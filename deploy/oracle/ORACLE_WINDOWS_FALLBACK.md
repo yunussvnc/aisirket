@@ -19,6 +19,14 @@ Anahtar İndirilenler klasöründe farklı bir konumdaysa `-KeyPath` verin.
 Bu adım sunucuya bağlanıp işletim sistemi, CPU, bellek, disk ve GitHub
 HTTPS erişimini ölçer. Host anahtarı uyuşmazsa oturum açılmaz.
 
+SSH ilk bağlantı ve el sıkışması için 20 saniye bekler ve bağlantı kurmayı
+en fazla üç kez dener. Kurulmuş oturumda 15 saniyelik yanıtsızlık sonrası
+canlılık isteği gönderir; üç yanıtsız istekten sonra bağlantıyı kapatır.
+Bu ayarlar uzak komutu yeniden çalıştırmaz. Zaman aşımı sonrası kurulumu veya
+güncellemeyi yinelemeden önce sunucudaki checkout SHA'sını, çalışan web/worker
+imajlarının sürümünü ve servis sağlığını kontrol edin; bağlantının kopması
+uzak işlemin tamamlanmadığını göstermez. Sabit host anahtarı doğrulaması korunur.
+
 ## Onaylı ilk kurulum
 
 Oracle Console'da Home Region, aylık A1 OCPU/RAM ve toplam disk kotasını

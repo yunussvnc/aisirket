@@ -35,7 +35,8 @@ try {
     $sshOptions = @('-F', 'NUL', '-i', 'identity', '-o', 'StrictHostKeyChecking=yes',
         '-o', 'UserKnownHostsFile=known_hosts', '-o', 'GlobalKnownHostsFile=NUL',
         '-o', 'HostKeyAlgorithms=ssh-ed25519', '-o', 'IdentitiesOnly=yes',
-        '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10')
+        '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ConnectionAttempts=3',
+        '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3')
     # Send the UTF-8 script without PowerShell pipeline CRLF or character conversion.
     $sshLine = ($sshOptions -join ' ') + " $target"
     function Invoke-Bootstrap([string]$RemoteCommand) {

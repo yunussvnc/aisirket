@@ -81,3 +81,28 @@
   ARM64 taban imaj manifestleri ve gerekli yerel wheel dosyaları görüldü.
   Mevcut x86_64 ortamında ARM64 komutu exec format hatasıyla durdu.
   Native GitHub ARM64 koşusu ve gerçek OCI doğrulaması bekliyor.
+
+- 28 Kasım 2026 (Europe/Istanbul), DEPLOY-ORACLE-02 kabulü doğrulandı.
+  Patronun açıkça onayladığı `d7adefca652d9b18ed1c4d97e58beae39df20c38`
+  sürümü mevcut Oracle sunucusuna uygulandı. Önceki checkout ve web/worker
+  sürümü `407bff810adc0e256b15759e8c8b41fa23e4a74f` idi; yeni checkout ve
+  iki çalışan imajın revision etiketi onaylı SHA ile eşleşti. Web/worker
+  running ve restart sayıları 0. Ubuntu 24.04.5 aarch64, 2 CPU ve 9.7 GiB
+  bellek görüldü; yeni kaynak veya satın alma yapılmadı.
+- Güncelleme öncesi korumalı config ve PostgreSQL yedeği alındı. Eski
+  `aisirket` veritabanı saklandı; aday sürüm
+  `aisirket_r_d7adefca652d_1795897874` kopyasında etkinleştirildi. 21 public
+  tablonun tamamında satır sayısı ve deterministik içerik özetleri eşleşti.
+  Sertifika doğrulamalı sunucu HTTPS sağlık, panel varlıkları ve patron
+  giriş/organizasyon/çıkış akışı geçti. Windows yerel SSH tünelinden aynı
+  sertifikayla sağlık/panel/varlık erişimi de doğrulandı; ayrıntılar
+  TEST_REPORT.md içinde.
+- İlk SSH başarılıyken ikinci TCP/22 zaman aşımı tekrar üretildi; kök neden
+  kanıtlanmadı. Host anahtarı doğrulaması korunarak bağlantı için sınırlı
+  deneme ve oturum canlılık seçenekleri eklendi. PowerShell AST ve güvenlik
+  sabitlerinin korunması doğrulandı. Uzak komut için dış retry eklenmedi.
+- Kullanıcının gerçek API çağrısı yapılmaması talebi gereği worker önce
+  durduruldu, ayrı EVREN dosyasındaki `EVREN_ENABLED=true` değeri `false`
+  yapıldı. EVREN ve ücretli çağrılar kapalı, onaylı model `None`, Ollama yok,
+  SerpAPI kapalı. Gerçek model çağrısı veya test görevi oluşturulmadı.
+  Genel canlı EVREN doğrulaması, gerçek pilot ve önceki açık faz işleri sürüyor.

@@ -16,5 +16,6 @@
 | UX-01 | 11 | P1 | tested | OPS-01 | Panel yönetim akışı Chromium ile doğrulandı | web/app.js; ayrıntılı profil ve finans ekranı açık |
 | SEC-01 | 12 | P1 | tested | UX-01 | Şirket izolasyonu, regresyon ve temiz pip-audit sonucu | tests/test_tenant_security.py; canlı entegrasyon güvenlik testi açık |
 | DEPLOY-01 | 13 | P1 | tested | SEC-01 | Yerel TLS, Secure çerez ve yedek geri yükleme | infra/compose.production.yaml; Hetzner kılavuzu ve worker restart provası hazır; canlı dağıtım açık |
+| DEPLOY-ORACLE-02 | 13 | P1 | tested | DEPLOY-01 | 28 Kasım 2026: onaylı d7adefc checkout ve web/worker revision eşleşmesi; korumalı yedek, eski DB'nin saklanması, 21 tabloda satır/içerik eşitliği, sunucuda sertifika doğrulamalı HTTPS ve patron oturumu, Windows yerel SSH tünelinden panel/sağlık erişimi geçti; gerçek sağlayıcı çağrısı yapılmadı | deploy/oracle/oracle-windows.ps1, deploy/oracle/ORACLE_WINDOWS_FALLBACK.md, TEST_REPORT.md; genel canlı EVREN/pilot işleri açık |
 | PILOT-01 | 14 | P1 | partially_implemented | DEPLOY-01 | Kaynak inceleme ve ölçüm raporu test edildi | PILOT.md, backend/pilot.py; 10 kayıtlık izinli alım testte; gerçek kaynak BLOCKED |
 | SAAS-01 | 15 | P1 | implemented | PILOT-01 | Mimari yol haritası hazır | SAAS_ROADMAP.md; uygulama pilot doğrulamasına bağlı |
