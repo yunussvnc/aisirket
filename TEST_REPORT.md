@@ -278,3 +278,82 @@ Döküm SHA256:
 İnsan tarafından okunabilir sonuç [EVREN_SMOKE_RESULT.md](EVREN_SMOKE_RESULT.md)
 içinde. Yetkilendirilmiş tek deneme ve raporlama tamamlandı; gerçek EVREN
 çıkarım/departman kabulü ve diğer açık faz işleri tamamlandı sayılmadı.
+
+## AI-EVREN-03 — güvenli HTTP teşhisi ve sözleşme, 29 Kasım 2026
+
+Durum: **partially_implemented**. Kod/sözleşme/izole test kabulü geçti;
+geçmiş sağlayıcı kök nedeni **kanıtlanamadı** ve değişiklik **üretime
+dağıtılmadı**. Bu çalışmada yeni gerçek model POST'u **0**, deployment **0**.
+Goal 3'ün tüketilmiş onayı ve kalıcı tekrar engeli korundu.
+
+### Geçmiş hata ve güncel sözleşme kanıtı
+
+Eski adaptör HTTP hatasını `http_error` durumuna indirgerken durum kodu,
+hata gövdesi ve request ID'yi atıyordu. Korunan eski artifact'ta bu alanlar
+boş. Resmî OpenAPI yalnız UUID gerektiren request durum sorgusu sunuyor;
+istek listesi/tarih filtresi/hata geçmişi yüzeyi bulunmadı. Dolayısıyla
+geçmiş hata için belirli bir HTTP kodu, payload reddi veya sağlayıcı arızası
+sonucu çıkarılmadı. Eksik veri yeni testle veya geriye dönük tahminle
+doldurulmadı.
+
+29 Kasım **00:09:13 İstanbul / 28 Kasım 21:09:13 UTC** salt okunur GET'i:
+
+| Kontrol | Gerçek sonuç |
+| --- | --- |
+| Resmî API sözleşmesi | OpenAPI **3.1.0**, API **0.1.0**; yalnız GET ile okundu |
+| Model auth | Anahtarsız model GET **401**, korumalı Bearer ile **200**; gerçek chat auth isteği gönderilmedi |
+| Model yeteneği | `deepseek-v4.1-flash`, `capabilities.response_format=true` |
+| Mevcut payload | `tests/fixtures/evren_chat_contract.json` tarihli sözleşmesine karşı `Draft202012Validator` kontrolü **geçti**; payload üretim kodundan bellek içi mock ile yakalandı |
+| Kanıt sınırı | Temel JSON şemasının geçmesi canlı inference başarısını veya geçmiş hatanın nedenini kanıtlamaz |
+
+OpenAPI SHA256:
+`bfa7694ccedb2d7b8398241bfe7ff4fa6a5e9d1e7ceeb53286b568a0129bbcae`.
+Tam alan karşılaştırması ve sağlayıcı adaptör tasarımı
+[EVREN_DIAGNOSTICS.md](EVREN_DIAGNOSTICS.md) içinde.
+
+### Güvenli teşhis kabul kriterleri
+
+| Kriter | Doğrulanan davranış |
+| --- | --- |
+| HTTP hata bilgisini kaybetme | HTTP durumu, filtrelenmiş kod/mesaj ve güvenli request ID `Diagnostic` → `EvrenError` → `Outcome` → worker → `ProviderUsage` → yetkili API/yardımcı raporu boyunca taşınıyor |
+| Eski kayıtları uydurma | Nullable `0012_evren_http_diagnostics.py` migration yalnız sütun ekliyor; geçmiş gerçek kayıtlar null kalıyor, backfill yok; migration üretime uygulanmadı |
+| Sırları kaydetme | Serbest mesaj/HTML/stack trace/validation input/ctx, raw body, tüm header'lar, Authorization, anahtar ve prompt/system metni saklanmıyor; güvenli mesaj yalnız sabit izinli kod/parametrelerden üretiliyor |
+| Kimlikleri sınırla | Yalnız izin verilen UUID/32 hex request ID biçimleri; bilinen anahtar veya özel metinle örtüşen değerler reddediliyor, yoksa null |
+| Okuma ve süre sınırları | Hata gövdesi **16.384**, başarı gövdesi **256.000 byte**; metadata **8 sn**, mutlak POST **120 sn**, görev lease **180 sn** korundu |
+| Kısmi HTTP kanıtını koru | HTTP kodu alındıktan sonraki gövde timeout/taşıma hatasında bilinen HTTP kodu korunuyor; hata türleri ayrılıyor; redirect takip edilmiyor |
+| Maliyet ve sonuç kaynağı | Otomatik uzak sağlayıcı/ücretli fallback ve retry eklenmedi; MOCK açık etiketli; bilinmeyen tokenlar sıfıra dönüştürülmüyor |
+
+### İzole testlerin gerçek sonuçları
+
+İlk tam doğrulama zamanı: **28 Kasım 21:15:16–21:15:35 UTC /
+29 Kasım 00:15:16–00:15:35 İstanbul**.
+
+| Ortam / kontrol | Gerçek sonuç |
+| --- | --- |
+| Windows Python 3.11, izole sanal ortam, offline/mock | **30 test + 63 alt kontrol geçti** |
+| Ruff | Depo genelinde **geçti** |
+| mypy | **17 dosyada geçti** |
+| Python 3.12 ARM64, mevcut imaj, ayrı internal Docker ağı ve yeni PostgreSQL 17 | İlk tam koşuda **54 test + 63 alt kontrol geçti**, **17,10 saniye**, **1 uyarı** |
+| Uyarı | Starlette/httpx2 deprecation; test hatası değil |
+| Migration provası | Yeni test DB'sinde `0012` upgrade/downgrade **geçti**; üretim DB'sine uygulanmadı |
+| Kalıcılık ve API | Mock HTTP **422** teşhisinin DB kaydı ve yetkili API'ye taşınması; loglarda secret redaksiyonu **geçti** |
+| Test izolasyonu | Üretim secret mount'u yok; kaynak salt okunur; test DB'si yeni ve üretimden ayrı; gerçek sağlayıcı inference yok |
+| Temizlik ve üretim durumu | Test konteynerleri/internal ağ/scratch temizlendi. Üretim container kimlikleri ve imaj/config/release özetleri önce/sonra aynı; servis sağlığı ok |
+| Kapsam sınırı | Yeni bulut kaynağı/satın alma/dağıtım yok. `feature/future-headquarters` checkout/merge/push yapılmadı; frontend dosyaları değişmedi |
+
+Gemini Developer API, GroqCloud Free ve OpenRouter `:free` alternatifleri
+yalnız resmî dokümanlara göre tasarım düzeyinde değerlendirildi. Hesap
+açılmadı, anahtar eklenmedi veya canlı kullanım başlatılmadı. Bu araştırma
+hesaba verilmiş ücretsiz kota ya da yeni çıkarım onayı sayılmaz.
+
+29 Kasım 2026 00:20 İstanbul son doğrulaması: bağımsız incelemede bulunan
+UUID tireli/32hex yazım farkıyla özel veri yansıması kapatıldı; her iki
+biçim normalleştirilerek anahtar/prompt/system ile karşılaştırılıyor.
+Regresyon dahil Windows mock/sözleşme testleri 31 test + 69 alt kontrol;
+Ruff ve mypy (17 backend dosyası) geçti. İnternete kapalı ayrı Docker ağı ve
+geçici PostgreSQL 17 üzerinde son tam paket 55 test + 69 alt kontrol geçti
+(17,04 saniye, mevcut Starlette/httpx2 deprecation uyarısı 1).
+Son koşu 28 Kasım 21:20:05–21:20:24 UTC / 29 Kasım 00:20:05–00:20:24
+İstanbul. Test kaynakları temizlendi; üretim kimlik/imaj/config/release
+karşılaştırması ve sağlık kontrolü geçti. Üretim migration/deploy ve yeni
+gerçek çıkarım yok. Önceki 30/54 sonuçları ilk koşunun tarihsel kanıtıdır.

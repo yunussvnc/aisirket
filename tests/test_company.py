@@ -500,3 +500,48 @@ def test_evren_timeout_is_visible_and_logs_do_not_include_secrets(database, capl
         assert "sentinel-secret" not in caplog.text
         assert "sentinel-private-prompt" not in caplog.text
     engine.dispose()
+
+
+def test_evren_http_diagnostics_survive_worker_database_and_api(database, caplog):
+    import logging
+    from urllib.parse import quote
+
+    secret = "sentinel-api-secret-credential"
+    private = "sentinel-private-customer-evidence"
+    request_id = "847b83a4-2c40-4948-a91c-2fb4d88f5679"
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+
+    def handler(request):
+        assert request.headers["Authorization"] == "Bearer " + secret
+        return httpx.Response(422, headers={"x-request-id": request_id}, json={
+            "error": {"code": "unsupported_parameter", "param": "response_format",
+                      "message": f"Bearer {secret} {private} {quote(private)}"},
+            "input": {"messages": private, "authorization": secret},
+        })
+
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        client.put("/api/token-budgets/0", json={"limit_tokens": 8000}).raise_for_status()
+        goal = client.post("/api/goals", json={"instruction": private}).json()["id"]
+        with caplog.at_level(logging.INFO, logger="aisirket.worker"):
+            assert run_once(engine, evren=(EvrenClient(secret, httpx.MockTransport(handler)), "example"))
+            assert run_once(engine)
+        task = client.get("/api/goals").json()[0]["tasks"][0]
+        assert task["evren_status"] == "http_error" and task["result"].startswith("[MOCK] ")
+        usage = client.get(f"/api/goals/{goal}/provider-usage").json()[0]
+        assert usage["http_status"] == 422 and usage["request_id"] == request_id
+        assert usage["error_code"] == "unsupported_parameter"
+        assert usage["error_message"] and len(usage["error_message"]) <= 256
+        assert usage["total_tokens"] is None
+        diagnostic = {key: usage[key] for key in ("http_status", "request_id", "error_code", "error_message")}
+        for sensitive in (secret, private, quote(private), "Bearer "):
+            assert sensitive not in json.dumps(diagnostic)
+            assert sensitive not in caplog.text
+        assert request_id in caplog.text and '"http_status": 422' in caplog.text
+        with Session(engine) as db:
+            row = db.scalar(select(ProviderUsage).where(ProviderUsage.request_id == request_id))
+            assert row is not None and row.http_status == 422
+            assert daily_usage(db, 1)["reserved_tokens"] == 8000
+    engine.dispose()

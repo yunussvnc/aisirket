@@ -283,6 +283,10 @@ def run(args: argparse.Namespace) -> int:
             "prompt_tokens": usage.prompt_tokens if usage else None,
             "completion_tokens": usage.completion_tokens if usage else None,
             "total_tokens": usage.total_tokens if usage else None,
+            "http_status": getattr(usage, "http_status", None),
+            "request_id": getattr(usage, "request_id", None),
+            "error_code": getattr(usage, "error_code", None),
+            "error_message": getattr(usage, "error_message", None),
             "review_status": db.get_one(Task, review_id).status,
         }
         report["budget_after"] = daily_usage(db, args.company_id)

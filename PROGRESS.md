@@ -152,3 +152,46 @@
   Ayrıntılar EVREN_SMOKE_RESULT.md içinde. Tek denemelik onay kullanıldı;
   goal 3 kalıcı tekrar engeli olarak saklanır. Yeni gerçek test ayrı onay
   ister. Yetkili tek deneme raporlandı; AI-EVREN-02 genel canlı kabulü kısmi.
+
+- 29 Kasım 2026 00:09–00:15 İstanbul: AI-EVREN-03 güvenli HTTP teşhis
+  kodu, sözleşme ve test kabulü doğrulandı; üretim dağıtımı yapılmadı.
+  Eski adaptör durum kodu/gövde/request ID'yi attığından geçmiş sağlayıcı
+  hatasının asıl nedeni kanıtlanamadı. Eski artifact alanları boş; resmî
+  API yalnız UUID ile request durumuna erişim veriyor, liste/geçmiş yok.
+  Yeni gerçek çıkarım veya sağlayıcı POST'u yapılmadı; neden uydurulmadı.
+- 00:09:13 İstanbul'da salt okunur GET ile OpenAPI 3.1.0 / API 0.1.0,
+  model response_format desteği, Bearer 200 / anahtarsız 401 doğrulandı.
+  Payload'ın tarihli fixture'a karşı Draft202012Validator kontrolü geçti;
+  bu, eski hatanın kök nedeni veya canlı çıkarım başarısı sayılmadı.
+- HTTP durumu, filtrelenmiş kod/mesaj ve request ID için nullable teşhis
+  alanları istemci/worker/DB/API boyunca eklendi; `0012` üretime uygulanmadı.
+  Ham gövde/header/anahtar/prompt kaydı yok; güvenli sabit mesajlar ve
+  özel verilerle örtüşmeyen UUID/32 hex kimlikler kabul ediliyor. 16.384 byte
+  hata / 256.000 byte başarı sınırı ve 8 / 120 / 180 saniye süreleri korundu;
+  otomatik uzak veya ücretli fallback eklenmedi.
+- Windows Python 3.11 izole ortamında 30 test + 63 alt kontrol; Ruff ve
+  17 dosyada mypy geçti. Ayrı internal Docker ağı, yeni PostgreSQL 17 ve
+  aynı mevcut ARM64 imajdaki Python 3.12 ile tam koşu 54 test + 63 alt
+  kontrol, 17,10 saniye ve tek Starlette/httpx2 deprecation uyarısıyla geçti.
+  `0012` upgrade/downgrade, mock 422 teşhisinin DB/API kalıcılığı ve sır
+  redaksiyonu doğrulandı; üretim secret'ları test ortamına bağlanmadı.
+- Test konteyner/ağ/scratch temizlendi. Üretim container kimlikleri,
+  imaj/config/release özetleri önce/sonra aynı, sağlık ok; Goal 3 tekrar
+  engeli ve EVREN false korundu. Yeni bulut kaynağı, ücretli işlem veya
+  dağıtım yok. `feature/future-headquarters` dalında checkout/merge/push
+  yapılmadı; frontend değişmedi. Alternatif sağlayıcılar yalnız tasarım
+  olarak EVREN_DIAGNOSTICS.md içinde değerlendirildi. Geçmiş neden ve
+  üretim dağıtımı açık olduğundan AI-EVREN-03 kısmi; AI-EVREN-02 başarısız
+  canlı kabul durumu değişmedi.
+
+29 Kasım 2026 00:20 İstanbul son doğrulaması: bağımsız incelemede bulunan
+UUID tireli/32hex yazım farkıyla özel veri yansıması kapatıldı; her iki
+biçim normalleştirilerek anahtar/prompt/system ile karşılaştırılıyor.
+Regresyon dahil Windows mock/sözleşme testleri 31 test + 69 alt kontrol;
+Ruff ve mypy (17 backend dosyası) geçti. İnternete kapalı ayrı Docker ağı ve
+geçici PostgreSQL 17 üzerinde son tam paket 55 test + 69 alt kontrol geçti
+(17,04 saniye, mevcut Starlette/httpx2 deprecation uyarısı 1).
+Son koşu 28 Kasım 21:20:05–21:20:24 UTC / 29 Kasım 00:20:05–00:20:24
+İstanbul. Test kaynakları temizlendi; üretim kimlik/imaj/config/release
+karşılaştırması ve sağlık kontrolü geçti. Üretim migration/deploy ve yeni
+gerçek çıkarım yok. Önceki 30/54 sonuçları ilk koşunun tarihsel kanıtıdır.

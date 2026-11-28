@@ -218,7 +218,9 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         ))
         return [
             {"model": row.model, "status": row.status, "prompt_tokens": row.prompt_tokens,
-             "completion_tokens": row.completion_tokens, "total_tokens": row.total_tokens}
+             "completion_tokens": row.completion_tokens, "total_tokens": row.total_tokens,
+             "http_status": row.http_status, "request_id": row.request_id,
+             "error_code": row.error_code, "error_message": row.error_message}
             for row in rows
         ]
 

@@ -1,0 +1,75 @@
+{
+  "source": "https://evren-llmapi.ssyz.org.tr/openapi.json",
+  "checked_at_utc": "2026-11-28T21:10:52.613312+00:00",
+  "openapi_sha256": "bfa7694ccedb2d7b8398241bfe7ff4fa6a5e9d1e7ceeb53286b568a0129bbcae",
+  "openapi": "3.1.0",
+  "path": "/v1/chat/completions",
+  "method": "POST",
+  "request_schema": {
+    "properties": {
+      "model": {
+        "type": "string",
+        "title": "Model",
+        "description": "ID of the model to use. See `GET /v1/models`."
+      },
+      "messages": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "type": "array",
+        "title": "Messages",
+        "description": "Conversation so far, as a list of `{role, content}` objects."
+      },
+      "stream": {
+        "type": "boolean",
+        "title": "Stream",
+        "description": "If true, partial message deltas are sent as server-sent events.",
+        "default": false
+      },
+      "max_tokens": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Max Tokens",
+        "description": "Maximum number of tokens to generate."
+      },
+      "evren_tools": {
+        "type": "boolean",
+        "title": "Evren Tools",
+        "description": "EVREN extension (non-standard): opt-in to server-executed live-data tools when `tools` is not supplied.",
+        "default": false
+      }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+      "model",
+      "messages"
+    ],
+    "title": "ChatCompletionRequest",
+    "description": "OpenAI sözleşmesinin GEREKLİ alanları - diğer tüm parametreler\n(reasoning_effort, tools, seed, top_k, stop...) `extra='allow'` ile\nolduğu gibi vLLM'e geçer; yetenek doğrulaması chat_service'te ayrıca yapılır."
+  },
+  "model_source": "https://evren-llmapi.ssyz.org.tr/v1/models/deepseek-v4.1-flash",
+  "model_checked_at_utc": "2026-11-28T21:09:13.819296+00:00",
+  "model": {
+    "id": "deepseek-v4.1-flash",
+    "task": "chat",
+    "context_length": 1048576,
+    "default_max_output_tokens": 65536,
+    "capabilities": {
+      "response_format": true,
+      "thinking": true,
+      "reasoning_effort": true,
+      "tools": true,
+      "seed": true,
+      "top_k": true,
+      "stop": true
+    }
+  }
+}

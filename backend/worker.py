@@ -19,7 +19,7 @@ from backend.workflow import claim, finish, lock_operations
 logger = logging.getLogger("aisirket.worker")
 
 
-def log_event(event: str, **fields: int | str) -> None:
+def log_event(event: str, **fields: int | str | None) -> None:
     logger.info(json.dumps({"event": event, **fields}))
 
 
@@ -62,7 +62,13 @@ def evren_plan(
             row.prompt_tokens = outcome.usage.prompt_tokens
             row.completion_tokens = outcome.usage.completion_tokens
             row.total_tokens = outcome.usage.total_tokens
-    log_event("evren_finished", task_id=task_id, status=outcome.status)
+        if outcome.diagnostic is not None:
+            row.http_status = outcome.diagnostic.http_status
+            row.request_id = outcome.diagnostic.request_id
+            row.error_code = outcome.diagnostic.error_code
+            row.error_message = outcome.diagnostic.error_message
+    log_event("evren_finished", task_id=task_id, status=outcome.status,
+              **(outcome.diagnostic.as_dict() if outcome.diagnostic is not None else {}))
     return outcome
 
 

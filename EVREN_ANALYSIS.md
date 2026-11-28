@@ -1,5 +1,37 @@
 # EVREN API incelemesi
 
+## 29 Kasım 2026 00:09–00:15 İstanbul — güvenli teşhis hazır, geçmiş neden bilinmiyor
+
+Yeni gerçek çıkarım yapılmadan, eski hata kayıtları ve güncel resmî
+sözleşme karşılaştırıldı. Eski adaptör HTTP kodu, gövde ve request ID'yi
+saklamadığı için 28 Kasım'daki `http_error` hatasının sağlayıcı tarafındaki
+asıl nedeni **kanıtlanamadı**. Resmî API yalnız UUID ile request durumu
+sorgusu yayımlıyor; kayıp kimliği bulacak liste/geçmiş yüzeyi yok.
+
+00:09:13 İstanbul / 28 Kasım 21:09:13 UTC'de yalnız GET ile OpenAPI 3.1.0,
+API 0.1.0 ve model metadata okundu. Anahtarsız model GET 401, Bearer GET
+200; model `response_format=true`. OpenAPI SHA256:
+`bfa7694ccedb2d7b8398241bfe7ff4fa6a5e9d1e7ceeb53286b568a0129bbcae`.
+Güncel istek payload'ı `tests/fixtures/evren_chat_contract.json` sözleşme
+örneğine karşı `Draft202012Validator` ile geçti. Temel şemanın geçmesi,
+gerçek chat işleyişinin başarılı olacağını veya eski nedenin bulunduğunu
+göstermez. Yeni gerçek POST sayısı **0**.
+
+HTTP durumu, güvenli hata kodu/mesajı ve request ID'nin istemciden DB/API'ye
+korunması uygulandı ve mock/izole DB testleri geçti. Nullable `0012`
+migration ve kod **üretime dağıtılmadı**; eski gerçek kayıtlar null kalır,
+geriye dönük hata bilgisi uydurulmaz. 8 / 120 saniye HTTP ve 180 saniye
+lease sınırları, açık MOCK etiketi ve otomatik uzak/ücretli fallback yasağı
+korundu. Ham hata gövdesi, header'lar, anahtar ve prompt kaydedilmiyor.
+
+İzole Python 3.12 ARM64/PostgreSQL 17 tam koşusunda 54 test + 63 alt
+kontrol geçti; ayrıntılar [TEST_REPORT.md](TEST_REPORT.md) içinde.
+[EVREN_DIAGNOSTICS.md](EVREN_DIAGNOSTICS.md) RCA sınırlarını, payload
+karşılaştırmasını ve yalnız tasarım düzeyindeki üç alternatif sağlayıcıyı
+belgeler. Yeni hesap/anahtar/gerçek kullanım açılmadı. AI-EVREN-03 kısmi;
+geçmiş neden bilinmiyor ve üretim dağıtımı açık. Goal 3 onayı tüketilmiş
+kalır; bu çalışmada yeni gerçek çıkarım yasak, EVREN kapalı ve üretim sağlıklı.
+
 ## 28 Kasım 2026 23:55 İstanbul — tek gerçek deneme tamamlandı, EVREN başarısız
 
 Kullanıcının açık onayıyla `deepseek-v4.1-flash` için tam **bir** gerçek

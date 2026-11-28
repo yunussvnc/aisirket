@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -19,7 +20,135 @@ MAX_INPUT_BYTES = 4000
 MAX_REPORTED_TOKENS = 8000
 METADATA_TIMEOUT_SECONDS = 8
 INFERENCE_TIMEOUT_SECONDS = 120
+MAX_RESPONSE_BYTES = 256_000
+MAX_ERROR_BYTES = 16_384
 Status = Literal["ok", "quota", "timeout", "invalid_response", "http_error", "transport_error", "access_denied"]
+
+# Provider text can echo credentials, prompts or customer data. Diagnostics use
+# fixed vocabulary instead of trying to redact arbitrary free-form messages.
+SAFE_ERROR_CODES = frozenset({
+    "invalid_request", "invalid_request_error", "validation_error", "unsupported_parameter",
+    "unsupported_value", "unsupported_response_format", "model_not_found", "model_unavailable",
+    "model_not_available", "invalid_api_key", "authentication_error", "permission_denied",
+    "insufficient_quota", "rate_limit_exceeded", "server_error", "upstream_error",
+    "internal_error", "context_length_exceeded", "billing_pending", "request_too_large",
+})
+SAFE_PARAMETERS = frozenset({
+    "model", "messages", "max_tokens", "response_format", "stream", "temperature",
+    "top_p", "tools", "tool_choice", "reasoning_effort",
+})
+REQUEST_ID_HEADERS = ("x-request-id", "request-id", "x-correlation-id")
+
+
+@dataclass(frozen=True)
+class Diagnostic:
+    http_status: int | None = None
+    request_id: str | None = None
+    error_code: str | None = None
+    error_message: str | None = None
+
+    def as_dict(self) -> dict[str, int | str | None]:
+        return {
+            "http_status": self.http_status, "request_id": self.request_id,
+            "error_code": self.error_code, "error_message": self.error_message,
+        }
+
+
+def http_failure_status(code: int) -> Status:
+    if code in {402, 429}:
+        return "quota"
+    if code in {401, 403, 451}:
+        return "access_denied"
+    return "http_error"
+
+
+def safe_request_id(value: object, key: str, private_values: tuple[str, ...] = ()) -> str | None:
+    # EVREN request IDs are UUIDs. Arbitrary prefixed text could contain a
+    # reflected credential or customer value, so fail closed on other forms.
+    if not isinstance(value, str):
+        return None
+    structured = (
+        re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", value)
+        or re.fullmatch(r"[0-9a-fA-F]{32}", value)
+    )
+    if not structured:
+        return None
+    folded = value.casefold()
+    compact = folded.replace("-", "")
+    private = (key, *private_values)
+    for item in private:
+        if not item:
+            continue
+        folded_private = item.casefold()
+        compact_private = folded_private.replace("-", "")
+        if (folded_private in folded or folded in folded_private
+                or (compact_private and (compact_private in compact or compact in compact_private))):
+            return None
+    return value
+
+
+def response_request_id(
+    headers: httpx.Headers, key: str, body: object = None, private_values: tuple[str, ...] = (),
+) -> str | None:
+    for name in REQUEST_ID_HEADERS:
+        candidate = safe_request_id(headers.get(name), key, private_values)
+        if candidate is not None:
+            return candidate
+    if isinstance(body, dict):
+        candidates = [body.get("request_id")]
+        error = body.get("error")
+        if isinstance(error, dict):
+            candidates.append(error.get("request_id"))
+        for value in candidates:
+            candidate = safe_request_id(value, key, private_values)
+            if candidate is not None:
+                return candidate
+    return None
+
+
+def http_diagnostic(
+    code: int, headers: httpx.Headers, body: bytes, key: str, private_values: tuple[str, ...] = (),
+) -> Diagnostic:
+    """Keep bounded, allowlisted correlation and classification, never raw text."""
+    parsed: object = None
+    try:
+        parsed = json.loads(body)
+    except (ValueError, TypeError, RecursionError):
+        pass
+    error: object = parsed.get("error", parsed) if isinstance(parsed, dict) else None
+    safe_code = None
+    parameter = None
+    if isinstance(error, dict):
+        for name in ("code", "type"):
+            candidate = error.get(name)
+            if isinstance(candidate, str) and candidate in SAFE_ERROR_CODES:
+                safe_code = candidate
+                break
+        candidate = error.get("param")
+        if isinstance(candidate, str) and candidate in SAFE_PARAMETERS:
+            parameter = candidate
+        # Semantic extraction is deliberately lossy: the original message is
+        # neither returned nor logged, even after apparent credential masking.
+        message = error.get("message")
+        if isinstance(message, str) and any(word in message.lower() for word in ("unsupported", "not supported")):
+            if parameter is None:
+                parameter = next((name for name in sorted(SAFE_PARAMETERS) if name in message), None)
+            if safe_code is None and parameter is not None:
+                safe_code = "unsupported_parameter"
+    if parameter is None and isinstance(parsed, dict) and isinstance(parsed.get("detail"), list):
+        for item in parsed["detail"]:
+            if not isinstance(item, dict) or not isinstance(item.get("loc"), list):
+                continue
+            parameter = next((part for part in item["loc"] if isinstance(part, str) and part in SAFE_PARAMETERS), None)
+            if parameter is not None:
+                safe_code = safe_code or "validation_error"
+                break
+    message = f"EVREN HTTP {code}: {http_failure_status(code)}."
+    if safe_code:
+        message += f" Kod: {safe_code}."
+    if parameter:
+        message += f" Alan: {parameter}."
+    return Diagnostic(code, response_request_id(headers, key, parsed, private_values), safe_code, message)
 
 
 class DepartmentOutput(BaseModel):
@@ -39,11 +168,13 @@ class Outcome:
     plan: AtlasPlan | None = None
     usage: Usage | None = None
     output: DepartmentOutput | None = None
+    diagnostic: Diagnostic | None = None
 
 
 class EvrenError(Exception):
-    def __init__(self, status: Status):
+    def __init__(self, status: Status, diagnostic: Diagnostic | None = None):
         self.status = status
+        self.diagnostic = diagnostic
         super().__init__(status)
 
 
@@ -78,12 +209,25 @@ class EvrenClient:
         self.key = key
         self.transport = transport
         self.trust_env = trust_env
+        self._last_diagnostic: Diagnostic | None = None
 
     def request(self, method: str, endpoint: str, payload: dict[str, object] | None = None) -> object:
+        self._last_diagnostic = None
         return asyncio.run(self._request(method, endpoint, payload))
 
     async def _request(self, method: str, endpoint: str, payload: dict[str, object] | None) -> object:
         deadline = INFERENCE_TIMEOUT_SECONDS if method == "POST" else METADATA_TIMEOUT_SECONDS
+        http_status = None
+        request_id = None
+        failure: Status | None = None
+        private_content = []
+        messages = payload.get("messages") if payload else None
+        if isinstance(messages, list):
+            for message in messages:
+                value = message.get("content") if isinstance(message, dict) else None
+                if isinstance(value, str):
+                    private_content.append(value)
+        private_values = tuple(private_content)
         try:
             openapi = endpoint == "/openapi.json"
             url = (BASE_URL.removesuffix("/v1") if openapi else BASE_URL) + endpoint
@@ -94,27 +238,47 @@ class EvrenClient:
                 transport=self.transport, trust_env=self.trust_env,
                 timeout=httpx.Timeout(deadline, connect=min(8, deadline)),
             ) as client, client.stream(method, url, json=payload, headers=headers, follow_redirects=False) as response:
-                if response.status_code in {402, 429}:
-                    raise EvrenError("quota")
-                if response.status_code in {401, 403, 451}:
-                    raise EvrenError("access_denied")
-                response.raise_for_status()
+                http_status = response.status_code
+                request_id = response_request_id(response.headers, self.key, private_values=private_values)
+                self._last_diagnostic = Diagnostic(http_status, request_id)
+                failure = http_failure_status(http_status) if not 200 <= http_status < 300 else None
+                limit = MAX_ERROR_BYTES if failure else MAX_RESPONSE_BYTES
                 body = bytearray()
                 async for chunk in response.aiter_bytes():
-                    if len(body) + len(chunk) > 256_000:
-                        raise EvrenError("invalid_response")
+                    if len(body) + len(chunk) > limit:
+                        diagnostic = Diagnostic(
+                            http_status, request_id, "error_body_too_large" if failure else "response_too_large",
+                            "EVREN hata gövdesi güvenli sınırı aştı." if failure else "EVREN yanıtı güvenli sınırı aştı.",
+                        )
+                        raise EvrenError(failure or "invalid_response", diagnostic)
                     body.extend(chunk)
+                if failure:
+                    raise EvrenError(failure, http_diagnostic(
+                        http_status, response.headers, bytes(body), self.key, private_values,
+                    ))
                 if endpoint == "/terms/text" and response.headers.get("content-type", "").startswith("text/plain"):
                     return body.decode("utf-8")
                 return json.loads(body)
         except (TimeoutError, httpx.TimeoutException):
-            raise EvrenError("timeout") from None
-        except httpx.HTTPStatusError:
-            raise EvrenError("http_error") from None
+            diagnostic = Diagnostic(
+                http_status, request_id, "error_body_timeout" if failure else "timeout",
+                "EVREN HTTP hata gövdesi zaman sınırında tamamlanmadı." if failure else "EVREN isteği zaman sınırını aştı.",
+            )
+            raise EvrenError(failure or "timeout", diagnostic) from None
+        except httpx.HTTPStatusError as error:
+            code = error.response.status_code
+            raise EvrenError(http_failure_status(code), http_diagnostic(
+                code, error.response.headers, b"", self.key, private_values,
+            )) from None
         except httpx.HTTPError:
-            raise EvrenError("transport_error") from None
-        except (ValueError, TypeError):
-            raise EvrenError("invalid_response") from None
+            raise EvrenError(failure or "transport_error", Diagnostic(
+                http_status, request_id, "error_body_transport" if failure else "transport_error",
+                "EVREN HTTP hata gövdesi tamamlanamadı." if failure else "EVREN bağlantısı tamamlanamadı.",
+            )) from None
+        except (ValueError, TypeError, RecursionError):
+            raise EvrenError("invalid_response", Diagnostic(
+                http_status, request_id, "invalid_json", "EVREN yanıtı geçerli JSON değil.",
+            )) from None
 
     def metadata(self) -> dict[str, dict[str, object]]:
         results: dict[str, dict[str, object]] = {}
@@ -126,6 +290,8 @@ class EvrenClient:
                 results[name] = {"status": "ok", "data": self.request("GET", path)}
             except EvrenError as error:
                 results[name] = {"status": error.status}
+                if error.diagnostic is not None:
+                    results[name]["diagnostic"] = error.diagnostic.as_dict()
         return results
 
     def plan(self, model: str, instruction: str) -> Outcome:
@@ -156,29 +322,36 @@ class EvrenClient:
                 "messages": [{"role": "system", "content": rules}, {"role": "user", "content": instruction}],
             })
         except EvrenError as error:
-            return Outcome(error.status)
+            return Outcome(error.status, diagnostic=error.diagnostic)
         if not isinstance(result, dict):
-            return Outcome("invalid_response")
+            return self._invalid_outcome()
         try:
             usage = Usage.model_validate(result.get("usage"))
         except ValidationError:
-            return Outcome("invalid_response")
+            return self._invalid_outcome()
         try:
             message = result["choices"][0]["message"]
             if (message.get("tool_calls") or message.get("function_call")
                     or usage.completion_tokens > MAX_OUTPUT_TOKENS
                     or usage.total_tokens > MAX_REPORTED_TOKENS
                     or usage.total_tokens != usage.prompt_tokens + usage.completion_tokens):
-                return Outcome("invalid_response", usage=usage)
+                return self._invalid_outcome(usage)
             if department:
                 output = DepartmentOutput.model_validate_json(message["content"])
-                return Outcome("ok", usage=usage, output=output)
+                return Outcome("ok", usage=usage, output=output, diagnostic=self._last_diagnostic)
             plan = AtlasPlan.model_validate_json(message["content"])
             if plan.objective != instruction:
-                return Outcome("invalid_response", usage=usage)
+                return self._invalid_outcome(usage)
         except (KeyError, IndexError, TypeError, AttributeError, ValidationError):
-            return Outcome("invalid_response", usage=usage)
-        return Outcome("ok", plan, usage)
+            return self._invalid_outcome(usage)
+        return Outcome("ok", plan, usage, diagnostic=self._last_diagnostic)
+
+    def _invalid_outcome(self, usage: Usage | None = None) -> Outcome:
+        context = self._last_diagnostic or Diagnostic()
+        return Outcome("invalid_response", usage=usage, diagnostic=Diagnostic(
+            context.http_status, context.request_id, "invalid_response",
+            "EVREN yanıtı beklenen plan veya kullanım şemasını karşılamadı.",
+        ))
 
 
 def main() -> int:

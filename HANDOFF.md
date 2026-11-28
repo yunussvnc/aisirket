@@ -1,5 +1,39 @@
 # Devam noktası
 
+29 Kasım 2026 00:15 İstanbul: AI-EVREN-03 güvenli HTTP teşhis değişikliği,
+güncel sözleşme karşılaştırması ve izole testleri doğrulandı; **üretime
+dağıtılmadı**, `0012` migration üretime uygulanmadı. Üretim aynı `d7adefc`
+imajında, EVREN kapalı ve sağlıklı. Bu çalışma kapsamında **gerçek çıkarım
+yasak**; yeni gerçek model POST'u gönderilmedi. Goal 3'ün tek denemelik
+onayı tüketilmiş ve tekrar engeli korunmuş durumda.
+
+Geçmiş sağlayıcı hatasının asıl nedeni **kanıtlanamadı**. Eski adaptör
+HTTP kodu, hata gövdesi ve request ID'yi atmıştı; eski artifact'larda alanlar
+boş. Resmî yüzey yalnız UUID ile request durumuna erişim sunuyor; request
+listesi/hata geçmişi yok. Yeni metadata GET ve payload şema doğrulaması,
+eski hatanın nedenini kanıtlamaz; HTTP alt kodu veya başka neden uydurmayın.
+[EVREN_DIAGNOSTICS.md](EVREN_DIAGNOSTICS.md) kanıtları, değişikliği ve
+Gemini/Groq/OpenRouter adaptörlerinin yalnız tasarım değerlendirmesini içerir.
+Bu alternatifler için hesap/anahtar veya canlı kullanım açılmadı.
+
+Yeni nullable teşhis alanları HTTP durumu, güvenli kod/mesaj ve request
+ID'yi istemci → worker → DB → yetkili API boyunca korur; eski kayıtlar null
+kalır. Serbest hata metni, raw body/header, anahtar ve prompt saklanmaz;
+yalnız sabit izinli mesajlar, geçerli ve özel verilerle örtüşmeyen UUID/32
+hex kimlikler kabul edilir. Hata gövdesi 16.384, başarılı yanıt 256.000 byte;
+8 / 120 saniye HTTP ve 180 saniye lease sınırları korundu. Otomatik uzak
+veya ücretli fallback yok. Yeni kodun canlı kullanımı ayrı dağıtım kapsamıdır.
+
+Windows Python 3.11 izole ortamında 30 test + 63 alt kontrol; Ruff ve 17
+dosyalık mypy geçti. Python 3.12 ARM64 mevcut imajı, ayrı internal Docker
+ağı ve yeni PostgreSQL 17 ile 54 test + 63 alt kontrol 17,10 saniyede geçti;
+tek uyarı Starlette/httpx2 deprecation. Bu test ortamına üretim secret'ları
+bağlanmadı; kaynak salt okunurdu. `0012` upgrade/downgrade ve mock HTTP 422
+teşhisinin DB/API kalıcılığı/redaksiyonu geçti. Test konteynerleri, ağ ve
+scratch temizlendi; üretim container kimlikleri, imaj/config/release
+özetleri önce/sonra aynı ve sağlık ok. `feature/future-headquarters`
+checkout/merge/push yapılmadı; frontend dosyaları değiştirilmedi.
+
 28 Kasım 2026 23:55 İstanbul: kullanıcı onaylı tek EVREN denemesi tamamlandı.
 Bir POST **5.317,89 ms** sonunda `http_error` verdi; tam HTTP durum kodu
 kaydedilmedi, retry yapılmadı. Goal **3**, plan task **5** ve review task
@@ -105,3 +139,15 @@ Hetzner kılavuzu SERVER_SETUP.md dosyasında. Üretim profili yerel prova görd
 Oracle üzerindeki EVREN GET erişimi doğrulandı; tek gerçek deneme ayrı açık
 onayla yapılıp HTTP hatası/MOCK sonucu verdi. Yeni deneme yeni onay ister.
 Gerçek pilot, departman yürütmesi ve diğer fazların eksikleri açık.
+
+29 Kasım 2026 00:20 İstanbul son doğrulaması: bağımsız incelemede bulunan
+UUID tireli/32hex yazım farkıyla özel veri yansıması kapatıldı; her iki
+biçim normalleştirilerek anahtar/prompt/system ile karşılaştırılıyor.
+Regresyon dahil Windows mock/sözleşme testleri 31 test + 69 alt kontrol;
+Ruff ve mypy (17 backend dosyası) geçti. İnternete kapalı ayrı Docker ağı ve
+geçici PostgreSQL 17 üzerinde son tam paket 55 test + 69 alt kontrol geçti
+(17,04 saniye, mevcut Starlette/httpx2 deprecation uyarısı 1).
+Son koşu 28 Kasım 21:20:05–21:20:24 UTC / 29 Kasım 00:20:05–00:20:24
+İstanbul. Test kaynakları temizlendi; üretim kimlik/imaj/config/release
+karşılaştırması ve sağlık kontrolü geçti. Üretim migration/deploy ve yeni
+gerçek çıkarım yok. Önceki 30/54 sonuçları ilk koşunun tarihsel kanıtıdır.
