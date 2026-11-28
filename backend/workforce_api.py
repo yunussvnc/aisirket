@@ -1,0 +1,287 @@
+"""Otonom iş gücü API'si. Tüm uç noktalar patron oturumu ve şirket kapsamı gerektirir."""
+
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from backend import workforce
+from backend.agents import PermissionDenied, ensure_profiles
+from backend.models import (
+    AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Operations, User,
+    WorkDependency, WorkItem,
+)
+
+
+class GoalInput(BaseModel):
+    instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+    max_agent_calls: int = Field(default=12, ge=1, le=30)
+    max_messages: int = Field(default=40, ge=1, le=200)
+    token_budget: int = Field(default=60000, ge=0, le=500000)
+
+
+class DecisionInput(BaseModel):
+    decision: Literal["approved", "rejected"]
+    note: str | None = Field(default=None, max_length=500)
+
+
+class ActiveInput(BaseModel):
+    active: bool
+
+
+class BudgetInput(BaseModel):
+    daily_token_limit: int = Field(ge=0, le=1_000_000)
+
+
+def _today() -> tuple[datetime, datetime]:
+    start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    return start, start + timedelta(days=1)
+
+
+def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user: Callable[..., User]) -> None:
+    router = APIRouter(prefix="/api/workforce")
+    Db = Annotated[Session, Depends(get_db)]
+    Patron = Annotated[User, Depends(current_user)]
+
+    def employee_or_404(db: Session, user: User, employee_id: int) -> Employee:
+        employee = db.get(Employee, employee_id)
+        if employee is None or employee.company_id != user.company_id:
+            raise HTTPException(404, "Çalışan bulunamadı")
+        return employee
+
+    def run_or_404(db: Session, user: User, goal_id: int, lock: bool = False) -> GoalRun:
+        query = select(GoalRun).where(GoalRun.goal_id == goal_id, GoalRun.company_id == user.company_id)
+        run = db.scalar(query.with_for_update() if lock else query)
+        if run is None:
+            raise HTTPException(404, "Hedef bulunamadı")
+        return run
+
+    def item_view(item: WorkItem, names: dict[int, str], departments: dict[int, str], deps: list[int]) -> dict[str, object]:
+        return {
+            "id": item.id, "key": item.step_key, "title": item.title, "instruction": item.instruction,
+            "skill": item.skill, "department": departments.get(item.department_id),
+            "employee_id": item.employee_id, "employee": names.get(item.employee_id or -1),
+            "status": item.status, "depends_on": deps, "parent_id": item.parent_id, "depth": item.depth,
+            "output": item.output, "output_source": item.output_source, "verified": item.verified,
+            "review_status": item.review_status, "review_note": item.review_note,
+            "tokens_used": item.tokens_used,
+            "completed_at": item.completed_at.isoformat() if item.completed_at else None,
+        }
+
+    def message_view(row: AgentMessage, names: dict[int, str]) -> dict[str, object]:
+        return {
+            "id": row.id, "goal_id": row.goal_id, "work_item_id": row.work_item_id, "kind": row.kind,
+            "sender_id": row.sender_employee_id, "sender": names.get(row.sender_employee_id or -1, "Patron/Sistem"),
+            "recipient_id": row.recipient_employee_id,
+            "recipient": names.get(row.recipient_employee_id or -1, "Patron"),
+            "body": row.body, "created_at": row.created_at.isoformat(),
+        }
+
+    def lookups(db: Session, company_id: int) -> tuple[dict[int, str], dict[int, str]]:
+        names = {row.id: row.name for row in db.scalars(select(Employee).where(Employee.company_id == company_id))}
+        departments = {row.id: row.name for row in db.scalars(select(Department).where(Department.company_id == company_id))}
+        return names, departments
+
+    @router.post("/goals", status_code=201)
+    def create_goal(payload: GoalInput, db: Db, user: Patron) -> dict[str, int]:
+        goal = workforce.create_goal(db, user.company_id, payload.instruction.strip(),
+                                     max_agent_calls=payload.max_agent_calls, max_messages=payload.max_messages,
+                                     token_budget=payload.token_budget)
+        run = db.get_one(GoalRun, goal.id)
+        workforce.send_message(db, run, "assignment", "Patron hedef verdi: " + goal.instruction,
+                               recipient=(atlas.id if (atlas := workforce.atlas_of(db, user.company_id)) else None))
+        db.commit()
+        return {"id": goal.id}
+
+    @router.get("/goals")
+    def list_goals(db: Db, user: Patron) -> list[dict[str, object]]:
+        rows = db.execute(select(GoalRun, Goal.instruction).join(Goal, Goal.id == GoalRun.goal_id)
+                          .where(GoalRun.company_id == user.company_id).order_by(GoalRun.goal_id.desc()).limit(50))
+        counts = dict(db.execute(select(WorkItem.goal_id, func.count()).where(WorkItem.company_id == user.company_id)
+                                 .group_by(WorkItem.goal_id)).tuples().all())
+        return [{"id": run.goal_id, "instruction": instruction, "status": run.status,
+                 "plan_source": run.plan_source, "items": counts.get(run.goal_id, 0)} for run, instruction in rows]
+
+    @router.get("/goals/{goal_id}")
+    def goal_detail(goal_id: int, db: Db, user: Patron) -> dict[str, object]:
+        run_or_404(db, user, goal_id)
+        workforce.reconcile(db, goal_id)
+        db.commit()
+        run = run_or_404(db, user, goal_id)
+        goal = db.get_one(Goal, goal_id)
+        names, departments = lookups(db, user.company_id)
+        items = list(db.scalars(select(WorkItem).where(WorkItem.goal_id == goal_id).order_by(WorkItem.id)))
+        deps: dict[int, list[int]] = {}
+        for edge in db.scalars(select(WorkDependency).join(WorkItem, WorkItem.id == WorkDependency.work_item_id)
+                               .where(WorkItem.goal_id == goal_id)):
+            deps.setdefault(edge.work_item_id, []).append(edge.depends_on_id)
+        return {
+            "id": goal_id, "instruction": goal.instruction, "status": run.status, "plan_source": run.plan_source,
+            "limits": {"max_agent_calls": run.max_agent_calls, "max_messages": run.max_messages,
+                       "max_depth": run.max_depth, "token_budget": run.token_budget},
+            "usage": {"agent_calls": run.agent_calls, "messages": run.message_count,
+                      "tokens_used": run.tokens_used, "tokens_reserved": run.tokens_reserved},
+            "items": [item_view(item, names, departments, sorted(deps.get(item.id, []))) for item in items],
+            "final_report": run.final_report, "decision_note": run.decision_note,
+            "decided_at": run.decided_at.isoformat() if run.decided_at else None,
+        }
+
+    @router.get("/goals/{goal_id}/messages")
+    def goal_messages(goal_id: int, db: Db, user: Patron) -> list[dict[str, object]]:
+        run_or_404(db, user, goal_id)
+        names, _ = lookups(db, user.company_id)
+        rows = db.scalars(select(AgentMessage).where(AgentMessage.goal_id == goal_id).order_by(AgentMessage.id))
+        return [message_view(row, names) for row in rows]
+
+    @router.post("/goals/{goal_id}/decision")
+    def decide(goal_id: int, payload: DecisionInput, db: Db, user: Patron) -> dict[str, str]:
+        run = run_or_404(db, user, goal_id, lock=True)
+        try:
+            workforce.decide(db, "patron", run, payload.decision, payload.note)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from None
+        db.commit()
+        return {"status": run.status}
+
+    def agent_metrics(db: Session, employee_id: int) -> dict[str, object]:
+        counts = dict(db.execute(select(WorkItem.status, func.count()).where(WorkItem.employee_id == employee_id)
+                                 .group_by(WorkItem.status)).tuples().all())
+        accepted = db.scalar(select(func.count()).select_from(WorkItem).where(
+            WorkItem.employee_id == employee_id, WorkItem.review_status == "accepted"))
+        start, end = _today()
+        tokens = db.scalar(select(func.coalesce(func.sum(func.coalesce(AgentRun.total_tokens, AgentRun.reserved_tokens)), 0))
+                           .where(AgentRun.employee_id == employee_id, AgentRun.created_at >= start, AgentRun.created_at < end))
+        calls = db.scalar(select(func.count()).select_from(AgentRun).where(
+            AgentRun.employee_id == employee_id, AgentRun.created_at >= start, AgentRun.created_at < end))
+        finished = counts.get("done", 0) + counts.get("failed", 0)
+        return {
+            "completed": counts.get("done", 0), "failed": counts.get("failed", 0),
+            "open": sum(counts.get(key, 0) for key in ("blocked", "queued", "running")),
+            "accepted": accepted or 0,
+            "success_rate": round(counts.get("done", 0) / finished, 3) if finished else None,
+            "tokens_today": int(tokens or 0), "calls_today": int(calls or 0),
+        }
+
+    def agent_state(employee: Employee, stopped: bool, current: WorkItem | None) -> str:
+        if stopped:
+            return "emergency_stop"
+        if not employee.active:
+            return "inactive"
+        if current is None:
+            return "idle"
+        return {"running": "working", "queued": "queued", "blocked": "waiting_dependency"}.get(current.status, "idle")
+
+    def current_item(db: Session, employee_id: int) -> WorkItem | None:
+        return db.scalar(select(WorkItem).where(WorkItem.employee_id == employee_id, WorkItem.status.in_(
+            ("running", "queued", "blocked"))).order_by(
+            (WorkItem.status == "running").desc(), (WorkItem.status == "queued").desc(), WorkItem.id).limit(1))
+
+    def profile_view(employee: Employee, profile: AgentProfile, departments: dict[int, str]) -> dict[str, object]:
+        return {
+            "employee_id": employee.id, "number": employee.number, "name": employee.name, "role": employee.role,
+            "department": departments.get(employee.department_id or -1, "Genel Müdürlük"),
+            "manager_id": employee.manager_id, "active": employee.active, "specialty": profile.specialty,
+            "responsibilities": profile.responsibilities, "skills": profile.skills, "tools": profile.tools,
+            "forbidden": profile.forbidden, "model_preference": profile.model_preference,
+            "daily_token_limit": profile.daily_token_limit, "system_prompt": profile.system_prompt,
+        }
+
+    @router.get("/agents")
+    def agents(db: Db, user: Patron) -> list[dict[str, object]]:
+        ensure_profiles(db, user.company_id)
+        db.commit()
+        _, departments = lookups(db, user.company_id)
+        rows = db.execute(select(Employee, AgentProfile).join(AgentProfile, AgentProfile.employee_id == Employee.id)
+                          .where(Employee.company_id == user.company_id).order_by(Employee.number))
+        return [{**profile_view(employee, profile, departments), "metrics": agent_metrics(db, employee.id)}
+                for employee, profile in rows]
+
+    @router.get("/agents/{employee_id}")
+    def agent_detail(employee_id: int, db: Db, user: Patron) -> dict[str, object]:
+        employee = employee_or_404(db, user, employee_id)
+        ensure_profiles(db, user.company_id)
+        db.commit()
+        profile = db.get_one(AgentProfile, employee.id)
+        names, departments = lookups(db, user.company_id)
+        history = list(db.scalars(select(WorkItem).where(WorkItem.employee_id == employee.id)
+                                  .order_by(WorkItem.id.desc()).limit(30)))
+        messages = db.scalars(select(AgentMessage).where(or_(
+            AgentMessage.sender_employee_id == employee.id, AgentMessage.recipient_employee_id == employee.id
+        )).order_by(AgentMessage.id.desc()).limit(50))
+        stopped = bool(db.scalar(select(Operations.stopped).where(Operations.company_id == user.company_id)))
+        current = current_item(db, employee.id)
+        return {
+            **profile_view(employee, profile, departments), "state": agent_state(employee, stopped, current),
+            "current_item": item_view(current, names, departments, []) if current else None,
+            "history": [item_view(item, names, departments, []) for item in history],
+            "messages": [message_view(row, names) for row in messages],
+            "metrics": agent_metrics(db, employee.id),
+        }
+
+    @router.put("/agents/{employee_id}/active")
+    def set_active(employee_id: int, payload: ActiveInput, db: Db, user: Patron) -> dict[str, bool]:
+        employee = employee_or_404(db, user, employee_id)
+        ensure_profiles(db, user.company_id)
+        try:
+            workforce.set_active(db, "patron", employee, payload.active)
+        except PermissionDenied as error:
+            raise HTTPException(403, str(error)) from None
+        db.commit()
+        return {"active": employee.active}
+
+    @router.put("/agents/{employee_id}/budget")
+    def set_budget(employee_id: int, payload: BudgetInput, db: Db, user: Patron) -> dict[str, int]:
+        employee = employee_or_404(db, user, employee_id)
+        ensure_profiles(db, user.company_id)
+        profile = db.scalar(select(AgentProfile).where(AgentProfile.employee_id == employee.id).with_for_update())
+        assert profile is not None
+        workforce.set_daily_budget(db, "patron", profile, payload.daily_token_limit)
+        db.commit()
+        return {"daily_token_limit": profile.daily_token_limit}
+
+    @router.get("/office")
+    def office(db: Db, user: Patron) -> dict[str, object]:
+        """Sanal ofis sözleşmesi: yalnız kayıtlı durumlar; ilerleme yüzdesi uydurulmaz."""
+        ensure_profiles(db, user.company_id)
+        db.commit()
+        _, departments = lookups(db, user.company_id)
+        stopped = bool(db.scalar(select(Operations.stopped).where(Operations.company_id == user.company_id)))
+        employees = list(db.scalars(select(Employee).where(Employee.company_id == user.company_id).order_by(Employee.number)))
+        result = []
+        for employee in employees:
+            current = current_item(db, employee.id)
+            progress = None
+            if current is not None:
+                done, total = db.execute(select(
+                    func.count().filter(WorkItem.status == "done"), func.count()
+                ).where(WorkItem.goal_id == current.goal_id)).one()
+                progress = {"goal_id": current.goal_id, "items_done": done, "items_total": total}
+            last_message = db.scalar(select(func.max(AgentMessage.created_at)).where(or_(
+                AgentMessage.sender_employee_id == employee.id, AgentMessage.recipient_employee_id == employee.id)))
+            inbound = db.scalar(select(func.count()).select_from(AgentMessage).where(
+                AgentMessage.recipient_employee_id == employee.id))
+            outbound = db.scalar(select(func.count()).select_from(AgentMessage).where(
+                AgentMessage.sender_employee_id == employee.id))
+            errors = db.scalar(select(func.count()).select_from(WorkItem).where(
+                WorkItem.employee_id == employee.id, WorkItem.status == "failed"))
+            metrics = agent_metrics(db, employee.id)
+            result.append({
+                "employee_id": employee.id, "name": employee.name,
+                "department": departments.get(employee.department_id or -1, "Genel Müdürlük"),
+                "state": agent_state(employee, stopped, current),
+                "current_item": {"id": current.id, "title": current.title, "status": current.status,
+                                 "goal_id": current.goal_id} if current else None,
+                "goal_progress": progress,
+                "last_activity_at": last_message.isoformat() if last_message else None,
+                "messages": {"inbound": inbound or 0, "outbound": outbound or 0},
+                "tokens_today": metrics["tokens_today"], "reports": metrics["completed"], "errors": errors or 0,
+            })
+        meetings: list[dict[str, object]] = []  # Faz 5 uygulanana kadar toplantı kaydı yok.
+        return {"generated_at": datetime.now(UTC).isoformat(), "emergency_stop": stopped,
+                "employees": result, "meetings": meetings}
+
+    app.include_router(router)

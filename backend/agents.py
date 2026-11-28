@@ -1,0 +1,184 @@
+"""Ajan kimliği, rol kataloğu ve yetki kuralları.
+
+Her çalışan bağımsız bir mantıksal ajandır; ayrı süreç veya container değildir.
+Ajanlar yalnızca bir iş öğesi yürütülürken model çağırır.
+"""
+
+from dataclasses import dataclass, field
+
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from backend.models import AgentProfile, Department, Employee
+
+# Hiçbir ajan bu işlemleri yapamaz; yalnız patron (insan) yapabilir.
+HUMAN_ONLY = frozenset({
+    "budgets:write", "permissions:write", "approvals:decide", "employees:activate",
+    "external:send_message", "external:purchase", "external:publish_ad",
+    "external:submit_application", "external:contact_customer",
+})
+COMMON_FORBIDDEN = sorted(HUMAN_ONLY)
+COMMON_TOOLS = ["messages:send", "reports:write", "memory:read"]
+
+
+@dataclass(frozen=True)
+class Role:
+    specialty: str
+    responsibilities: tuple[str, ...]
+    skills: tuple[str, ...]
+    tools: tuple[str, ...] = field(default_factory=tuple)
+
+
+ROLES: dict[str, Role] = {
+    "Genel Müdür": Role(
+        "Strateji, görev dağıtımı ve rapor değerlendirmesi",
+        ("Patron hedefini analiz etmek", "Alt görevlere bölmek ve kişilere atamak",
+         "Bağımlılıkları yönetmek", "Raporları değerlendirip birleştirmek", "Sonucu patron onayına sunmak"),
+        ("planning", "review", "synthesis"), ("tasks:plan", "tasks:assign", "reports:review"),
+    ),
+    "İşletme araştırmacısı": Role(
+        "Potansiyel müşteri araştırması ve fırsat puanlaması",
+        ("Hedef işletme listesini çıkarmak", "Fırsat puanlamak", "Kaynakları belirtmek"),
+        ("lead_research", "scoring"), ("crm:read", "discovery:read"),
+    ),
+    "Satış temsilcisi": Role(
+        "Satış stratejisi ve müşteri takip planı",
+        ("Satış stratejisi önermek", "Takip planı hazırlamak", "CRM kaydı taslağı"),
+        ("sales_strategy", "lead_research", "follow_up"), ("crm:read", "crm:draft"),
+    ),
+    "Teklif uzmanı": Role(
+        "Teklif taslakları", ("Kapsam ve teklif metni taslağı", "Teklifi fiyatla eşleştirmek"),
+        ("proposal",), ("crm:read", "proposals:draft"),
+    ),
+    "İçerik üreticisi": Role(
+        "İçerik planı ve reklam metinleri", ("İçerik planı", "Reklam/teklif metni taslağı"),
+        ("content", "proposal"), ("content:draft",),
+    ),
+    "SEO uzmanı": Role(
+        "Arama görünürlüğü ve web varlığı analizi", ("SEO analizi", "Web sitesi görünürlük önerileri"),
+        ("seo", "web_review"), ("web:analyze",),
+    ),
+    "Pazar araştırmacısı": Role(
+        "Rakip ve pazar analizi", ("Rakip analizi", "Kampanya ve marka önerileri"),
+        ("market_research", "campaign"), ("discovery:read",),
+    ),
+    "Full Stack Developer": Role(
+        "Teknik ihtiyaç analizi ve proje planı", ("Teknik ihtiyaç analizi", "Otomasyon fırsatları", "Proje planı"),
+        ("tech_analysis", "automation", "project_plan"), ("web:analyze", "projects:draft"),
+    ),
+    "UI/UX Designer": Role(
+        "Web sitesi ve kullanıcı deneyimi incelemesi", ("Web sitesi inceleme", "Arayüz önerileri"),
+        ("web_review", "tech_analysis"), ("web:analyze",),
+    ),
+    "QA ve güvenlik uzmanı": Role(
+        "Teknik kalite ve güvenlik kontrolü", ("Kalite kontrolü", "Güvenlik riski değerlendirmesi"),
+        ("quality", "tech_analysis"), ("web:analyze",),
+    ),
+    "Maliyet analisti": Role(
+        "Maliyet ve kârlılık analizi", ("Maliyet hesabı", "Kârlılık analizi", "API harcama takibi"),
+        ("cost", "pricing"), ("finance:read",),
+    ),
+    "Fiyatlandırma uzmanı": Role(
+        "Hizmet fiyatlandırma", ("Hizmet fiyatı önermek", "Paket fiyatlandırma", "Gelir tahmini"),
+        ("pricing", "revenue"), ("finance:read", "pricing:draft"),
+    ),
+    "Tahsilat uzmanı": Role(
+        "Tahsilat ve bütçe takibi", ("Tahsilat planı", "Bütçe takibi"),
+        ("collections", "budget_tracking"), ("finance:read",),
+    ),
+    "Destek temsilcisi": Role(
+        "Müşteri taleplerinin sınıflandırılması", ("Talep sınıflandırma", "Destek yanıtı taslağı"),
+        ("support",), ("crm:read",),
+    ),
+    "CRM uzmanı": Role(
+        "CRM kayıtları ve yönlendirme", ("CRM kayıt kalitesi", "Sorunları ilgili çalışana yönlendirme"),
+        ("crm", "support"), ("crm:read", "crm:draft"),
+    ),
+    "Müşteri başarı uzmanı": Role(
+        "Memnuniyet analizi", ("Memnuniyet analizi", "Müşteri takip önerileri"),
+        ("satisfaction", "follow_up"), ("crm:read",),
+    ),
+    "İş ilanı araştırmacısı": Role(
+        "İş ve freelance fırsatı araştırması", ("Fırsat araştırması", "Fırsat değerlendirme"),
+        ("freelance_research",), ("opportunities:read",),
+    ),
+    "Kariyer uzmanı": Role(
+        "Başvuru taslakları", ("Başvuru ve özgeçmiş uyumu", "Başvuru taslağı"),
+        ("application",), ("opportunities:read", "applications:draft"),
+    ),
+    "Freelance proje uzmanı": Role(
+        "Proje gereksinim analizi", ("Gereksinim analizi", "Freelance teklif taslağı"),
+        ("requirements", "proposal"), ("opportunities:read", "proposals:draft"),
+    ),
+}
+
+# Departman müdürleri, departmanlarının tüm becerilerini koordine eder.
+MANAGER_SKILLS: dict[str, tuple[str, ...]] = {
+    "Satış": ("sales_strategy", "lead_research", "proposal", "follow_up", "review"),
+    "Pazarlama": ("campaign", "content", "market_research", "proposal", "review"),
+    "Yazılım ve Ürün": ("tech_analysis", "project_plan", "quality", "review"),
+    "Finans": ("pricing", "cost", "budget_tracking", "revenue", "review"),
+    "Müşteri Hizmetleri": ("support", "satisfaction", "crm", "review"),
+    "İş ve Freelance Fırsatları": ("freelance_research", "requirements", "application", "review"),
+}
+DEFAULT_ROLE = Role("Genel görevler", ("Atanan görevi yürütmek",), ("general",))
+
+
+def role_for(employee: Employee, department: Department | None) -> Role:
+    if employee.role == "Departman Müdürü" and department is not None:
+        return Role(
+            f"{department.name} departman yönetimi",
+            ("Departman görevlerini koordine etmek", "Ekip raporlarını değerlendirmek", "Atlas'a rapor vermek"),
+            MANAGER_SKILLS.get(department.name, ("review",)), ("reports:review",),
+        )
+    return ROLES.get(employee.role, DEFAULT_ROLE)
+
+
+def system_prompt(employee: Employee, department: Department | None, role: Role, manager: str | None) -> str:
+    unit = department.name if department else "Genel Müdürlük"
+    lines = [
+        f"Sen {employee.name}, AI Company OS şirketinde {unit} biriminde {employee.role} olarak çalışan bir yapay zekâ çalışanısın.",
+        f"Uzmanlık: {role.specialty}.",
+        "Sorumlulukların: " + "; ".join(role.responsibilities) + ".",
+        f"Yöneticin: {manager or 'Patron'}.",
+        "Kurallar: Türkçe yaz. Bilmediğin veriyi uydurma; eksik veri veya bağlı olmayan entegrasyonu açıkça belirt.",
+        "Dış iletişim, satın alma, reklam yayınlama, başvuru gönderme veya müşteriyle temas kurma; yalnız taslak hazırla.",
+        "Bütçe, yetki veya onay kararlarını değiştirme. Çıktın doğrulanmamış taslaktır ve patron incelemesine gider.",
+    ]
+    return "\n".join(lines)[:4000]
+
+
+def ensure_profiles(db: Session, company_id: int) -> None:
+    """Eksik ajan profillerini oluşturur. Var olanları ve patron ayarlarını değiştirmez."""
+    employees = list(db.scalars(select(Employee).where(Employee.company_id == company_id)))
+    if not employees:
+        return
+    departments = {row.id: row for row in db.scalars(select(Department).where(Department.company_id == company_id))}
+    names = {row.id: row.name for row in employees}
+    rows = []
+    for employee in employees:
+        department = departments.get(employee.department_id) if employee.department_id else None
+        role = role_for(employee, department)
+        rows.append({
+            "employee_id": employee.id, "company_id": company_id, "specialty": role.specialty[:200],
+            "system_prompt": system_prompt(employee, department, role, names.get(employee.manager_id or -1)),
+            "responsibilities": list(role.responsibilities), "skills": list(role.skills),
+            "tools": sorted({*COMMON_TOOLS, *role.tools}), "forbidden": COMMON_FORBIDDEN,
+            "model_preference": None, "daily_token_limit": 40000 if employee.manager_id is None else 20000,
+        })
+    db.execute(insert(AgentProfile).values(rows).on_conflict_do_nothing(index_elements=["employee_id"]))
+
+
+class PermissionDenied(Exception):
+    pass
+
+
+def require_human(actor: str, action: str) -> None:
+    """İnsan onayı gerektiren işlemler ajanlar tarafından çağrılamaz."""
+    if actor != "patron":
+        raise PermissionDenied(f"{action} yalnız patron tarafından yapılabilir")
+
+
+def can_use(profile: AgentProfile, tool: str) -> bool:
+    return tool in profile.tools and tool not in profile.forbidden and tool not in HUMAN_ONLY

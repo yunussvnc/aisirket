@@ -1,0 +1,135 @@
+"""Ajan çağrı arabirimi ve deterministik MOCK sağlayıcı.
+
+MOCK çıktılar gerçek araştırma değildir; her çıktı bu durumu açıkça belirtir.
+Gerçek sağlayıcılar (EVREN vb.) aynı arabirimi uygulayacak ve ortak bütçe/
+kota denetiminden geçecek (Faz 7).
+"""
+
+from dataclasses import dataclass, field
+from typing import Protocol
+
+# Departmanların bağlı olmayan veri kaynakları; MOCK çıktıda açıkça yazılır.
+MISSING_INTEGRATIONS: dict[str, str] = {
+    "lead_research": "Canlı işletme kaynağı (SerpAPI/izinli CSV) bu görev için bağlı değil",
+    "sales_strategy": "Gerçek CRM dönüşüm verisi yok",
+    "tech_analysis": "Hedef işletmelerin web siteleri canlı taranmadı (Playwright/Firecrawl bağlı değil)",
+    "proposal": "Onaylı fiyat ve kapsam kataloğu dışında veri kullanılmadı",
+    "pricing": "Gerçek maliyet kayıtları ve pazar fiyat verisi yok",
+    "campaign": "Rakip ve sosyal medya verisi canlı toplanmadı",
+    "content": "Marka kılavuzu ve geçmiş içerik verisi yok",
+    "support": "Gerçek müşteri talebi kaydı yok",
+    "freelance_research": "Canlı ilan kaynağı bağlı değil",
+}
+
+
+@dataclass(frozen=True)
+class AgentRequest:
+    employee_name: str
+    role: str
+    department: str
+    skill: str
+    system_prompt: str
+    goal: str
+    instruction: str
+    inputs: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class HelpRequest:
+    department: str
+    question: str
+
+
+@dataclass(frozen=True)
+class AgentResult:
+    status: str  # ok | error
+    text: str
+    source: str  # MOCK | EVREN | ...
+    total_tokens: int | None = None
+    help_requests: tuple[HelpRequest, ...] = field(default_factory=tuple)
+
+
+class AgentProvider(Protocol):
+    name: str
+    model: str
+    reserve_tokens: int
+
+    def run(self, request: AgentRequest) -> AgentResult: ...
+
+
+class MockAgentProvider:
+    """Model çağırmayan, token tüketmeyen, açıkça MOCK etiketli sağlayıcı."""
+
+    name = "mock"
+    model = "mock-deterministic"
+    reserve_tokens = 0
+
+    def run(self, request: AgentRequest) -> AgentResult:
+        missing = MISSING_INTEGRATIONS.get(request.skill, "Bu görev için canlı veri kaynağı bağlı değil")
+        lines = [
+            f"[MOCK] {request.employee_name} ({request.role}, {request.department}) çalışma taslağı.",
+            "Bu çıktı model çağrısı yapılmadan üretilmiş örnek bir iş planıdır; gerçek müşteri araştırması "
+            "veya doğrulanmış veri içermez.",
+            f"Görev: {request.instruction}",
+            f"Eksik entegrasyon: {missing}.",
+        ]
+        if request.inputs:
+            lines.append("Kullanılan ekip raporları: " + "; ".join(item[:160] for item in request.inputs))
+        lines.append("Önerilen sonraki adım: gerçek veri kaynağı bağlandığında bu taslak yeniden üretilmeli ve "
+                     "patron onayı olmadan dış işlem yapılmamalı.")
+        return AgentResult("ok", "\n".join(lines)[:4000], "MOCK", 0)
+
+
+# --- Atlas planlaması ----------------------------------------------------------
+
+@dataclass(frozen=True)
+class PlannedStep:
+    key: str
+    department: str
+    skill: str
+    title: str
+    instruction: str
+    depends_on: tuple[str, ...] = ()
+
+
+def _has(text: str, *words: str) -> bool:
+    return any(word in text for word in words)
+
+
+def mock_atlas_plan(goal: str) -> list[PlannedStep]:
+    """Anahtar kelimeye dayalı, açıklanabilir ve deterministik MOCK plan."""
+    text = goal.casefold()
+    steps: list[PlannedStep] = []
+    keys: set[str] = set()
+
+    def add(step: PlannedStep) -> None:
+        steps.append(step)
+        keys.add(step.key)
+
+    if _has(text, "müşteri", "satış", "sat", "araştır", "potansiyel", "crm"):
+        add(PlannedStep("research", "Satış", "lead_research", "Müşteri araştırma planı",
+                        "Hedef segment için potansiyel müşteri araştırma kriterlerini, kaynaklarını ve fırsat puanlama ölçütlerini hazırla."))
+    if _has(text, "web", "site", "yazılım", "otomasyon", "asistan", "whatsapp", "randevu", "uygulama"):
+        add(PlannedStep("tech", "Yazılım ve Ürün", "tech_analysis", "Teknik ihtiyaç analizi",
+                        "Hedef işletmelerin olası teknik ihtiyaçlarını, otomasyon fırsatlarını ve proje kapsamını analiz et."))
+    if _has(text, "kampanya", "pazarlama", "reklam", "sosyal medya", "marka", "rakip"):
+        add(PlannedStep("campaign", "Pazarlama", "campaign", "Kampanya önerisi",
+                        "Hedef segment için kampanya ve mesajlaşma önerisi hazırla.", tuple(k for k in ("research",) if k in keys)))
+    if _has(text, "teklif", "sat"):
+        add(PlannedStep("proposal", "Pazarlama", "proposal", "Teklif taslağı",
+                        "Araştırma ve teknik analize dayanarak hizmet teklif metni taslağı hazırla.",
+                        tuple(k for k in ("research", "tech") if k in keys)))
+    if _has(text, "fiyat", "teklif", "maliyet", "bütçe", "gelir"):
+        add(PlannedStep("pricing", "Finans", "pricing", "Fiyatlandırma",
+                        "Hizmet paketleri için maliyet ve fiyat önerisi hazırla.",
+                        tuple(k for k in ("tech", "research") if k in keys)))
+    if _has(text, "destek", "şikayet", "talep", "memnuniyet"):
+        add(PlannedStep("support", "Müşteri Hizmetleri", "support", "Talep sınıflandırma",
+                        "Müşteri taleplerinin sınıflandırma ve yanıt taslağı yaklaşımını hazırla."))
+    if _has(text, "freelance", "ilan", "iş fırsat", "başvuru"):
+        add(PlannedStep("freelance", "İş ve Freelance Fırsatları", "freelance_research", "Fırsat araştırması",
+                        "Uygun freelance ve iş fırsatlarını değerlendirme ölçütlerini hazırla."))
+    if not steps:
+        add(PlannedStep("research", "Satış", "lead_research", "Ön araştırma",
+                        "Hedefin kapsamını ve gereken bilgileri belirleyen ön araştırma planı hazırla."))
+    return steps

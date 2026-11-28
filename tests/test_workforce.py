@@ -1,0 +1,260 @@
+"""Otonom iş gücü entegrasyon testleri. Gerçek sağlayıcı çağrısı yoktur."""
+
+import logging
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select, update
+from sqlalchemy.orm import Session
+
+from backend.agent_provider import AgentRequest, AgentResult, HelpRequest
+from backend.agents import HUMAN_ONLY, PermissionDenied, can_use, require_human
+from backend.api import create_app
+from backend.models import (
+    AgentMessage, AgentProfile, AgentRun, Company, Employee, GoalRun, Task, User, WorkItem,
+)
+from backend.security import hash_password
+from backend.seed import seed
+from backend.worker import run_once
+from backend import workforce
+
+SCENARIO = ("Kadıköy'deki güzellik salonlarına WhatsApp asistanı, randevu otomasyonu ve web sitesi hizmeti "
+            "satmak için müşteri araştırma ve teklif hazırlama planı oluştur.")
+KEY = "integration-test-key-" * 3
+
+
+def drain(engine, provider=None, limit=60):
+    for _ in range(limit):
+        if not run_once(engine, agents=provider):
+            return
+    raise AssertionError("Kuyruk sınırlı adımda boşalmadı (olası döngü)")
+
+
+@pytest.fixture
+def env(database):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    app = create_app(database, KEY)
+    with TestClient(app, base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        yield engine, client
+    engine.dispose()
+
+
+def employee_id(client, name):
+    return next(row["employee_id"] for row in client.get("/api/workforce/agents").json() if row["name"] == name)
+
+
+def test_agent_identity_and_permissions(env):
+    engine, client = env
+    agents = client.get("/api/workforce/agents").json()
+    assert len(agents) == 25
+    assert len({row["system_prompt"] for row in agents}) == 25
+    assert sum(row["active"] for row in agents) == 5  # pasifler otomatik etkinleşmez
+    for row in agents:
+        assert row["name"] in row["system_prompt"]
+        assert set(HUMAN_ONLY) <= set(row["forbidden"])
+        assert not set(row["tools"]) & HUMAN_ONLY
+        assert row["daily_token_limit"] > 0 and row["responsibilities"] and row["skills"]
+    atlas = next(row for row in agents if row["name"] == "Atlas")
+    assert {"planning", "synthesis"} <= set(atlas["skills"]) and "tasks:assign" in atlas["tools"]
+    with Session(engine) as db:
+        profile = db.get_one(AgentProfile, atlas["employee_id"])
+        assert can_use(profile, "tasks:plan") and not can_use(profile, "budgets:write")
+    for action in sorted(HUMAN_ONLY):
+        with pytest.raises(PermissionDenied):
+            require_human("atlas", action)
+    # Profil oluşturma idempotent ve patron ayarlarını ezmez.
+    client.put(f"/api/workforce/agents/{atlas['employee_id']}/budget", json={"daily_token_limit": 123}).raise_for_status()
+    assert client.get(f"/api/workforce/agents/{atlas['employee_id']}").json()["daily_token_limit"] == 123
+
+
+def test_atlas_cannot_decide_or_change_budgets(env):
+    engine, client = env
+    goal = client.post("/api/workforce/goals", json={"instruction": "Destek taleplerini sınıflandır"}).json()["id"]
+    with Session(engine) as db, db.begin():
+        run = db.get_one(GoalRun, goal)
+        run.status = "awaiting_approval"
+        profile = db.scalars(select(AgentProfile)).first()
+        employee = db.scalars(select(Employee)).first()
+        with pytest.raises(PermissionDenied):
+            workforce.decide(db, "atlas", run, "approved", None)
+        with pytest.raises(PermissionDenied):
+            workforce.set_daily_budget(db, "atlas", profile, 10**6)
+        with pytest.raises(PermissionDenied):
+            workforce.set_active(db, "atlas", employee, True)
+
+
+def test_end_to_end_mock_scenario(env):
+    engine, client = env
+    goal = client.post("/api/workforce/goals", json={"instruction": SCENARIO}).json()["id"]
+    drain(engine)
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    items = {item["key"]: item for item in detail["items"]}
+    assert set(items) == {"research", "tech", "proposal", "pricing"}
+    assert detail["plan_source"] == "MOCK"
+    assert items["research"]["employee"] == "Arda" and items["research"]["department"] == "Satış"
+    assert items["tech"]["employee"] == "Mert" and items["tech"]["department"] == "Yazılım ve Ürün"
+    assert items["research"]["status"] == items["tech"]["status"] == "done"
+    # Pazarlama ve Finans'ta etkin çalışan yok: uydurma atama yerine patron kararı beklenir.
+    assert items["proposal"]["status"] == items["pricing"]["status"] == "unstaffed"
+    assert detail["status"] == "needs_staffing"
+    assert set(items["proposal"]["depends_on"]) == {items["research"]["id"], items["tech"]["id"]}
+    messages = client.get(f"/api/workforce/goals/{goal}/messages").json()
+    assert sum(row["kind"] == "escalation" for row in messages) == 2
+    assert not client.get(f"/api/workforce/agents/{employee_id(client, 'Elif')}").json()["active"]
+
+    for name in ("Elif", "İrem"):
+        client.put(f"/api/workforce/agents/{employee_id(client, name)}/active", json={"active": True}).raise_for_status()
+    drain(engine)
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    items = {item["key"]: item for item in detail["items"]}
+    assert items["proposal"]["employee"] == "Elif" and items["pricing"]["employee"] == "İrem"
+    assert all(item["status"] == "done" and item["output_source"] == "MOCK" for item in items.values())
+    assert "Arda" in items["proposal"]["output"] and "Mert" in items["proposal"]["output"]
+    assert all(item["output"].startswith("[MOCK]") and not item["verified"] for item in items.values())
+    assert all(item["review_status"] == "accepted" for item in items.values())
+    assert detail["status"] == "awaiting_approval"
+    assert "MOCK UYARISI" in detail["final_report"] and "Gerçek müşteri araştırması yapılmamıştır" in detail["final_report"]
+    assert detail["usage"] == {"agent_calls": 4, "messages": detail["usage"]["messages"], "tokens_used": 0, "tokens_reserved": 0}
+    messages = client.get(f"/api/workforce/goals/{goal}/messages").json()
+    kinds = [row["kind"] for row in messages]
+    assert {"assignment", "result", "report", "escalation"} <= set(kinds)
+    shares = {(row["sender"], row["recipient"]) for row in messages if row["kind"] == "result"}
+    assert {("Arda", "Elif"), ("Mert", "Elif"), ("Arda", "İrem"), ("Mert", "İrem")} <= shares
+    assert any(row["sender"] == "Atlas" and row["recipient"] == "Patron" and row["kind"] == "report" for row in messages)
+
+    office = {row["name"]: row for row in client.get("/api/workforce/office").json()["employees"]}
+    assert office["Elif"]["reports"] == 1 and office["Elif"]["state"] == "idle"
+    assert office["Ece"]["state"] == "inactive"
+    assert office["Arda"]["messages"]["outbound"] >= 2
+    profile = client.get(f"/api/workforce/agents/{employee_id(client, 'Arda')}").json()
+    assert profile["metrics"]["completed"] == 1 and profile["history"][0]["output_source"] == "MOCK"
+
+    assert client.post(f"/api/workforce/goals/{goal}/decision", json={"decision": "approved"}).json() == {"status": "approved"}
+    assert client.post(f"/api/workforce/goals/{goal}/decision", json={"decision": "rejected"}).status_code == 409
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert not any(item["verified"] for item in detail["items"])  # MOCK onayla doğrulanmış olmaz
+    # Eski hedef akışı korunur.
+    assert client.get("/api/goals").json()[0]["id"] == goal
+
+
+class ScriptedProvider:
+    name = "scripted"
+    model = "scripted-test"
+
+    def __init__(self, reserve=0, tokens=0, help_requests=(), fail_with=None):
+        self.reserve_tokens = reserve
+        self.tokens = tokens
+        self.help_requests = help_requests
+        self.fail_with = fail_with
+        self.calls: list[AgentRequest] = []
+
+    def run(self, request):
+        self.calls.append(request)
+        if self.fail_with:
+            raise RuntimeError(self.fail_with)
+        return AgentResult("ok", f"[TEST] {request.employee_name}", "TEST", self.tokens, tuple(self.help_requests))
+
+
+def test_call_limit_and_help_depth_prevent_loops(env):
+    engine, client = env
+    provider = ScriptedProvider(help_requests=[HelpRequest("Satış", "Bilgi lazım"), HelpRequest("Satış", "Ek bilgi")])
+    goal = client.post("/api/workforce/goals", json={
+        "instruction": "Müşteri araştırması yap", "max_agent_calls": 3, "max_messages": 12,
+    }).json()["id"]
+    drain(engine, provider)
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["usage"]["agent_calls"] <= 3 and len(provider.calls) <= 3
+    assert detail["usage"]["messages"] <= 12
+    assert max(item["depth"] for item in detail["items"]) <= 2
+    assert any(item["review_note"] and "sınır" in item["review_note"] for item in detail["items"])
+    assert detail["status"] == "awaiting_approval"
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(AgentMessage).where(AgentMessage.goal_id == goal)) <= 12
+
+
+def test_token_budgets_are_reserved_atomically(env):
+    engine, client = env
+    provider = ScriptedProvider(reserve=5000, tokens=None)
+    goal = client.post("/api/workforce/goals", json={"instruction": SCENARIO, "token_budget": 6000}).json()["id"]
+    drain(engine, provider)
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert len(provider.calls) == 1  # ikinci rezervasyon bütçeyi aşacağı için çağrı yapılmadı
+    assert detail["usage"]["tokens_used"] == 5000 and detail["usage"]["tokens_reserved"] == 0
+    assert any(item["review_note"] == "Hedefin token bütçesi yetersiz." for item in detail["items"])
+    # Çalışan günlük bütçesi
+    arda = employee_id(client, "Arda")
+    client.put(f"/api/workforce/agents/{arda}/budget", json={"daily_token_limit": 100}).raise_for_status()
+    second = client.post("/api/workforce/goals", json={"instruction": "Müşteri araştırması yap"}).json()["id"]
+    drain(engine, ScriptedProvider(reserve=500))
+    items = client.get(f"/api/workforce/goals/{second}").json()["items"]
+    assert items[0]["review_note"] == "Çalışanın günlük token bütçesi yetersiz."
+
+
+def test_emergency_stop_restart_and_idempotency(env):
+    engine, client = env
+    goal = client.post("/api/workforce/goals", json={"instruction": SCENARIO}).json()["id"]
+    # Worker planlama görevini alıp çöker: lease dolunca görev tekrar alınır, plan bir kez oluşur.
+    with Session(engine) as db, db.begin():
+        from backend.workflow import claim
+        claimed = claim(db)
+        assert claimed is not None
+        db.execute(update(Task).where(Task.id == claimed[0]).values(lease_until=datetime.now(UTC) - timedelta(seconds=1)))
+    assert run_once(engine)  # süresi dolan lease kurtarılır ve plan oluşturulur
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(WorkItem).where(WorkItem.goal_id == goal)) == 4
+    # Bir ajan görevi çalışırken acil durdurma
+    with Session(engine) as db, db.begin():
+        from backend.workflow import claim
+        assert claim(db) is not None
+    client.put("/api/operations/stop", json={"stopped": True}).raise_for_status()
+    assert not run_once(engine)  # durdurulmuşken hiçbir ajan görev almaz
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert any(item["status"] == "cancelled" for item in detail["items"])
+    calls_before = detail["usage"]["agent_calls"]
+    assert client.get("/api/workforce/office").json()["emergency_stop"] is True
+    client.put("/api/operations/stop", json={"stopped": False}).raise_for_status()
+    drain(engine)
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["usage"]["agent_calls"] >= calls_before
+    assert all(item["status"] in workforce.TERMINAL_ITEM + ("unstaffed",) for item in detail["items"])
+
+
+def test_provider_errors_do_not_leak_secrets(env, caplog):
+    engine, client = env
+    secret = "sk-very-secret-value-for-test"
+    goal = client.post("/api/workforce/goals", json={"instruction": "Müşteri araştırması yap"}).json()["id"]
+    with caplog.at_level(logging.INFO):
+        drain(engine, ScriptedProvider(fail_with=f"Authorization: Bearer {secret}"))
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["items"][0]["status"] == "failed"
+    assert secret not in caplog.text and secret not in repr(detail)
+    with Session(engine) as db:
+        assert db.scalar(select(AgentRun.status).where(AgentRun.work_item_id == detail["items"][0]["id"])) == "error"
+
+
+def test_workforce_tenant_isolation(env, database):
+    engine, client = env
+    with Session(engine) as db, db.begin():
+        partner = Company(name="Başka Şirket")
+        db.add(partner)
+        db.flush()
+        db.add(User(company_id=partner.id, username="other", password_hash=hash_password("other test password")))
+    goal = client.post("/api/workforce/goals", json={"instruction": SCENARIO}).json()["id"]
+    arda = employee_id(client, "Arda")
+    app = create_app(database, KEY)
+    with TestClient(app, base_url="https://testserver") as other:
+        other.post("/api/session", json={"username": "other", "password": "other test password"}).raise_for_status()
+        assert other.get(f"/api/workforce/goals/{goal}").status_code == 404
+        assert other.get(f"/api/workforce/goals/{goal}/messages").status_code == 404
+        assert other.post(f"/api/workforce/goals/{goal}/decision", json={"decision": "approved"}).status_code == 404
+        assert other.get(f"/api/workforce/agents/{arda}").status_code == 404
+        assert other.put(f"/api/workforce/agents/{arda}/active", json={"active": True}).status_code == 404
+        assert other.get("/api/workforce/goals").json() == []
+        assert other.get("/api/workforce/agents").json() == []
+    assert client.get("/api/workforce/agents").status_code == 200
+    client.delete("/api/session")
+    assert client.get("/api/workforce/office").status_code == 401

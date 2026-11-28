@@ -15,6 +15,8 @@ from backend.gateway import AtlasPlan, Gateway, MockPlanner, OllamaPlanner
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
+from backend import workforce
+from backend.agent_provider import AgentProvider, MockAgentProvider
 
 logger = logging.getLogger("aisirket.worker")
 
@@ -75,14 +77,20 @@ def evren_plan(
 def run_once(
     engine: Engine, gateway: Gateway | None = None,
     evren: tuple[EvrenClient, str] | None = None,
+    agents: AgentProvider | None = None,
 ) -> bool:
     gateway = gateway or Gateway(MockPlanner())
     with Session(engine) as db, db.begin():
         work = claim(db)
+        kind = db.get_one(Task, work[0]).kind if work else None
     if work is None:
         return False
     task_id, attempt = work
     log_event("task_claimed", task_id=task_id, attempt=attempt)
+    if kind in workforce.KINDS:
+        # Ajanlar yalnız gerçek iş öğesi yürütülürken sağlayıcı çağırır.
+        workforce.run_task(engine, agents or MockAgentProvider(), task_id, attempt, kind)
+        return True
     outcome = evren_plan(engine, gateway, *evren, task_id, attempt) if evren else None
     external = outcome.plan if outcome else None
     with Session(engine) as db, db.begin():

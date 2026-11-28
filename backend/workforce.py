@@ -1,0 +1,525 @@
+"""Atlas orkestrasyonu ve kişiye özel görev yürütmesi.
+
+Tüm yürütme mevcut PostgreSQL `tasks` kuyruğu üzerinden yapılır; böylece lease
+kurtarma, deneme sınırı ve acil durdurma her ajan için geçerlidir. Sınır ve
+bütçe kararları `lock_operations` danışma kilidi ve satır kilitleriyle atomiktir.
+"""
+
+import json
+import logging
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import func, select, update
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
+
+from backend.agent_provider import AgentProvider, AgentRequest, AgentResult, HelpRequest, mock_atlas_plan
+from backend.agents import ensure_profiles, require_human
+from backend.models import (
+    AgentMessage, AgentProfile, AgentRun, AuditEvent, Department, Employee, Goal, GoalRun, Task,
+    WorkDependency, WorkItem,
+)
+from backend.workflow import finish, lock_operations
+
+logger = logging.getLogger("aisirket.workforce")
+
+ORCHESTRATE, WORK, SYNTHESIZE = "atlas_orchestrate", "agent_work", "atlas_synthesize"
+KINDS = frozenset({ORCHESTRATE, WORK, SYNTHESIZE})
+ACTIVE_RUN = ("running", "needs_staffing")
+TERMINAL_ITEM = ("done", "failed", "cancelled")
+MAX_HELP_PER_ITEM = 2
+
+
+def log_event(event: str, **fields: int | str | None) -> None:
+    logger.info(json.dumps({"event": event, **fields}, ensure_ascii=False))
+
+
+# --- yardımcılar ----------------------------------------------------------------
+
+def create_goal(db: Session, company_id: int, instruction: str, *, max_agent_calls: int = 12,
+                max_messages: int = 40, token_budget: int = 60000, max_depth: int = 2) -> Goal:
+    goal = Goal(company_id=company_id, instruction=instruction)
+    db.add(goal)
+    db.flush()
+    db.add(GoalRun(goal_id=goal.id, company_id=company_id, status="planning", max_agent_calls=max_agent_calls,
+                   max_messages=max_messages, token_budget=token_budget, max_depth=max_depth,
+                   agent_calls=0, message_count=0, tokens_reserved=0, tokens_used=0))
+    db.add(Task(goal_id=goal.id, kind=ORCHESTRATE))
+    db.add(AuditEvent(goal_id=goal.id, event="workforce_goal_created"))
+    db.flush()
+    return goal
+
+
+def send_message(db: Session, run: GoalRun, kind: str, body: str, *, sender: int | None = None,
+                 recipient: int | None = None, item_id: int | None = None) -> bool:
+    """Mesaj sayacını atomik olarak artırır; sınır dolduysa mesaj yazılmaz."""
+    allowed = db.execute(
+        update(GoalRun).where(GoalRun.goal_id == run.goal_id, GoalRun.message_count < GoalRun.max_messages)
+        .values(message_count=GoalRun.message_count + 1).returning(GoalRun.message_count)
+    ).first()
+    if allowed is None:
+        log_event("message_limit_reached", goal_id=run.goal_id, kind=kind)
+        return False
+    db.add(AgentMessage(company_id=run.company_id, goal_id=run.goal_id, work_item_id=item_id,
+                        sender_employee_id=sender, recipient_employee_id=recipient, kind=kind, body=body[:2000]))
+    return True
+
+
+def atlas_of(db: Session, company_id: int) -> Employee | None:
+    return db.scalar(select(Employee).where(
+        Employee.company_id == company_id, Employee.department_id.is_(None), Employee.manager_id.is_(None)
+    ).order_by(Employee.id).limit(1))
+
+
+def pick_employee(db: Session, company_id: int, department_id: int, skill: str) -> Employee | None:
+    """Departmandaki etkin çalışanlardan beceriye en uygun ve en az yüklü olanı seçer.
+
+    Pasif çalışanlar hiçbir zaman otomatik etkinleştirilmez.
+    """
+    candidates: list[tuple[Employee, list[str]]] = list(db.execute(
+        select(Employee, AgentProfile.skills).join(AgentProfile, AgentProfile.employee_id == Employee.id)
+        .where(Employee.company_id == company_id, Employee.department_id == department_id, Employee.active.is_(True))
+        .order_by(Employee.number)
+    ).tuples())
+    if not candidates:
+        return None
+    load = dict(db.execute(
+        select(WorkItem.employee_id, func.count()).where(
+            WorkItem.employee_id.in_([row.id for row, _ in candidates]),
+            WorkItem.status.in_(("blocked", "queued", "running")),
+        ).group_by(WorkItem.employee_id)
+    ).tuples().all())
+
+    def rank(entry: tuple[Employee, list[str]]) -> tuple[int, int, str]:
+        employee, skills = entry
+        return (0 if skill in skills else 1, load.get(employee.id, 0), employee.number)
+
+    return min(candidates, key=rank)[0]
+
+
+def assign(db: Session, run: GoalRun, item: WorkItem, atlas_id: int | None) -> None:
+    employee = pick_employee(db, run.company_id, item.department_id, item.skill)
+    if employee is None:
+        item.status = "unstaffed"
+        department = db.get_one(Department, item.department_id)
+        send_message(db, run, "escalation",
+                     f"'{item.title}' için {department.name} departmanında etkin çalışan yok. "
+                     "Pasif çalışanlar otomatik etkinleştirilmez; patron kararı gerekiyor.",
+                     sender=atlas_id, item_id=item.id)
+        return
+    item.employee_id = employee.id
+    item.status = "blocked"
+    send_message(db, run, "assignment", f"Görev atandı: {item.title}. {item.instruction}",
+                 sender=atlas_id if item.parent_id is None else None, recipient=employee.id, item_id=item.id)
+
+
+def dependencies(db: Session, item_id: int) -> list[WorkItem]:
+    return list(db.scalars(select(WorkItem).join(WorkDependency, WorkDependency.depends_on_id == WorkItem.id)
+                           .where(WorkDependency.work_item_id == item_id).order_by(WorkItem.id)))
+
+
+def enqueue_ready(db: Session, run: GoalRun) -> None:
+    """Bağımlılıkları tamamlanan atanmış işleri kuyruğa alır; başarısız bağımlılıkta iptal eder."""
+    changed = True
+    while changed:
+        changed = False
+        for item in db.scalars(select(WorkItem).where(WorkItem.goal_id == run.goal_id, WorkItem.status.in_(
+            ("blocked", "unstaffed")
+        )).order_by(WorkItem.id).with_for_update()):
+            deps = dependencies(db, item.id)
+            if any(dep.status in ("failed", "cancelled") for dep in deps):
+                item.status = "cancelled"
+                item.review_note = "Bağımlı görev tamamlanamadığı için yürütülmedi."
+                item.completed_at = datetime.now(UTC)
+                changed = True
+            elif item.status == "blocked" and all(dep.status == "done" for dep in deps):
+                task = Task(goal_id=run.goal_id, kind=WORK)
+                db.add(task)
+                db.flush()
+                item.task_id = task.id
+                item.status = "queued"
+                # Devir anında bağımlılık sonuçları işi yapacak çalışana paylaşılır.
+                for dep in deps:
+                    if dep.employee_id and dep.employee_id != item.employee_id:
+                        send_message(db, run, "result", f"[{dep.output_source}] {dep.title} sonucu paylaşıldı.",
+                                     sender=dep.employee_id, recipient=item.employee_id, item_id=dep.id)
+                changed = True
+    db.flush()
+
+
+def maybe_synthesize(db: Session, run: GoalRun) -> None:
+    if run.status not in ACTIVE_RUN:
+        return
+    open_items = db.scalar(select(func.count()).select_from(WorkItem).where(
+        WorkItem.goal_id == run.goal_id, WorkItem.status.not_in(TERMINAL_ITEM)
+    ))
+    if open_items == 0:
+        run.status = "synthesizing"
+        db.add(Task(goal_id=run.goal_id, kind=SYNTHESIZE))
+        db.flush()
+
+
+def refresh_staffing_status(db: Session, run: GoalRun) -> None:
+    unstaffed = db.scalar(select(func.count()).select_from(WorkItem).where(
+        WorkItem.goal_id == run.goal_id, WorkItem.status == "unstaffed"
+    ))
+    if run.status in ACTIVE_RUN:
+        run.status = "needs_staffing" if unstaffed else "running"
+
+
+def reconcile(db: Session, goal_id: int) -> None:
+    """Acil durdurma veya deneme sınırıyla biten görevleri iş öğelerine yansıtır."""
+    rows = db.execute(select(WorkItem, Task.status).join(Task, Task.id == WorkItem.task_id).where(
+        WorkItem.goal_id == goal_id, WorkItem.status.in_(("queued", "running")),
+        Task.status.in_(("cancelled", "failed")),
+    ).with_for_update(of=WorkItem)).all()
+    if not rows:
+        return
+    run = db.scalar(select(GoalRun).where(GoalRun.goal_id == goal_id).with_for_update())
+    for item, task_status in rows:
+        item.status = "cancelled" if task_status == "cancelled" else "failed"
+        item.review_note = "Acil durdurma veya deneme sınırı nedeniyle tamamlanmadı."
+        item.completed_at = datetime.now(UTC)
+    if run is not None:
+        # Ayrılmış ama sonuçlanmamış çağrıların rezervasyonu serbest bırakılır.
+        pending = db.scalars(select(AgentRun).join(WorkItem, WorkItem.id == AgentRun.work_item_id).where(
+            WorkItem.goal_id == goal_id, AgentRun.status == "attempted"
+        ).with_for_update(of=AgentRun))
+        for attempt in pending:
+            run.tokens_reserved = max(0, run.tokens_reserved - attempt.reserved_tokens)
+            run.tokens_used += attempt.reserved_tokens  # sonucu bilinmeyen çağrı tüketilmiş sayılır
+            attempt.status = "unknown"
+        enqueue_ready(db, run)
+        maybe_synthesize(db, run)
+    db.flush()
+
+
+def locked_task(db: Session, task_id: int, attempt: int) -> Task | None:
+    task = db.scalar(select(Task).where(Task.id == task_id).with_for_update()
+                     .execution_options(populate_existing=True))
+    now = datetime.now(UTC)
+    if (task is None or task.status != "running" or task.attempts != attempt
+            or task.lease_until is None or task.lease_until <= now):
+        return None
+    return task
+
+
+# --- Atlas planlaması --------------------------------------------------------------
+
+def plan(db: Session, task: Task, attempt: int) -> None:
+    goal = db.get_one(Goal, task.goal_id)
+    run = db.scalar(select(GoalRun).where(GoalRun.goal_id == goal.id).with_for_update())
+    if run is None or run.status != "planning":
+        finish(db, task.id, attempt, "[WORKFORCE] Plan zaten oluşturulmuş; tekrar yapılmadı.")
+        return
+    ensure_profiles(db, goal.company_id)
+    atlas = atlas_of(db, goal.company_id)
+    departments = {row.name: row.id for row in db.scalars(
+        select(Department).where(Department.company_id == goal.company_id))}
+    steps = [step for step in mock_atlas_plan(goal.instruction) if step.department in departments]
+    items: dict[str, WorkItem] = {}
+    for step in steps:
+        item = WorkItem(goal_id=goal.id, company_id=goal.company_id, step_key=step.key, skill=step.skill,
+                        department_id=departments[step.department], title=step.title,
+                        instruction=step.instruction, status="blocked", depth=0, verified=False,
+                        review_status="pending")
+        db.add(item)
+        db.flush()
+        for key in step.depends_on:
+            if key in items:
+                db.add(WorkDependency(work_item_id=item.id, depends_on_id=items[key].id))
+        items[step.key] = item
+    db.flush()
+    run.status = "running"
+    run.plan_source = "MOCK"
+    for item in items.values():
+        assign(db, run, item, atlas.id if atlas else None)
+    refresh_staffing_status(db, run)
+    enqueue_ready(db, run)
+    maybe_synthesize(db, run)
+    summary = [{"key": key, "department": item.department_id, "employee": item.employee_id, "status": item.status}
+               for key, item in items.items()]
+    finish(db, task.id, attempt, "[MOCK] " + json.dumps({"steps": summary}, ensure_ascii=False)[:2100])
+    log_event("atlas_planned", goal_id=goal.id, items=len(items), status=run.status)
+
+
+# --- çalışan yürütmesi ----------------------------------------------------------------
+
+def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, provider: AgentProvider,
+             attempt: int) -> str | None:
+    """Çağrı ve token sınırlarını atomik olarak ayırır. Hata nedeni döner."""
+    if run.agent_calls >= run.max_agent_calls:
+        return "Hedefin ajan çağrısı sınırı doldu."
+    reserve = provider.reserve_tokens
+    if run.tokens_used + run.tokens_reserved + reserve > run.token_budget:
+        return "Hedefin token bütçesi yetersiz."
+    if reserve:
+        start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        used = db.scalar(select(func.coalesce(func.sum(func.coalesce(AgentRun.total_tokens, AgentRun.reserved_tokens)), 0))
+                         .where(AgentRun.employee_id == profile.employee_id, AgentRun.created_at >= start,
+                                AgentRun.created_at < start + timedelta(days=1)))
+        if int(used or 0) + reserve > profile.daily_token_limit:
+            return "Çalışanın günlük token bütçesi yetersiz."
+    previous = db.scalar(select(AgentRun).where(AgentRun.work_item_id == item.id, AgentRun.provider != "mock",
+                                                AgentRun.status == "attempted").limit(1))
+    if previous is not None:
+        return "Önceki gerçek çağrının sonucu bilinmiyor; çift çağrı engellendi."
+    run.agent_calls += 1
+    run.tokens_reserved += reserve
+    db.add(AgentRun(work_item_id=item.id, employee_id=profile.employee_id, attempt=attempt,
+                    provider=provider.name, model=provider.model, status="attempted", reserved_tokens=reserve))
+    return None
+
+
+def _fail_item(db: Session, run: GoalRun, item: WorkItem, task: Task, attempt: int, reason: str) -> None:
+    if finish(db, task.id, attempt, f"[WORKFORCE] {reason}", terminal_failure=True):
+        item.status = "failed"
+        item.review_note = reason[:500]
+        item.completed_at = datetime.now(UTC)
+        send_message(db, run, "escalation", f"'{item.title}' yürütülemedi: {reason}",
+                     sender=item.employee_id, item_id=item.id)
+        enqueue_ready(db, run)
+        maybe_synthesize(db, run)
+
+
+def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int) -> None:
+    # A: kontroller ve atomik rezervasyon
+    with Session(engine) as db, db.begin():
+        lock_operations(db)
+        task = locked_task(db, task_id, attempt)
+        if task is None:
+            return
+        reconcile(db, task.goal_id)
+        item = db.scalar(select(WorkItem).where(WorkItem.task_id == task_id).with_for_update())
+        if item is None:
+            finish(db, task_id, attempt, "[WORKFORCE] İş öğesi bulunamadı.", terminal_failure=True)
+            return
+        run = db.scalar(select(GoalRun).where(GoalRun.goal_id == item.goal_id).with_for_update())
+        assert run is not None
+        employee = db.get(Employee, item.employee_id) if item.employee_id else None
+        profile = db.get(AgentProfile, item.employee_id) if item.employee_id else None
+        if run.status not in ACTIVE_RUN:
+            _fail_item(db, run, item, task, attempt, "Hedef artık yürütülmüyor.")
+            return
+        if employee is None or profile is None or not employee.active:
+            _fail_item(db, run, item, task, attempt, "Atanan çalışan etkin değil.")
+            return
+        reason = _reserve(db, run, item, profile, provider, attempt)
+        if reason:
+            _fail_item(db, run, item, task, attempt, reason)
+            return
+        item.status = "running"
+        department = db.get_one(Department, item.department_id)
+        goal = db.get_one(Goal, item.goal_id)
+        inputs = []
+        for dep in dependencies(db, item.id):
+            owner = db.get(Employee, dep.employee_id) if dep.employee_id else None
+            inputs.append(f"[{dep.output_source or '?'}] {owner.name if owner else '?'} / {dep.title}: {dep.output or ''}")
+        for child in db.scalars(select(WorkItem).where(WorkItem.parent_id == item.id, WorkItem.status == "done")):
+            inputs.append(f"[{child.output_source or '?'}] Yardım yanıtı / {child.title}: {child.output or ''}")
+        request = AgentRequest(employee.name, employee.role, department.name, item.skill, profile.system_prompt,
+                               goal.instruction, item.instruction, tuple(inputs))
+        reserved = provider.reserve_tokens
+        log_event("agent_started", goal_id=item.goal_id, item_id=item.id, employee_id=employee.id,
+                  provider=provider.name)
+    # B: model çağrısı (işlem dışında)
+    try:
+        result = provider.run(request)
+    except Exception:  # sağlayıcı hatası ayrıntısı loglanmaz
+        result = AgentResult("error", "Sağlayıcı çağrısı tamamlanamadı.", provider.name.upper())
+    # C: sonuç, muhasebe ve bağımlılıklar
+    with Session(engine) as db, db.begin():
+        lock_operations(db)
+        item = db.scalar(select(WorkItem).where(WorkItem.task_id == task_id).with_for_update())
+        assert item is not None
+        run = db.scalar(select(GoalRun).where(GoalRun.goal_id == item.goal_id).with_for_update())
+        assert run is not None
+        record = db.scalar(select(AgentRun).where(AgentRun.work_item_id == item.id, AgentRun.attempt == attempt)
+                           .with_for_update())
+        ok = result.status == "ok" and bool(result.text.strip())
+        # Mutabakat bu denemeyi zaten "unknown" olarak muhasebeleştirdiyse tekrar sayılmaz.
+        account = record is not None and record.status == "attempted"
+        if not finish(db, task_id, attempt, f"[{result.source}] {result.text}"[:2200], terminal_failure=not ok):
+            # Acil durdurma veya lease kaybı: geç gelen sonuç kabul edilmez.
+            if account and record is not None:
+                run.tokens_reserved = max(0, run.tokens_reserved - reserved)
+                run.tokens_used += reserved if result.total_tokens is None else result.total_tokens
+                record.status = "discarded"
+                record.total_tokens = result.total_tokens
+            reconcile(db, item.goal_id)
+            log_event("agent_result_discarded", goal_id=item.goal_id, item_id=item.id)
+            return
+        if account:
+            run.tokens_reserved = max(0, run.tokens_reserved - reserved)
+            run.tokens_used += reserved if result.total_tokens is None else result.total_tokens
+        if record is not None:
+            record.status = "ok" if ok else "error"
+            record.total_tokens = result.total_tokens
+        item.status = "done" if ok else "failed"
+        item.output = result.text[:4000] if ok else None
+        item.output_source = result.source
+        item.review_note = None if ok else "Sağlayıcı çağrısı başarısız oldu."
+        item.tokens_used = result.total_tokens
+        item.completed_at = datetime.now(UTC)
+        employee = db.get_one(Employee, item.employee_id)
+        if ok:
+            if item.parent_id:
+                parent = db.get_one(WorkItem, item.parent_id)
+                send_message(db, run, "result", f"[{result.source}] Yardım talebi yanıtlandı: {item.title}.",
+                             sender=employee.id, recipient=parent.employee_id, item_id=item.id)
+            send_message(db, run, "report", f"[{result.source}] {item.title} tamamlandı.",
+                         sender=employee.id, recipient=employee.manager_id, item_id=item.id)
+            request_help(db, run, item, result.help_requests)
+        else:
+            send_message(db, run, "escalation", f"'{item.title}' başarısız oldu.", sender=employee.id,
+                         recipient=employee.manager_id, item_id=item.id)
+        enqueue_ready(db, run)
+        maybe_synthesize(db, run)
+        log_event("agent_finished", goal_id=item.goal_id, item_id=item.id, status=item.status,
+                  source=result.source)
+
+
+def request_help(db: Session, run: GoalRun, item: WorkItem, requests: tuple[HelpRequest, ...]) -> None:
+    """Başka departmandan yardım ister. Derinlik, sayı ve mesaj sınırlarıyla sınırlıdır."""
+    for number, help_request in enumerate(requests[:MAX_HELP_PER_ITEM], 1):
+        if item.depth + 1 > run.max_depth:
+            send_message(db, run, "escalation", "Yardım talebi görev derinliği sınırı nedeniyle reddedildi.",
+                         sender=item.employee_id, item_id=item.id)
+            return
+        department = db.scalar(select(Department).where(Department.company_id == run.company_id,
+                                                         Department.name == help_request.department))
+        if department is None:
+            continue
+        child = WorkItem(goal_id=run.goal_id, company_id=run.company_id, step_key=f"{item.step_key}.h{number}"[:40],
+                         skill="review", department_id=department.id, parent_id=item.id,
+                         title=f"Yardım: {help_request.question[:180]}", instruction=help_request.question[:1000],
+                         status="blocked", depth=item.depth + 1, verified=False, review_status="pending")
+        db.add(child)
+        db.flush()
+        if send_message(db, run, "help_request", help_request.question, sender=item.employee_id, item_id=child.id):
+            assign(db, run, child, None)
+        else:
+            child.status = "cancelled"
+            child.review_note = "Mesaj sınırı doldu."
+    refresh_staffing_status(db, run)
+
+
+# --- Atlas değerlendirmesi ve sentez -------------------------------------------------
+
+def synthesize(db: Session, task: Task, attempt: int) -> None:
+    run = db.scalar(select(GoalRun).where(GoalRun.goal_id == task.goal_id).with_for_update())
+    if run is None or run.status != "synthesizing":
+        finish(db, task.id, attempt, "[WORKFORCE] Sentez gerekmiyor.")
+        return
+    goal = db.get_one(Goal, task.goal_id)
+    atlas = atlas_of(db, goal.company_id)
+    items = list(db.scalars(select(WorkItem).where(WorkItem.goal_id == goal.id).order_by(WorkItem.id).with_for_update()))
+    names = {row.id: row.name for row in db.scalars(select(Employee).where(Employee.company_id == goal.company_id))}
+    sources = {item.output_source for item in items if item.status == "done"}
+    lines = [f"# Atlas sentezi · Hedef #{goal.id}", "", f"Hedef: {goal.instruction}", ""]
+    if "MOCK" in sources or not sources:
+        lines += ["**MOCK UYARISI:** Bu rapordaki çalışan çıktıları model çağrısı olmadan üretilmiş örnek "
+                  "taslaklardır. Gerçek müşteri araştırması yapılmamıştır ve veriler doğrulanmamıştır.", ""]
+    issues = []
+    for item in items:
+        owner = names.get(item.employee_id or -1, "atanmadı")
+        if item.status == "done" and item.output and item.output_source:
+            item.review_status = "accepted"
+            item.review_note = "Atlas: biçim ve kaynak etiketi uygun; içerik doğrulanmadı."
+        elif item.status == "done":
+            item.review_status = "needs_revision"
+            item.review_note = "Atlas: çıktı boş veya kaynak etiketi eksik."
+            issues.append(f"{item.title} ({owner}): çıktı eksik")
+        else:
+            item.review_status = "rejected"
+            item.review_note = item.review_note or "Atlas: görev tamamlanmadı."
+            issues.append(f"{item.title} ({owner}): {item.status}")
+        lines.append(f"## {item.title} — {owner} [{item.output_source or 'çıktı yok'}]")
+        lines.append((item.output or item.review_note or "")[:900])
+        lines.append("")
+    lines.append("## Eksik veya hatalı işler")
+    lines += [f"- {issue}" for issue in issues] or ["- Yok"]
+    lines += ["", "## Patron onayı gerektirenler",
+              "- Müşteriyle iletişim, teklif gönderimi, reklam veya satın alma yapılmadı; hepsi onay bekler.",
+              "- Gerçek veri kaynakları (SerpAPI, CRM, web tarama) bağlandıktan sonra çalışma yeniden yürütülmeli."]
+    run.final_report = "\n".join(lines)[:8000]
+    run.status = "awaiting_approval"
+    send_message(db, run, "report", f"Hedef #{goal.id} sentezi patron onayına sunuldu.",
+                 sender=atlas.id if atlas else None)
+    finish(db, task.id, attempt, "[WORKFORCE] Sentez patron onayına sunuldu.")
+    log_event("atlas_synthesized", goal_id=goal.id, issues=len(issues))
+
+
+def run_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: int, kind: str) -> None:
+    if kind == WORK:
+        execute(engine, provider, task_id, attempt)
+        return
+    with Session(engine) as db, db.begin():
+        lock_operations(db)
+        task = locked_task(db, task_id, attempt)
+        if task is None:
+            return
+        reconcile(db, task.goal_id)
+        if kind == ORCHESTRATE:
+            plan(db, task, attempt)
+        else:
+            synthesize(db, task, attempt)
+
+
+# --- patron işlemleri ------------------------------------------------------------------
+
+def set_active(db: Session, actor: str, employee: Employee, active: bool) -> None:
+    require_human(actor, "employees:activate")
+    lock_operations(db)
+    employee.active = active
+    if not active:
+        for item in db.scalars(select(WorkItem).where(WorkItem.employee_id == employee.id,
+                                                      WorkItem.status.in_(("blocked", "queued"))).with_for_update()):
+            if item.task_id:
+                db.execute(update(Task).where(Task.id == item.task_id, Task.status == "queued").values(status="cancelled"))
+                item.task_id = None
+            item.employee_id = None
+            item.status = "unstaffed"
+    db.flush()
+    staff(db, employee.company_id, employee.department_id)
+
+
+def staff(db: Session, company_id: int, department_id: int | None) -> None:
+    """Personel bekleyen işleri etkin çalışanlara atar."""
+    if department_id is None:
+        return
+    goals = set()
+    for item in db.scalars(select(WorkItem).where(WorkItem.company_id == company_id, WorkItem.department_id == department_id,
+                                                  WorkItem.status == "unstaffed").order_by(WorkItem.id).with_for_update()):
+        run = db.scalar(select(GoalRun).where(GoalRun.goal_id == item.goal_id).with_for_update())
+        if run is None or run.status not in ACTIVE_RUN:
+            continue
+        atlas = atlas_of(db, company_id)
+        assign(db, run, item, atlas.id if atlas else None)
+        goals.add(item.goal_id)
+    for goal_id in sorted(goals):
+        run = db.scalar(select(GoalRun).where(GoalRun.goal_id == goal_id).with_for_update())
+        assert run is not None
+        refresh_staffing_status(db, run)
+        enqueue_ready(db, run)
+        maybe_synthesize(db, run)
+    db.flush()
+
+
+def decide(db: Session, actor: str, run: GoalRun, decision: str, note: str | None) -> None:
+    require_human(actor, "approvals:decide")
+    if run.status != "awaiting_approval" or decision not in ("approved", "rejected"):
+        raise ValueError("Hedef onay beklemiyor")
+    run.status = decision
+    run.decision_note = (note or "")[:500] or None
+    run.decided_at = datetime.now(UTC)
+    # Patron onayı yalnız gerçek sağlayıcı çıktılarını doğrulanmış sayar; MOCK asla doğrulanmaz.
+    for item in db.scalars(select(WorkItem).where(WorkItem.goal_id == run.goal_id, WorkItem.status == "done")):
+        item.verified = decision == "approved" and item.output_source not in (None, "MOCK")
+
+
+def set_daily_budget(db: Session, actor: str, profile: AgentProfile, limit: int) -> None:
+    require_human(actor, "budgets:write")
+    if limit < 0:
+        raise ValueError("Bütçe negatif olamaz")
+    profile.daily_token_limit = limit

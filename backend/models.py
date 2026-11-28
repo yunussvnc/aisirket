@@ -216,3 +216,136 @@ class DailyTokenBudget(Base):
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), primary_key=True)
     scope: Mapped[int] = mapped_column(primary_key=True)
     limit_tokens: Mapped[int]
+
+
+# --- Otonom iş gücü (0013) ---------------------------------------------------
+
+class AgentProfile(Base):
+    """Bir çalışanın ajan kimliği. Etkinlik durumu Employee.active'den okunur."""
+    __tablename__ = "agent_profiles"
+    __table_args__ = (CheckConstraint("daily_token_limit >= 0"),)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    specialty: Mapped[str] = mapped_column(String(200))
+    system_prompt: Mapped[str] = mapped_column(String(4000))
+    responsibilities: Mapped[list[str]] = mapped_column(JSON)
+    skills: Mapped[list[str]] = mapped_column(JSON)
+    tools: Mapped[list[str]] = mapped_column(JSON)
+    forbidden: Mapped[list[str]] = mapped_column(JSON)
+    model_preference: Mapped[str | None] = mapped_column(String(200))
+    daily_token_limit: Mapped[int] = mapped_column(default=20000)
+
+
+class GoalRun(Base):
+    """Atlas tarafından yönetilen hedefin döngü ve bütçe sınırları."""
+    __tablename__ = "goal_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('planning','running','needs_staffing','synthesizing',"
+            "'awaiting_approval','approved','rejected','failed','stopped')"
+        ),
+        CheckConstraint("agent_calls >= 0 AND agent_calls <= max_agent_calls"),
+        CheckConstraint("message_count >= 0 AND message_count <= max_messages"),
+        CheckConstraint("max_depth >= 0 AND max_depth <= 3"),
+        CheckConstraint("tokens_reserved >= 0 AND tokens_used >= 0 AND token_budget >= 0"),
+    )
+    goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"), primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    status: Mapped[str] = mapped_column(String(24), default="planning")
+    max_agent_calls: Mapped[int] = mapped_column(default=12)
+    agent_calls: Mapped[int] = mapped_column(default=0)
+    max_messages: Mapped[int] = mapped_column(default=40)
+    message_count: Mapped[int] = mapped_column(default=0)
+    max_depth: Mapped[int] = mapped_column(default=2)
+    token_budget: Mapped[int] = mapped_column(default=60000)
+    tokens_reserved: Mapped[int] = mapped_column(default=0)
+    tokens_used: Mapped[int] = mapped_column(default=0)
+    plan_source: Mapped[str | None] = mapped_column(String(16))
+    final_report: Mapped[str | None] = mapped_column(String(8000))
+    decision_note: Mapped[str | None] = mapped_column(String(500))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class WorkItem(Base):
+    """Kişiye özel görev. Kuyruk yürütmesi tasks tablosundaki bir görevle yapılır."""
+    __tablename__ = "work_items"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('blocked','unstaffed','queued','running','done','failed','cancelled')"
+        ),
+        CheckConstraint("review_status IN ('pending','accepted','needs_revision','rejected')"),
+        CheckConstraint("depth >= 0 AND depth <= 3"),
+        UniqueConstraint("goal_id", "step_key"),
+        UniqueConstraint("task_id", name="uq_work_item_task"),
+        Index("ix_work_items_employee_status", "employee_id", "status"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"), index=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    step_key: Mapped[str] = mapped_column(String(40))
+    skill: Mapped[str] = mapped_column(String(40))
+    department_id: Mapped[int] = mapped_column(ForeignKey("departments.id"))
+    employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"))
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", name="fk_work_item_task"))
+    title: Mapped[str] = mapped_column(String(200))
+    instruction: Mapped[str] = mapped_column(String(1000))
+    status: Mapped[str] = mapped_column(String(16), default="blocked")
+    depth: Mapped[int] = mapped_column(default=0)
+    output: Mapped[str | None] = mapped_column(String(4000))
+    output_source: Mapped[str | None] = mapped_column(String(16))
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    review_status: Mapped[str] = mapped_column(String(16), default="pending")
+    review_note: Mapped[str | None] = mapped_column(String(500))
+    tokens_used: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WorkDependency(Base):
+    __tablename__ = "work_dependencies"
+    __table_args__ = (CheckConstraint("work_item_id <> depends_on_id"),)
+    work_item_id: Mapped[int] = mapped_column(ForeignKey("work_items.id"), primary_key=True)
+    depends_on_id: Mapped[int] = mapped_column(ForeignKey("work_items.id"), primary_key=True)
+
+
+class AgentMessage(Base):
+    """Kalıcı şirket içi mesaj. Gönderen/alıcı boşsa patron veya sistemdir."""
+    __tablename__ = "agent_messages"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('assignment','request','result','report','help_request','review','meeting','escalation')"
+        ),
+        Index("ix_agent_messages_goal", "goal_id", "id"),
+        Index("ix_agent_messages_recipient", "recipient_employee_id", "id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"))
+    work_item_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"))
+    sender_employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    recipient_employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    kind: Mapped[str] = mapped_column(String(16))
+    body: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AgentRun(Base):
+    """Bir ajan çağrısı denemesi; çifte çağrı engeli ve token muhasebesi."""
+    __tablename__ = "agent_runs"
+    __table_args__ = (
+        UniqueConstraint("work_item_id", "attempt"),
+        CheckConstraint("reserved_tokens >= 0"),
+        Index("ix_agent_runs_employee_created", "employee_id", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    work_item_id: Mapped[int] = mapped_column(ForeignKey("work_items.id"))
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    attempt: Mapped[int]
+    provider: Mapped[str] = mapped_column(String(24))
+    model: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(24), default="attempted")
+    reserved_tokens: Mapped[int] = mapped_column(default=0)
+    total_tokens: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
