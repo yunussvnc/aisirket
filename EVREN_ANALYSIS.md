@@ -1,5 +1,84 @@
 # EVREN API incelemesi
 
+## 28 Kasım 2026 — gerçek GET ön kontrolü, çıkarım onayı bekleniyor
+
+Oracle sunucusunun doğrudan bağlantısıyla 23:40–23:44 İstanbul
+(20:40–20:44 UTC) arasında salt okunur gerçek GET kontrolleri yapıldı.
+Metadata erişimi artık bu yol için doğrulandı. **Gerçek model POST'u 0**;
+gerçek Atlas smoke denemesi yapılmadı. Yeni goal, ProviderUsage, bütçe,
+kalıcı bayrak veya üretim config değişikliği yok.
+
+23:49:31 İstanbul'daki son salt okunur runner hazırlığında da fiyat/kota/
+şart kontrolleri geçti; model 240.68 ms, model kotası 217.76 ms ve şart durumu
+182.68 ms. POST 0, config/bütçe/kayıt özetleri değişmedi. Sekiz çevrimdışı
+güvenlik testi ve `--prepare` doğrulaması hazır; gerçek çıkarım hâlâ açık
+onay bekliyor. Ayrıntılar [test raporunda](TEST_REPORT.md).
+
+| Salt okunur kontrol | Gerçek sonuç | Süre |
+| --- | --- | --- |
+| [OpenAPI](https://evren-llmapi.ssyz.org.tr/openapi.json) | API sözleşmesine doğrudan erişildi | 440 ms |
+| [Modeller](https://evren-llmapi.ssyz.org.tr/v1/models) | 15 model; bildirilen prompt/completion fiyatları 0 CR, `free_until=2026-12-01` | 190 ms |
+| [Hesap kotası](https://evren-llmapi.ssyz.org.tr/v1/quota) | Günlük 0 / 15.000.000, kalan 15.000.000; 5 dakika 0 / 2.500.000; concurrent 0 / 8; held CR 0, remaining CR 0 | 195 ms |
+| [Şart metni](https://evren-llmapi.ssyz.org.tr/v1/terms/text) | Metne erişildi; şart kabulü gönderilmedi | 179 ms |
+| [Şart durumu](https://evren-llmapi.ssyz.org.tr/v1/terms/status) | Sürüm 1, `accepted=true` | 186 ms |
+| [Seçili model](https://evren-llmapi.ssyz.org.tr/v1/models/deepseek-v4.1-flash) | `deepseek-v4.1-flash`, chat ve `response_format` desteği; prompt/completion 0 CR, `free_until=2026-12-01` | 241 ms |
+| [Seçili model kotası](https://evren-llmapi.ssyz.org.tr/v1/quota?model=deepseek-v4.1-flash) | Model concurrency 0 / 2, `fair_share_active=true`; hesap/token/CR durumu yukarıdakiyle uyumlu | 213 ms |
+
+Bu süreler GET erişim ölçümüdür; model üretim gecikmesi değildir. Fiyat,
+ücretsiz dönem ve kota bilgileri gözlem anına aittir; açık onaydan sonra tek
+çıkarımdan hemen önce yeniden GET ile doğrulanmalıdır. `remaining_cr=0`
+ücretli işlem izni sağlamaz. Şartlar bu turda kabul edilmedi; mevcut kabul
+durumu okundu.
+
+Model listesinin canlı GET yanıtındaki 15 kimlik ve görev aşağıdadır.
+Tamamında bildirilen prompt/completion fiyatı 0 CR ve
+`free_until=2026-12-01` idi; seçili chat smoke modeli yalnız
+`deepseek-v4.1-flash` olarak kalır.
+
+| Model kimliği | API görevi |
+| --- | --- |
+| `dots-ocr` | ocr |
+| `deepseek-ocr-2` | ocr |
+| `qwen3-vl-30b` | vision_chat |
+| `gemma-4-31b` | chat |
+| `qwen3-embedding-8b` | embedding |
+| `qwen3-reranker-8b` | rerank |
+| `qwen3-asr-1.7b` | audio_transcription |
+| `qwen3-guard-4b` | guard |
+| `auto` | chat |
+| `voxcpm2` | tts |
+| `clef` | decision |
+| `glm-5.3` | chat |
+| `deepseek-v4.1-flash` | chat |
+| `qwen3.8-flash-next` | chat |
+| `laya` | decision |
+
+Çalışan `d7adefc` worker imajında API için mutlak 120 saniye ve task lease'i
+için 180 saniye doğrulandı. Şirket limiti 200.000, departman limitleri altı
+kez 30.000; UTC günlük uygulama kullanımı 0. Dört mevcut task done, aktif
+görev ve schedule yok; tek önceki ProviderUsage kaydı 26 Kasım timeout'u.
+`EVREN_ENABLED=false` kalıyor. Kayıtlı ücretsiz onay süresi
+`2026-11-27T18:45Z` tarihinde dolmuş; onaysız yenilenmedi.
+
+Mevcut `tests/test_evren.py` içindeki altı test fonksiyonu, üretimdeki aynı
+worker imajında HTTP MockTransport ve fixture/patch adaptörüyle geçti;
+pytest kurulmadı. Windows sandbox asyncio denemesi takılıp kesildi ve sonuç
+üretmedi; başarılı test sayılmadı. Bu simülasyonlar gerçek socket üzerinden
+model POST'u yapmadı. Bellekteki MOCK önizleme 0.078 ms sürdü; 140 UTF-8 byte
+talimattan Pazarlama ve Finans için iki sabit plan adımı üretti. Kullanım
+tokenı yok ve kalıcılık false. Ayrıntılı kanıt [test raporunda](TEST_REPORT.md).
+
+Sonraki adım **HAZIRLIK / ONAY BEKLİYOR**: yalnız `deepseek-v4.1-flash`
+için en fazla bir gerçek POST, `max_tokens=800`, 8.000 uygulama rezervasyonu,
+120 saniye API / 180 saniye lease ve retry 0. 8.000 rezervasyon sağlayıcıda
+kesin tüketim/faturalama tavanı değildir. Kullanıcıdan yeni açık onay
+alınmadan çıkarım, goal veya bellekte geçici onay oluşturulmaz; kalıcı EVREN
+kapalı kalır. Tam talimat, kuyruk izolasyonu ve kabul kriterleri
+[EVREN smoke planında](EVREN_SMOKE_PLAN.md). Genel EVREN canlı çıkarım ve
+departman yürütme doğrulamaları açık; AI-EVREN-02 kısmi.
+
+## 26 Kasım 2026 — tarihsel ağ engeli kayıtları
+
 26 Kasım 2026 itibarıyla resmî adresler patron tarafından sağlandı.
 
 | İşlem | Adres | Bu ortamda kanıt |

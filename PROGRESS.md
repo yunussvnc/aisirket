@@ -106,3 +106,29 @@
   yapıldı. EVREN ve ücretli çağrılar kapalı, onaylı model `None`, Ollama yok,
   SerpAPI kapalı. Gerçek model çağrısı veya test görevi oluşturulmadı.
   Genel canlı EVREN doğrulaması, gerçek pilot ve önceki açık faz işleri sürüyor.
+
+- 28 Kasım 2026 23:40–23:44 İstanbul: AI-EVREN-02 kısmi ön kontrolü
+  doğrulandı; gerçek smoke onay bekliyor. Oracle üzerinden OpenAPI, model,
+  hesap/model kotası ve şart GET'leri başarılı. `deepseek-v4.1-flash` için
+  prompt/completion 0 CR, ücretsiz son tarih 1 Aralık 2026, şart sürümü 1
+  accepted görüldü. Günlük kota 0 / 15 milyon, 5 dakika 0 / 2,5 milyon;
+  hesap concurrency 0 / 8, model 0 / 2 ve fair share aktif. Anlık GET kanıtı
+  gelecekteki çıkarım onayı sayılmaz; ölçümler EVREN_ANALYSIS.md içinde.
+- Üretimdeki aynı worker imajında altı mevcut EVREN test fonksiyonu HTTP
+  MockTransport ile geçti; pytest kurulmadı. Windows sandbox asyncio
+  denemesi takılıp kesildi, sonuç üretmedi ve başarılı sayılmadı. Bellekteki
+  MOCK önizleme 0.078 ms, 140 UTF-8 byte talimat ve iki plan adımı verdi;
+  provider tokenı veya kalıcı kayıt yok. Gerçek socket model POST'u 0.
+- Şirket 200.000 ve altı departmanda 30.000 token bütçeleri değişmedi;
+  UTC günlük kullanım 0, dört task done ve önceki 26 Kasım timeout kaydı
+  aynı. API 120 saniye / lease 180 saniye doğrulandı. Kalıcı EVREN false,
+  önceki 27 Kasım onay süresi dolmuş halde. Yeni goal, ProviderUsage veya
+  config/bayrak değişikliği yok. Tek çıkarım için yeni açık onay ve taze GET
+  kontrolü şart; EVREN_SMOKE_PLAN.md hazırlık/onay bekliyor. AI-01'in genel
+  canlı doğrulaması ve gerçek pilot işleri açık.
+- 28 Kasım 23:49:31 İstanbul: tek çağrı yardımcısı hazır; sekiz çevrimdışı
+  güvenlik testi ve derleme kontrolü geçti. Aynı üretim imajında yalnız
+  `--prepare` modu doğrulandı: POST 0, onay bekliyor, config/bütçe ve
+  goal/task/provider/audit kayıtları değişmedi; daemon running/restart 0,
+  sağlık ok. Eş talimatlı test goal'ü kalıcı tekrar engeli olarak kullanılır.
+  Gerçek çıkarım ve onun süre/token/sonuç ölçümü hâlâ yeni açık onay bekliyor.

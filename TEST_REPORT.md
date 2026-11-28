@@ -133,3 +133,94 @@ Sunucudaki `database.dump` SHA256:
 Bu kabul, genel canlı EVREN entegrasyonunu, gerçek pilotu veya diğer fazların
 açık kabul kriterlerini tamamlamaz. Önceki tarihli test kayıtları tarihsel
 kanıt olarak korunmuştur.
+
+## AI-EVREN-02 — 28 Kasım 2026, 23:40–23:44 İstanbul
+
+Durum: **partially_implemented / gerçek smoke için onay bekliyor**.
+Oracle üzerinden yalnız gerçek metadata GET'leri ve provider test doubles
+kullanıldı. Gerçek socket üzerinden model POST'u **0**; gerçek inference
+gecikmesi, token üretimi veya uçtan uca EVREN başarısı ölçülmedi.
+
+| Gerçek GET | Gözlenen sonuç | Süre |
+| --- | --- | --- |
+| [OpenAPI](https://evren-llmapi.ssyz.org.tr/openapi.json) | Doğrudan erişim ve sözleşme kontrolü | 440 ms |
+| [Modeller](https://evren-llmapi.ssyz.org.tr/v1/models) | 15 modelde prompt/completion 0 CR ve `free_until=2026-12-01` | 190 ms |
+| [Hesap kotası](https://evren-llmapi.ssyz.org.tr/v1/quota) | Günlük 0 / 15.000.000, kalan 15.000.000; 5 dakika 0 / 2.500.000; concurrent 0 / 8; held CR 0, remaining CR 0 | 195 ms |
+| [Şart metni](https://evren-llmapi.ssyz.org.tr/v1/terms/text) | Salt okunur erişim; kabul isteği yok | 179 ms |
+| [Şart durumu](https://evren-llmapi.ssyz.org.tr/v1/terms/status) | Sürüm 1, `accepted=true` | 186 ms |
+| [deepseek-v4.1-flash](https://evren-llmapi.ssyz.org.tr/v1/models/deepseek-v4.1-flash) | Chat ve response_format desteği, prompt/completion 0 CR, `free_until=2026-12-01` | 241 ms |
+| [Model kotası](https://evren-llmapi.ssyz.org.tr/v1/quota?model=deepseek-v4.1-flash) | Model concurrency 0 / 2, fair_share_active true; hesap concurrency 0 / 8 | 213 ms |
+
+Genel metadata gözlemi 20:40:13 UTC / 23:40:13 İstanbul; seçili model ve model
+kotası devam kontrolü 20:44 UTC / 23:44 İstanbul. GET süreleri çıkarım süresi
+değildir. Fiyat/kota/şart snapshot'ı, sonraki gerçek çıkarımdan önce yeniden
+doğrulanacak; bu tur şart kabulü veya CR harcaması başlatılmadı.
+
+### Üretim worker imajında mevcut altı fonksiyon
+
+`tests/test_evren.py` fonksiyonları aynı `d7adefc` worker imajında HTTP
+MockTransport ve fixture/patch adaptörüyle yürütüldü; pytest kurulmadı.
+Altı fonksiyon geçti; gerçek provider socket POST'u kullanılmadı:
+
+| Fonksiyon | Kapsam / sonuç |
+| --- | --- |
+| `test_evren_approval_and_expiry` | Onay, süre sonu ve ücretli ayar engeli geçti |
+| `test_read_only_metadata_paths` | Metadata yollarının yalnız GET olması geçti |
+| `test_evren_errors_and_usage` | Kota/HTTP/timeout, max_tokens 800 ve kullanım doğrulaması geçti |
+| `test_openapi_is_read_only_and_sends_no_key` | OpenAPI GET isteğinde anahtar gönderilmemesi geçti |
+| `test_inference_and_metadata_inactivity_limits` | GET 8 / POST 120 saniye ve bağlantı 8 saniye kontrolü geçti |
+| `test_total_deadline_bounds_headers_and_trickling_body` | Geciken başlık ve damlayan gövdenin mutlak deadline ile kesilmesi geçti |
+
+Windows sandbox içinde asyncio test denemesi takıldı ve kesildi; sonuç
+üretmedi, başarılı kabul edilmedi. Nihai altı fonksiyon geçişi sunucudaki aynı
+worker imajında elde edildi; bu kayıt bir `pytest -q` koşusu iddiası değildir.
+
+### Bellek önizlemesi ve korunan durum
+
+MOCK önizleme yalnız bellekte, provider çağrısı olmadan **0.078 ms** sürdü.
+Talimat 140 UTF-8 byte; iki sabit adım Pazarlama için ihtiyaç/başarı ölçütü
+belirleme ve Finans için maliyet tahminini patron incelemesine hazırlamaydı.
+Gerçek provider tokenı yok (`None`), persist false; bu bir EVREN yanıtı değildir.
+
+Üretimde API mutlak timeout'u 120 saniye ve task lease'i 180 saniye doğrulandı.
+Şirket 200.000 ve altı departman 30.000 token limitleri değişmedi; UTC günlük
+uygulama kullanımı 0. Mevcut dört task done ve 26 Kasım tarihli tek timeout
+ProviderUsage kaydı aynı. Yeni goal/ProviderUsage/bütçe/flag/config yazımı yok.
+Kalıcı `EVREN_ENABLED=false`; kayıtlı `2026-11-27T18:45Z` onay süresi dolmuş
+halde bırakıldı. Sırlar çıktıya yazılmadı.
+
+[EVREN smoke planı](EVREN_SMOKE_PLAN.md) yalnız açık onay sonrasında en fazla
+bir gerçek POST, max_tokens 800, 8.000 uygulama rezervasyonu ve retry 0 sınırını
+tanımlar. 8.000 rezervasyon sağlayıcının kesin tüketim tavanı değildir. Gerçek
+smoke ve genel canlı EVREN kabulü bu ön kontrolün tamamlanmış sonucu olarak
+gösterilmez. AI-01 ve gerçek pilot işleri açık.
+
+### Tek çağrı yardımcısının hazırlık doğrulaması
+
+`scripts/evren-atlas-smoke.py` ve `tests/test_evren_smoke.py` eklendi.
+`python -m unittest discover -s tests -p test_evren_smoke.py -v`:
+**8 test geçti**. Sıfır fiyat/ücretsiz tarih/şart/kota kapıları, açık onay ve
+daemon teyidi, ilk POST izninin timeout sonrası tüketilmiş kalması, yanlış
+claim reddi ve mevcut test goal'ünün süreçlerarası tekrar engeli kapsandı.
+`py_compile` ve `git diff --check` geçti. Bu testler PostgreSQL yazma/rollback
+yürütme entegrasyon testi değildir; yürütme modu onaydan önce çalıştırılmadı.
+
+Son kaynak SHA256:
+`c38542210fe5f57f4dccfd7aa3d1d0dac6398b3bc520d20eb4f7742df3f04f29`.
+Bu kaynak 20:49:31 UTC / 23:49:31 İstanbul'da aynı `d7adefc` imajından
+`server-compose.sh run --rm --no-deps -T --entrypoint python worker - --prepare`
+ile doğrulandı. İlk hazırlık 20:47:30 UTC'de de geçti; son kaynakta kalıcı
+test-goal tekrar engeli eklenince kontrol tekrarlandı.
+
+| Hazırlık kabulü | Gerçek sonuç |
+| --- | --- |
+| GET ve sıfır CR kapısı | Seçili model 240.68 ms, model kotası 217.76 ms, şart durumu 182.68 ms; aynı 0 CR, 1 Aralık tarihi, kabul edilmiş şartlar ve yeterli kota |
+| Onaysız çıkarımı engelle | `mode=prepare`, `approval_pending=true`, `post_attempts=0`; geçici onay veya goal oluşturulmadı |
+| Tekrar engeli | `existing_exact_prompt_goal_id=null`, `execution_grant_unused=true`; execute mevcut eş talimatlı goal varsa global kilit altında durur |
+| Üretim durumunu koru | production.env, evren.env ve release dosyasının SHA256 özetleri önce/sonra aynı; goal/task/provider/audit sayıları ve token bütçesi içerik özeti aynı |
+| Servisi koru | Daemon running, restart 0; sertifika doğrulamalı `/health` yanıtı `{"status":"ok"}` |
+
+Gerçek EVREN yanıt süresi ve token tüketimi henüz ölçülmedi; çıkarım sonucu
+yok. Güncel sağlayıcı günlük kullanımı 0 ve kalan kota 15.000.000 token.
+Kalıcı EVREN false ve süresi dolmuş önceki onay değişmedi. Gerçek tek deneme
+için kullanıcı onayı bekleniyor.
