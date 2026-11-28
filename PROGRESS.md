@@ -195,3 +195,13 @@ Son koşu 28 Kasım 21:20:05–21:20:24 UTC / 29 Kasım 00:20:05–00:20:24
 İstanbul. Test kaynakları temizlendi; üretim kimlik/imaj/config/release
 karşılaştırması ve sağlık kontrolü geçti. Üretim migration/deploy ve yeni
 gerçek çıkarım yok. Önceki 30/54 sonuçları ilk koşunun tarihsel kanıtıdır.
+
+- 29 Kasım 2026, `feature/autonomous-workforce` (Claude): Otonom iş gücü Faz 1
+  (ajan kimliği, yetki, kişiye özel görev), Faz 2 (Atlas orkestrasyonu, MOCK
+  planlayıcı) ve Faz 4 (kalıcı mesajlaşma, döngü sınırları) uygulandı; 0013
+  yalnız yeni tablo ekler. İlk uçtan uca MOCK senaryosu pytest ve canlı
+  uvicorn+worker ile geçti; pasif çalışanlar otomatik etkinleşmedi. pytest 74
+  test + 81 alt kontrol, Ruff, mypy, Chromium regresyonu geçti. Bağımsız
+  denetim turu 1 ACCEPT (Kritik/Yüksek 0); Orta bulgular düzeltildi.
+  Ayrıntı: AUTONOMOUS_WORKFORCE_ROADMAP.md, REVIEW_REPORT.md, NEXT_TASK.md.
+  Gerçek API çağrısı, ücretli işlem, merge ve üretim dağıtımı yok.

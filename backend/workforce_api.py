@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from backend import workforce
 from backend.agents import PermissionDenied, ensure_profiles
+from backend.workflow import lock_operations
 from backend.models import (
     AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Operations, User,
     WorkDependency, WorkItem,
@@ -109,6 +110,7 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
     @router.get("/goals/{goal_id}")
     def goal_detail(goal_id: int, db: Db, user: Patron) -> dict[str, object]:
         run_or_404(db, user, goal_id)
+        lock_operations(db)
         workforce.reconcile(db, goal_id)
         db.commit()
         run = run_or_404(db, user, goal_id)

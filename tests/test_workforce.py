@@ -258,3 +258,79 @@ def test_workforce_tenant_isolation(env, database):
     assert client.get("/api/workforce/agents").status_code == 200
     client.delete("/api/session")
     assert client.get("/api/workforce/office").status_code == 401
+
+
+def test_legacy_cancel_stops_goal_instead_of_requesting_approval(env):
+    engine, client = env
+    goal = client.post("/api/workforce/goals", json={"instruction": SCENARIO}).json()["id"]
+    assert run_once(engine)  # yalnız plan
+    assert client.delete(f"/api/goals/{goal}/tasks").status_code == 204
+    drain(engine)
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["status"] == "stopped"
+    assert all(item["status"] == "cancelled" for item in detail["items"])
+    assert detail["final_report"] is None
+    assert client.post(f"/api/workforce/goals/{goal}/decision", json={"decision": "approved"}).status_code == 409
+
+
+def test_plan_task_exhausting_attempts_marks_goal_failed(env):
+    engine, client = env
+    goal = client.post("/api/workforce/goals", json={"instruction": SCENARIO}).json()["id"]
+    from backend.workflow import claim
+    for _ in range(3):  # worker plan görevini her seferinde çöküyor
+        with Session(engine) as db, db.begin():
+            claimed = claim(db)
+            assert claimed is not None
+            db.execute(update(Task).where(Task.id == claimed[0]).values(lease_until=datetime.now(UTC) - timedelta(seconds=1)))
+    assert not run_once(engine)  # süresi dolan 3. deneme başarısız olur, boşta tarama hedefi kapatır
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["status"] == "failed" and detail["items"] == []
+
+
+class CrashingRealProvider(ScriptedProvider):
+    name = "evren"
+
+    def run(self, request):
+        raise SystemExit("worker crash during model call")
+
+
+def test_lost_real_call_releases_reservation_without_double_call(env):
+    engine, client = env
+    goal = client.post("/api/workforce/goals", json={"instruction": "Müşteri araştırması yap"}).json()["id"]
+    assert run_once(engine)  # plan
+    with pytest.raises(SystemExit):
+        run_once(engine, agents=CrashingRealProvider(reserve=1000))
+    with Session(engine) as db, db.begin():
+        db.execute(update(Task).where(Task.kind == workforce.WORK, Task.status == "running")
+                   .values(lease_until=datetime.now(UTC) - timedelta(seconds=1)))
+    retry = ScriptedProvider(reserve=1000)
+    retry.name = "evren"
+    drain(engine, retry)
+    assert retry.calls == []  # sonucu bilinmeyen çağrı tekrarlanmadı
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["usage"]["tokens_reserved"] == 0 and detail["usage"]["tokens_used"] == 1000
+    assert "patron yeniden deneme" in detail["items"][0]["review_note"]
+    with Session(engine) as db:
+        assert db.scalar(select(AgentRun.status).where(AgentRun.work_item_id == detail["items"][0]["id"])) == "unknown"
+
+
+def test_help_answer_feeds_dependent_work(env):
+    engine, client = env
+
+    class HelpOnce(ScriptedProvider):
+        def run(self, request):
+            self.calls.append(request)
+            asks = (HelpRequest("Finans", "Bütçe aralığı nedir?"),) if request.skill == "lead_research" else ()
+            return AgentResult("ok", f"[TEST] {request.employee_name} yanıtı", "TEST", 0, asks)
+
+    provider = HelpOnce()
+    goal = client.post("/api/workforce/goals", json={"instruction": SCENARIO}).json()["id"]
+    for name in ("Elif", "İrem"):
+        client.put(f"/api/workforce/agents/{employee_id(client, name)}/active", json={"active": True}).raise_for_status()
+    drain(engine, provider)
+    items = {item["key"]: item for item in client.get(f"/api/workforce/goals/{goal}").json()["items"]}
+    help_item = items["research.h1"]
+    assert help_item["employee"] == "İrem" and help_item["status"] == "done" and help_item["depth"] == 1
+    assert help_item["id"] in items["proposal"]["depends_on"]
+    proposal_call = next(call for call in provider.calls if call.skill == "proposal")
+    assert any("Bütçe aralığı" in text or "İrem yanıtı" in text for text in proposal_call.inputs)

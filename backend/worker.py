@@ -84,6 +84,7 @@ def run_once(
         work = claim(db)
         kind = db.get_one(Task, work[0]).kind if work else None
     if work is None:
+        workforce.sweep(engine)
         return False
     task_id, attempt = work
     log_event("task_claimed", task_id=task_id, attempt=attempt)
