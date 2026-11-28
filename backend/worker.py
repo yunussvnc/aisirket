@@ -10,7 +10,7 @@ from sqlalchemy import Engine, create_engine, select
 from sqlalchemy.orm import Session
 
 from backend.department_work import department_evidence
-from backend.evren import Outcome, EvrenClient, approved_model, read_config
+from backend.evren import Outcome, EvrenClient, approved_model, read_config, thinking_setting
 from backend.gateway import AtlasPlan, Gateway, MockPlanner, OllamaPlanner
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
@@ -150,7 +150,7 @@ def main() -> None:
         while True:
             config = read_config()
             evren_model = approved_model(config, datetime.now(UTC))
-            active = (EvrenClient(config["EVREN_API_KEY"]), evren_model) if evren_model else None
+            active = (EvrenClient(config["EVREN_API_KEY"], thinking=thinking_setting(config)), evren_model) if evren_model else None
             if not run_once(engine, gateway, active):
                 time.sleep(1)
 

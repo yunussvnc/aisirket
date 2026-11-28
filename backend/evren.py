@@ -35,9 +35,20 @@ SAFE_ERROR_CODES = frozenset({
 })
 SAFE_PARAMETERS = frozenset({
     "model", "messages", "max_tokens", "response_format", "stream", "temperature",
-    "top_p", "tools", "tool_choice", "reasoning_effort",
+    "top_p", "tools", "tool_choice", "reasoning_effort", "thinking",
 })
 REQUEST_ID_HEADERS = ("x-request-id", "request-id", "x-correlation-id")
+# The live gateway answers errors as {"error": {"message", "type", "param",
+# "code", "request_id"}} with codes such as "unauthorized" or "http_404"
+# (observed with unauthenticated GETs on 2026-11-28). Such identifiers are
+# vocabulary, not free text: lowercase letters with underscores, or http_NNN.
+# Digits are not allowed elsewhere so that a reflected key cannot pass.
+SAFE_CODE_PATTERN = re.compile(r"(?:[a-z]{2,24}(?:_[a-z]{2,24}){0,4}|http_[1-5][0-9]{2})")
+# Correlation headers the gateway exposes (Access-Control-Expose-Headers).
+# Each value is checked against a narrow shape before it enters a diagnostic.
+ROUTING_REASON_PATTERN = re.compile(r"[a-z]{2,24}(?:[_-][a-z]{2,24}){0,4}")
+MODEL_ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9.\-]{0,62}")
+CREDIT_PATTERN = re.compile(r"[0-9]{1,12}(?:\.[0-9]{1,8})?")
 
 
 @dataclass(frozen=True)
@@ -106,6 +117,51 @@ def response_request_id(
     return None
 
 
+def _compact(value: str) -> str:
+    return re.sub(r"[\W_]+", "", value.casefold())
+
+
+def reflects_private(value: str, key: str, private_values: tuple[str, ...] = ()) -> bool:
+    # Separator-insensitive, so "private-credential" also blocks "private_credential".
+    compact = _compact(value)
+    if not compact:
+        return True
+    for item in (key, *private_values):
+        private = _compact(item) if item else ""
+        if private and (compact in private or private in compact):
+            return True
+    return False
+
+
+def safe_error_code(value: object, key: str, private_values: tuple[str, ...] = ()) -> str | None:
+    if not isinstance(value, str):
+        return None
+    if value in SAFE_ERROR_CODES or value in {"unauthorized", "model_overloaded"}:
+        return value
+    if not re.fullmatch(r"http_[1-5][0-9]{2}", value) or reflects_private(value, key, private_values):
+        return None
+    return value
+
+
+def gateway_context(headers: httpx.Headers, key: str, private_values: tuple[str, ...] = ()) -> str:
+    """Short, shape-checked summary of EVREN routing, retry and credit headers."""
+    parts = []
+    retry = headers.get("retry-after", "")
+    if re.fullmatch(r"[0-9]{1,5}", retry) and int(retry) <= 86400 and not reflects_private(retry, key, private_values):
+        parts.append(f"Retry-After {int(retry)} sn")
+    model = headers.get("x-evren-routed-model", "")
+    if model in {"deepseek-v4.1-flash", "glm-5.3", "qwen3.8-flash-next", "gemma-4-31b", "qwen3-vl-30b", "auto"} and not reflects_private(model, key, private_values):
+        parts.append(f"model {model}")
+    reason = headers.get("x-evren-routing-reason", "")
+    if reason in {"fair_share", "load_balance", "fallback", "explicit", "auto", "capacity"} and not reflects_private(reason, key, private_values):
+        parts.append(f"yönlendirme {reason}")
+    for name, title in (("x-evren-credits-remaining", "kalan CR"), ("x-evren-credits-held", "bekleyen CR")):
+        value = headers.get(name, "")
+        if CREDIT_PATTERN.fullmatch(value) and (not value.strip("0.") or not reflects_private(value, key, private_values)):
+            parts.append(f"{title} {value}")
+    return "; ".join(parts)
+
+
 def http_diagnostic(
     code: int, headers: httpx.Headers, body: bytes, key: str, private_values: tuple[str, ...] = (),
 ) -> Diagnostic:
@@ -119,9 +175,10 @@ def http_diagnostic(
     safe_code = None
     parameter = None
     if isinstance(error, dict):
+        # Prefer the specific gateway code (e.g. "http_404") over the generic type.
         for name in ("code", "type"):
-            candidate = error.get(name)
-            if isinstance(candidate, str) and candidate in SAFE_ERROR_CODES:
+            candidate = safe_error_code(error.get(name), key, private_values)
+            if candidate is not None:
                 safe_code = candidate
                 break
         candidate = error.get("param")
@@ -148,6 +205,10 @@ def http_diagnostic(
         message += f" Kod: {safe_code}."
     if parameter:
         message += f" Alan: {parameter}."
+    context = gateway_context(headers, key, private_values)
+    if context:
+        message += f" Gateway: {context}."
+    message = message[:256]
     return Diagnostic(code, response_request_id(headers, key, parsed, private_values), safe_code, message)
 
 
@@ -189,6 +250,11 @@ def read_config(path: Path = Path(".env")) -> dict[str, str]:
     return values
 
 
+def thinking_setting(config: dict[str, str]) -> bool | None:
+    """EVREN_THINKING=true/false sends the switch; anything else omits it."""
+    return {"true": True, "false": False}.get(config.get("EVREN_THINKING", "").strip().lower())
+
+
 def approved_model(config: dict[str, str], now: datetime) -> str | None:
     if (config.get("EVREN_ENABLED") != "true" or config.get("PAID_API_ENABLED") != "false"
             or config.get("EVREN_API_KEY") in {None, "", "buraya_api_anahtarin"} or config.get("EVREN_ZERO_CR_APPROVED") != "true"):
@@ -205,8 +271,12 @@ def approved_model(config: dict[str, str], now: datetime) -> str | None:
 class EvrenClient:
     def __init__(
         self, key: str, transport: httpx.AsyncBaseTransport | None = None, *, trust_env: bool = True,
+        thinking: bool | None = None,
     ) -> None:
         self.key = key
+        # None keeps the historical payload. The model registry advertises a
+        # `thinking` switch; reasoning traces share the max_tokens budget.
+        self.thinking = thinking
         self.transport = transport
         self.trust_env = trust_env
         self._last_diagnostic: Diagnostic | None = None
@@ -316,11 +386,14 @@ class EvrenClient:
 
     def complete(self, model: str, rules: str, instruction: str, department: bool = False) -> Outcome:
         try:
-            result = self.request("POST", "/chat/completions", {
+            payload: dict[str, object] = {
                 "model": model, "stream": False, "max_tokens": MAX_OUTPUT_TOKENS,
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": rules}, {"role": "user", "content": instruction}],
-            })
+            }
+            if self.thinking is not None:
+                payload["thinking"] = self.thinking
+            result = self.request("POST", "/chat/completions", payload)
         except EvrenError as error:
             return Outcome(error.status, diagnostic=error.diagnostic)
         if not isinstance(result, dict):

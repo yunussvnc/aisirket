@@ -2,6 +2,13 @@ const login = document.querySelector("#login");
 const logout = document.querySelector("#logout");
 const organization = document.querySelector("#organization");
 const status = document.querySelector("#status");
+const gate = document.querySelector("#gate");
+
+function showLogin(visible) {
+  login.hidden = !visible;
+  gate.hidden = !visible;
+  document.body.classList.toggle("is-gate", visible);
+}
 
 function element(tag, value) {
   const node = document.createElement(tag);
@@ -11,6 +18,7 @@ function element(tag, value) {
 
 function person(employee) {
   const item = element("li", "");
+  if (window.Avatars) item.append(window.Avatars.badge(employee.name, 40));
   item.append(
     element("strong", employee.name),
     element("span", employee.role),
@@ -22,9 +30,10 @@ function person(employee) {
 async function loadOrganization() {
   const response = await fetch("/api/organization");
   if (response.status === 401) {
-    login.hidden = false;
+    showLogin(true);
     logout.hidden = true;
     organization.hidden = true;
+    document.dispatchEvent(new CustomEvent("hq:logout"));
     return;
   }
   if (!response.ok) throw new Error("Organizasyon bilgileri alınamadı.");
@@ -41,9 +50,10 @@ async function loadOrganization() {
   });
   document.querySelector("#departments").replaceChildren(...departments);
   await Promise.all([loadGoals(), loadBusinesses(), loadCrm(), loadManagement()]);
-  login.hidden = true;
+  showLogin(false);
   logout.hidden = false;
   organization.hidden = false;
+  document.dispatchEvent(new CustomEvent("hq:organization", {detail: data}));
 }
 
 login.addEventListener("submit", async (event) => {
@@ -122,6 +132,7 @@ async function loadGoals() {
     return row;
   });
   document.querySelector("#goals").replaceChildren(...rows);
+  document.dispatchEvent(new CustomEvent("hq:changed"));
 }
 
 async function displayErrors(action) {
@@ -484,10 +495,13 @@ function setTheme(dark) {
   theme.textContent = dark ? "Açık tema" : "Koyu tema";
   theme.setAttribute("aria-pressed", String(dark));
 }
-setTheme(localStorage.getItem("company-theme") === "dark");
+function storedTheme() {
+  try { return localStorage.getItem("company-theme"); } catch { return null; }
+}
+setTheme(storedTheme() !== "light");
 theme.onclick = () => {
   const dark = document.documentElement.dataset.theme !== "dark";
-  localStorage.setItem("company-theme", dark ? "dark" : "light");
+  try { localStorage.setItem("company-theme", dark ? "dark" : "light"); } catch { /* tercih kaydedilemedi */ }
   setTheme(dark);
 };
 

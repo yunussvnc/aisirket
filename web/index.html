@@ -1,50 +1,172 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI Company OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#060b1a">
+  <title>AI Company OS · Genel Merkez</title>
+  <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/avatars.js" defer></script>
+  <script src="/assets/hq.js" defer></script>
   <script src="/assets/app.js" defer></script>
 </head>
 <body>
-  <header><strong>AI Company OS</strong><div><button id="theme" type="button">Koyu tema</button> <button id="logout" hidden>Çıkış yap</button></div></header>
+  <div class="backdrop" aria-hidden="true"><div class="grid-plane"></div><div class="aurora a1"></div><div class="aurora a2"></div></div>
+
+  <header class="topbar">
+    <a class="brand" href="#merkez" data-view-link="merkez">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 36 12v16L20 37 4 28V12Z" /><path d="M20 3v34M4 12l16 9 16-9" /></svg>
+      <span><strong>AI Company OS</strong><small>Yaşayan yapay zekâ şirketi</small></span>
+    </a>
+    <div class="topbar-status" id="hq-status-strip" hidden>
+      <span class="pill" id="hq-ops-pill"><i></i><span>Bağlanıyor</span></span>
+      <span class="pill subtle" id="hq-sync"><i></i><span>Senkronize ediliyor</span></span>
+      <time id="hq-clock" class="clock"></time>
+    </div>
+    <div class="topbar-actions"><button id="theme" class="ghost" type="button">Koyu tema</button> <button id="logout" class="ghost" hidden>Çıkış yap</button></div>
+  </header>
+
   <main>
     <p id="status" role="status"></p>
-    <form id="login" hidden>
-      <h1>Patron girişi</h1>
-      <label>Kullanıcı adı<input name="username" autocomplete="username" required maxlength="120"></label>
-      <label>Parola<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-      <button>Giriş yap</button>
-    </form>
+
+    <section id="gate" class="gate" hidden>
+      <div class="gate-visual" aria-hidden="true">
+        <div class="tower"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="gate-ring"></div><div class="gate-ring r2"></div>
+      </div>
+      <form id="login" hidden>
+        <p class="eyebrow">Genel Merkez · Güvenli giriş</p>
+        <h1>Patron girişi</h1>
+        <p class="lede">Şirketin seni bekliyor. Atlas ve 24 çalışan, kimliğini doğruladığında ofisi açar.</p>
+        <label>Kullanıcı adı<input name="username" autocomplete="username" required maxlength="120"></label>
+        <label>Parola<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <button class="primary">Giriş yap</button>
+      </form>
+    </section>
+
     <section id="organization" hidden>
-      <h1>Organizasyon</h1>
-      <article>
-        <h2>Atlas’a emir ver</h2>
-        <label>Hedef <input id="instruction" maxlength="2000"></label>
-        <button id="submit-goal">Görev oluştur</button>
-        <button id="refresh">Görevleri yenile</button>
-        <ul id="goals"></ul>
-      </article>
-      <article>
-        <h2>İşletme keşfi</h2>
-        <form id="mock-discovery">
-          <label>Şehir<input name="city" value="İstanbul" required maxlength="120"></label>
-          <label>Sektör<input name="category" value="Restoran" required maxlength="120"></label>
-          <button>Örnek işletme keşfet</button>
-        </form>
-        <label>CSV dosyası<input id="business-csv" type="file" accept=".csv,text/csv"></label>
-        <button id="import-business">CSV içe aktar</button>
-        <p id="business-import-result" role="status"></p>
-        <ul id="businesses"></ul>
-      </article>
-      <article><h2>Satış ve CRM</h2><div id="crm"></div></article>
-      <article><h2>İş fırsatları</h2><div id="opportunities"></div></article>
-      <article><h2>Finans</h2><div id="finance"></div></article>
-      <article><h2>Operasyon</h2><div id="operations"></div></article>
-      <div id="atlas"></div>
-      <div id="departments"></div>
+      <nav class="rail" aria-label="Genel merkez bölümleri">
+        <button type="button" data-view-link="merkez" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9Z M12 12 22 7.5 M12 12 2 7.5 M12 12v10"/></svg><span>Genel Merkez</span></button>
+        <button type="button" data-view-link="komuta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8"/></svg><span>Komuta</span></button>
+        <button type="button" data-view-link="finans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 16v-5M11 16V7M16 16v-8M21 4l-5 4-5-3-5 4"/></svg><span>Finans</span></button>
+        <button type="button" data-view-link="satis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h5v14H3zM10 5h5v9h-5zM17 5h4v6h-4z"/></svg><span>Satış</span></button>
+        <button type="button" data-view-link="kesif"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>Keşif</span></button>
+        <button type="button" data-view-link="firsat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/></svg><span>Fırsatlar</span></button>
+        <button type="button" data-view-link="ekip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5 5 15.5M12 11.5l7 4"/></svg><span>Ekip</span></button>
+      </nav>
+
+      <div class="views">
+        <!-- GENEL MERKEZ -->
+        <section class="view" data-view="merkez" aria-labelledby="hq-title">
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Canlı · <span id="hq-company">AI Company OS</span></p>
+              <h1 id="hq-title">Genel Merkez</h1>
+            </div>
+            <div class="kpis" id="hq-kpis" aria-live="polite"></div>
+          </div>
+          <div class="hq-layout">
+            <div class="office-shell glass">
+              <div class="office-toolbar">
+                <div class="legend" id="hq-legend"></div>
+                <div class="zoom">
+                  <button type="button" class="icon" id="hq-zoom-out" aria-label="Uzaklaştır">−</button>
+                  <button type="button" class="icon" id="hq-zoom-reset" aria-label="Ofisi sığdır">◎</button>
+                  <button type="button" class="icon" id="hq-zoom-in" aria-label="Yakınlaştır">+</button>
+                </div>
+              </div>
+              <div class="office-viewport" id="hq-viewport" tabindex="0" aria-label="İzometrik sanal ofis. Çalışan ayrıntıları için avatarlara tıklayın.">
+                <svg id="hq-office" role="group" aria-label="Sanal ofis"></svg>
+              </div>
+              <p class="office-note" id="hq-note"></p>
+            </div>
+            <aside class="hq-side">
+              <article class="glass panel">
+                <header class="panel-head"><h2>Canlı şirket faaliyetleri</h2><span class="live-dot" aria-hidden="true"></span></header>
+                <ol class="feed" id="hq-feed"></ol>
+              </article>
+              <article class="glass panel">
+                <header class="panel-head"><h2>Departmanlar arası akış</h2></header>
+                <ul class="flows" id="hq-flows"></ul>
+              </article>
+            </aside>
+          </div>
+          <div class="dept-strip" id="hq-departments"></div>
+        </section>
+
+        <!-- KOMUTA -->
+        <section class="view" data-view="komuta" aria-labelledby="cmd-title" hidden>
+          <div class="view-head"><div><p class="eyebrow">Patron komuta merkezi</p><h1 id="cmd-title">Atlas’a emir ver</h1></div></div>
+          <div class="cmd-grid">
+            <article class="glass panel command">
+              <h2>Yeni stratejik hedef</h2>
+              <p class="muted">Atlas hedefi planlar, departmanlara dağıtır. Dış iletişim ve ücretli işlemler patron onayı ister.</p>
+              <label>Hedef <input id="instruction" maxlength="2000" placeholder="Örnek: İstanbul’daki kafeler için dijital menü kampanyası hazırla"></label>
+              <div class="row"><button id="submit-goal" class="primary">Görev oluştur</button> <button id="refresh" class="ghost">Görevleri yenile</button></div>
+            </article>
+            <article class="glass panel"><h2>Operasyon</h2><div id="operations"></div></article>
+          </div>
+          <article class="glass panel"><h2>Hedefler ve görev zinciri</h2><ul id="goals" class="goals"></ul></article>
+        </section>
+
+        <!-- FİNANS -->
+        <section class="view" data-view="finans" aria-labelledby="fin-title" hidden>
+          <div class="view-head"><div><p class="eyebrow">Finans · Token · API · Bütçe</p><h1 id="fin-title">Kontrol merkezi</h1></div></div>
+          <div class="fin-visual" id="hq-finance-visual"></div>
+          <article class="glass panel"><h2>API ve model kullanımı</h2><div id="hq-api"></div></article>
+          <article class="glass panel"><h2>Finans</h2><div id="finance"></div></article>
+        </section>
+
+        <!-- SATIŞ -->
+        <section class="view" data-view="satis" aria-labelledby="crm-title" hidden>
+          <div class="view-head"><div><p class="eyebrow">Satış departmanı</p><h1 id="crm-title">Satış ve CRM</h1></div></div>
+          <div id="crm"></div>
+        </section>
+
+        <!-- KEŞİF -->
+        <section class="view" data-view="kesif" aria-labelledby="disc-title" hidden>
+          <div class="view-head"><div><p class="eyebrow">Pazar araştırması</p><h1 id="disc-title">İşletme keşfi</h1></div></div>
+          <div class="cmd-grid">
+            <article class="glass panel">
+              <h2>Örnek keşif</h2>
+              <form id="mock-discovery">
+                <label>Şehir<input name="city" value="İstanbul" required maxlength="120"></label>
+                <label>Sektör<input name="category" value="Restoran" required maxlength="120"></label>
+                <button class="primary">Örnek işletme keşfet</button>
+              </form>
+            </article>
+            <article class="glass panel">
+              <h2>CSV aktarımı</h2>
+              <label>CSV dosyası<input id="business-csv" type="file" accept=".csv,text/csv"></label>
+              <button id="import-business" class="ghost">CSV içe aktar</button>
+              <p id="business-import-result" role="status"></p>
+            </article>
+          </div>
+          <article class="glass panel"><h2>Keşfedilen işletmeler</h2><ul id="businesses" class="cards"></ul></article>
+        </section>
+
+        <!-- FIRSAT -->
+        <section class="view" data-view="firsat" aria-labelledby="opp-title" hidden>
+          <div class="view-head"><div><p class="eyebrow">İş ve freelance fırsatları</p><h1 id="opp-title">İş fırsatları</h1></div></div>
+          <article class="glass panel"><div id="opportunities"></div></article>
+        </section>
+
+        <!-- EKİP -->
+        <section class="view" data-view="ekip" aria-labelledby="org-title" hidden>
+          <div class="view-head"><div><p class="eyebrow">25 kişilik yapay zekâ ekibi</p><h1 id="org-title">Organizasyon</h1></div></div>
+          <div id="atlas" class="glass"></div>
+          <div id="departments"></div>
+        </section>
+      </div>
     </section>
   </main>
+
+  <div class="drawer-scrim" id="hq-scrim" hidden></div>
+  <aside class="drawer glass" id="hq-drawer" role="dialog" aria-modal="true" aria-labelledby="hq-drawer-title" hidden>
+    <button type="button" class="icon close" id="hq-drawer-close" aria-label="Profili kapat">×</button>
+    <div id="hq-drawer-body"></div>
+  </aside>
 </body>
 </html>
