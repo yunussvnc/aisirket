@@ -19,9 +19,22 @@ async function run() {
     await page.getByLabel("Kullanıcı adı").fill(config.BOSS_USERNAME || "patron");
     await page.getByLabel("Parola").fill(config.BOSS_PASSWORD);
     await page.getByRole("button", { name: "Giriş yap" }).click();
+    await page.getByRole("heading", { name: "Genel Merkez" }).waitFor();
+    await page.locator("#hq-office .ws[data-employee]").first().waitFor();
+    assert.equal(await page.locator("#hq-office .ws[data-employee]").count(), 25);
+    await page.locator('#hq-office .ws[aria-label^="Atlas"]').click();
+    await page.locator("#hq-drawer").getByRole("heading", { name: "Atlas" }).waitFor();
+    for (const tab of ["Görevler", "Raporlar", "Performans"]) {
+      await page.locator("#hq-drawer").getByRole("tab", { name: tab }).click();
+    }
+    await page.getByRole("button", { name: "Profili kapat" }).click();
+    await page.locator("#hq-drawer").waitFor({ state: "hidden" });
+    const nav = (name) => page.locator(".rail").getByRole("button", { name }).click();
+    await nav("Ekip");
     await page.getByRole("heading", { name: "Organizasyon" }).waitFor();
     assert.equal(await page.locator("#departments article").count(), 6);
     assert.equal(await page.locator("#departments li, #atlas li").count(), 25);
+    await nav("Komuta");
     const instruction = "[YEREL TEST] Tarayıcı görev kontrolü " + Date.now();
     await page.getByLabel("Hedef", { exact: true }).fill(instruction);
     await page.getByRole("button", { name: "Görev oluştur" }).click();
@@ -41,12 +54,16 @@ async function run() {
       const response = await route.fetch();
       const goals = await response.json();
       goals.find((item) => item.instruction === instruction).tasks[0].evren_status = "timeout";
-      await route.fulfill({response, json: goals});
+      // Genel Merkez de /api/goals isteği yaptığı için eşzamanlı isteklerde rota tekrar işlenebilir.
+      await route.fulfill({response, json: goals}).catch((error) => {
+        if (!/already handled/.test(error.message)) throw error;
+      });
     };
     await page.route("**/api/goals", withTimeout);
     await page.locator("#refresh").click();
     await goal.getByText("EVREN · Zaman aşımı · MOCK plana geçildi").waitFor();
-    await page.unroute("**/api/goals", withTimeout);
+    await page.unroute("**/api/goals", withTimeout, { behavior: "wait" });
+    await nav("Keşif");
     const sector = "Kafe test " + Date.now();
     await page.getByLabel("Sektör").fill(sector);
     await page.getByRole("button", { name: "Örnek işletme keşfet" }).click();
@@ -71,6 +88,7 @@ async function run() {
     await page.getByRole("button", { name: "CSV içe aktar" }).click();
     await page.locator("#businesses li").filter({ hasText: leadName })
       .getByRole("button", { name: "CRM’e ekle" }).click();
+    await nav("Satış");
     const lead = page.locator("#crm article").filter({ hasText: leadName });
     await lead.getByRole("button", { name: "Teklif taslağı oluştur" }).click();
     await lead.getByText(/Dijital menü/).waitFor();
@@ -83,8 +101,12 @@ async function run() {
     await lead.getByLabel("İletişim iznini doğruladım").check();
     await lead.getByRole("button", { name: "Mock gönderimi onayla" }).click();
     await lead.getByText(/Mock gönderim · Mock pilot yanıtı/).waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    await page.getByRole("button", { name: "Açık tema" }).click();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
     await page.getByRole("button", { name: "Koyu tema" }).click();
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+    await nav("Fırsatlar");
     const job = "[YEREL TEST] İlan " + Date.now();
     await page.getByLabel("İlan başlığı").fill(job);
     await page.getByLabel("Kaynak bağlantısı").fill("https://example.com/job/" + Date.now());
@@ -94,8 +116,10 @@ async function run() {
     await jobRow.getByLabel("CV becerileri, virgülle ayırın").fill("Python");
     await jobRow.getByRole("button", { name: "Becerileri eşleştir" }).click();
     await jobRow.getByText(/50\/100/).waitFor();
+    await nav("Finans");
     await page.locator("#finance").getByText(/Teklif potansiyeli/).waitFor();
     await page.getByRole("heading", { name: "Günlük token bütçeleri (UTC)" }).waitFor();
+    await nav("Komuta");
     await page.getByRole("button", { name: "Acil durdur" }).click();
     await page.getByText("Operasyon durduruldu.").waitFor();
     await page.getByRole("button", { name: "Operasyonu sürdür" }).click();
