@@ -1,5 +1,20 @@
 # Devam noktası
 
+29 Kasım 2026: **Oracle üretimi `fb31f6f` sürümüne güncellendi** (patron onaylı;
+Windows'ta yerel oturumla `oracle-windows.ps1 -Mode Upgrade`). Sürüm otonom iş
+gücü (Faz 1-10), sanal ofis ve EVREN teşhis iyileştirmelerini içerir. Kaynak:
+yerel oturumun raporu; bu depo oturumunun sunucuya erişimi yoktur.
+Rapor edilen doğrulamalar: paket SHA256 ve GitHub attestation geçti; kod
+`d7adefc` → `fb31f6f`; web/worker/proxy sağlıklı, restart sayıları 0; tünel
+üzerinden `/health` HTTP 200; aktif veritabanı `aisirket_r_fb31f6fbc165_1795987661`
+(migration 0019); eski 21 tablonun satır sayıları güncelleme öncesiyle aynı, 16
+yeni tablo boş; eski veritabanları (`aisirket`, `aisirket_r_d7adefca652d_1795897874`)
+ve eski imajlar saklandı. `EVREN_ENABLED=false`, `PAID_API_ENABLED=false`
+korunuyor; gerçek model çağrısı ve test hedefi oluşturulmadı. Eski veritabanını,
+imajları ve yedekleri silmeyin. Gerçek EVREN çıkarımı hâlâ yapılmadı ve her deneme
+ayrı patron onayı ister. Ücretsiz dönem `free_until=2026-12-01`; öncesinde veya
+sonrasında 0 CR fiyatı yeniden doğrulanmadan çıkarım denenmemeli.
+
 29 Kasım 2026 00:15 İstanbul: AI-EVREN-03 güvenli HTTP teşhis değişikliği,
 güncel sözleşme karşılaştırması ve izole testleri doğrulandı; **üretime
 dağıtılmadı**, `0012` migration üretime uygulanmadı. Üretim aynı `d7adefc`

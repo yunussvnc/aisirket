@@ -232,3 +232,10 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
   alembic check geçti. Main birleştirmesi (ileri sarma mümkün), Oracle dağıtımı
   ve gerçek EVREN testi YAPILMADI; main'e doğrudan push izin denetleyicisince
   reddedildi (bkz. NEXT_TASK.md). Ayrıntı: WORKFORCE_RELEASE_REPORT.md.
+
+- 29 Kasım 2026: `main` `fb31f6f` (PR #2) Oracle üretimine dağıtıldı. Onaylı paket
+  `oracle-arm64-approved` (GitHub Actions koşusu #17; test, native ARM64 ve
+  attestation geçti) Windows'tan `oracle-windows.ps1 -Mode Upgrade` ile uygulandı.
+  Yerel oturum raporuna göre sağlık kontrolü, migration 0019, 21 eski tabloda
+  satır eşitliği ve EVREN kapalı durumu doğrulandı; eski veritabanı ve imajlar
+  saklandı. Gerçek model çağrısı yapılmadı. Ayrıntı: HANDOFF.md, NEXT_TASK.md.
