@@ -623,6 +623,13 @@ def test_server_failures_open_breaker_and_skip_provider_without_a_call(env):
     goal = new_goal(client)
     drain(engine, provider)
     assert len(recorder.requests) == 3  # devre açık: dördüncü hedef için çağrı yapılmadı
+    # Çağrı öncesi geçici ret öğeyi hemen başarısız saymaz; üçüncü denemede kesin başarısızlık olur.
+    assert client.get(f"/api/workforce/goals/{goal}").json()["items"][0]["status"] != "failed"
+    for _ in range(2):
+        with Session(engine) as db, db.begin():
+            db.execute(text("UPDATE tasks SET available_at = now() WHERE kind = 'agent_work' AND status = 'queued'"))
+        drain(engine, provider)
+    assert len(recorder.requests) == 3
     note = client.get(f"/api/workforce/goals/{goal}").json()["items"][0]["review_note"]
     assert "devre kesici açık" in note
 
@@ -639,7 +646,12 @@ def test_no_fallback_after_a_call_was_sent(env):
     gate = LlmGateway(parse_ai_config(data), httpx.MockTransport(route))
     new_goal(client)
     drain(engine, GatewayAgentProvider(gate))
-    assert groq.requests and not nim.requests  # gönderilmiş çağrıdan sonra çifte harcama yok
+    # Gönderilmiş çağrıdan sonra çifte harcama yok: her çağrı türü için tam bir groq isteği, hiç NIM isteği.
+    kinds = [json.loads(request.content)["messages"][0]["content"] for request in groq.requests]
+    assert len(groq.requests) == 3 and not nim.requests
+    assert sum("bir şirketin genel müdürüsün" in kind for kind in kinds) == 1
+    assert sum("yönetici özeti" in kind for kind in kinds) == 1
+    assert sum("bir şirketin genel müdürüsün" not in kind and "yönetici özeti" not in kind for kind in kinds) == 1
     with Session(engine) as db:
         assert db.scalars(select(AgentRun.provider)).all() == ["groq"]
 

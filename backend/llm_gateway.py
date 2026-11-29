@@ -468,6 +468,7 @@ class LlmGateway:
             forced = None
         candidates = order if self.config.fallback else order[:1]
         reasons: list[str] = []
+        transient = True
         for name in candidates:
             settings = self.config.providers[name]
             state = self.breaker_state(db, name, now)
@@ -479,10 +480,12 @@ class LlmGateway:
                 reasons.append(f"{name}: eşzamanlılık sınırı dolu")
             elif not self._company_permits(db, company_id, tokens):
                 reasons.append(f"{name}: şirket günlük bütçesi yetersiz")
+                transient = False  # günlük şirket bütçesi geri çekilme süresinde düzelmez
             else:
                 model = forced[1] if forced is not None and forced[0] == name else settings.models[0]
                 return Reservation(name, model, tokens, trial=state == "half_open")
-        return Reservation(candidates[0], "", 0, "LLM sağlayıcısı kullanılamadı: " + "; ".join(reasons) + ".")
+        return Reservation(candidates[0], "", 0, "LLM sağlayıcısı kullanılamadı: " + "; ".join(reasons) + ".",
+                           transient=transient)
 
     def commit(self, db: Session, reservation: Reservation, task_id: int, employee_id: int | None = None) -> None:
         now = self.clock()

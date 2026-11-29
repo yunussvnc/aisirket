@@ -7,6 +7,7 @@ bütçe kararları `lock_operations` danışma kilidi ve satır kilitleriyle ato
 
 import json
 import logging
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -176,6 +177,17 @@ def refresh_staffing_status(db: Session, run: GoalRun) -> None:
         run.status = "needs_staffing" if unstaffed else "running"
 
 
+def _settle_atlas_unknown(db: Session, run: GoalRun) -> None:
+    """Biten hedefin sonucu bilinmeyen Atlas (plan/sentez) çağrılarını tüketilmiş sayar; rezervasyon kalmaz."""
+    for usage in db.scalars(select(ProviderUsage).join(Task, Task.id == ProviderUsage.task_id).where(
+            Task.goal_id == run.goal_id, Task.kind.in_((ORCHESTRATE, SYNTHESIZE)), ProviderUsage.status == "attempted",
+    ).with_for_update(of=ProviderUsage)):
+        reserved = usage.reserved_tokens or 0
+        run.tokens_reserved = max(0, run.tokens_reserved - reserved)
+        run.tokens_used += reserved
+        usage.status, usage.error_code = "transport_error", "unknown_result"
+
+
 def reconcile(db: Session, goal_id: int) -> None:
     """Acil durdurma, iptal veya deneme sınırıyla biten görevleri hedefe ve iş öğelerine yansıtır."""
     run = db.scalar(select(GoalRun).where(GoalRun.goal_id == goal_id).with_for_update()
@@ -192,6 +204,7 @@ def reconcile(db: Session, goal_id: int) -> None:
         if dead and not alive:
             run.status = "stopped" if dead == "cancelled" else "failed"
             log_event("goal_run_ended", goal_id=goal_id, status=run.status)
+            _settle_atlas_unknown(db, run)
     rows = db.execute(select(WorkItem, Task.status).join(Task, Task.id == WorkItem.task_id).where(
         WorkItem.goal_id == goal_id, WorkItem.status.in_(("queued", "running")),
         Task.status.in_(("cancelled", "failed")),
@@ -325,6 +338,10 @@ def _employee_used_today(db: Session, employee_id: int) -> int:
     return int(runs or 0) + int(atlas or 0)
 
 
+class TransientRefusal(str):
+    """Çağrı gönderilmeden önceki geçici ret (devre kesici/kota/eşzamanlılık); görev yeniden kuyruğa alınır."""
+
+
 def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, provider: AgentProvider,
              request: AgentRequest, task_id: int, attempt: int) -> tuple[Reservation | None, str | None]:
     """Çağrı ve token sınırlarını atomik olarak ayırır. (rezervasyon, hata nedeni) döner.
@@ -343,7 +360,7 @@ def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, p
     if isinstance(provider, ReservingProvider):
         reservation = provider.select(db, request, run.company_id, task_id)
         if reservation.refusal:
-            return None, reservation.refusal
+            return None, TransientRefusal(reservation.refusal) if reservation.transient else reservation.refusal
     else:
         reservation = Reservation(provider.name, provider.model, provider.reserve_tokens)
     reserve = reservation.tokens
@@ -362,6 +379,10 @@ def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, p
 
 
 def _fail_item(db: Session, run: GoalRun, item: WorkItem, task: Task, attempt: int, reason: str) -> None:
+    if isinstance(reason, TransientRefusal) and attempt < 3:
+        # Çağrı gönderilmedi: öğeyi başarısız saymadan normal geri çekilmeyle yeniden dene (en çok 3 deneme).
+        finish(db, task.id, attempt, None)
+        return
     if finish(db, task.id, attempt, f"[WORKFORCE] {reason}", terminal_failure=True):
         item.status = "failed"
         item.review_note = reason[:500]
@@ -562,10 +583,12 @@ REASON_REFUSED = "Sağlayıcı, kota veya hedef sınırları çağrıya izin ver
 REASON_FAILED = "LLM çağrısı başarısız oldu; MOCK plan kullanıldı."
 REASON_INVALID = "LLM yanıtı şemayı karşılamadı; MOCK plan kullanıldı."
 REASON_UNKNOWN = "Önceki LLM çağrısının sonucu bilinmiyor; çift çağrı engellendi, MOCK plan kullanıldı."
+REASON_DISCARDED = "Önceki deneme sonucu süre aşımı nedeniyle atıldı; çift çağrı engellendi, MOCK plan kullanıldı."
 SUMMARY_REFUSED = "Sınırlar çağrıya izin vermedi; özet eklenmedi."
 SUMMARY_FAILED = "LLM çağrısı başarısız oldu; özet eklenmedi."
 SUMMARY_INVALID = "LLM yanıtı şemayı karşılamadı; özet eklenmedi."
 SUMMARY_UNKNOWN = "Önceki LLM çağrısının sonucu bilinmiyor; çift çağrı engellendi, özet eklenmedi."
+SUMMARY_DISCARDED = "Önceki deneme sonucu süre aşımı nedeniyle atıldı; çift çağrı engellendi, özet eklenmedi."
 PLAN_RULES = (
     "Sen Atlas'sın, bir şirketin genel müdürüsün. Patronun hedefini departmanlara dağıtılacak adımlara böl. "
     "Türkçe ve yalnızca JSON ile yanıtla. Şema: "
@@ -624,7 +647,7 @@ def validate_plan(text: str, departments: set[str]) -> list[PlannedStep] | None:
 
 def _reserve_json(db: Session, run: GoalRun, provider: JsonProvider, task_id: int, atlas: Employee | None,
                   profile: AgentProfile | None, system: str, user: str, output_tokens: int,
-                  refused: str, unknown: str) -> tuple[Reservation | None, str | None]:
+                  refused: str, unknown: str, discarded: str) -> tuple[Reservation | None, str | None]:
     """Atlas çağrısı için sınırları atomik ayırır; (rezervasyon, sabit neden) döner."""
     previous = db.get(ProviderUsage, task_id, with_for_update=True)
     if previous is not None:
@@ -634,7 +657,9 @@ def _reserve_json(db: Session, run: GoalRun, provider: JsonProvider, task_id: in
             run.tokens_reserved = max(0, run.tokens_reserved - reserved)
             run.tokens_used += reserved
             previous.status, previous.error_code = "transport_error", "unknown_result"
-        return None, unknown
+            return None, unknown
+        # Sonucu zaten kaydedilmiş (ör. lease kaybında atılmış) çağrı: tekrar çağrılmaz.
+        return None, unknown if previous.error_code == "unknown_result" else discarded
     if atlas is None or profile is None or run.agent_calls >= run.max_agent_calls:
         return None, refused
     reservation = provider.reserve_json(db, run.company_id, system, user, output_tokens, profile.model_preference)
@@ -703,7 +728,7 @@ def plan_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: in
         profile = db.get(AgentProfile, atlas.id) if atlas else None
         system, user = plan_prompt(db, goal)
         reservation, note = _reserve_json(db, run, llm, task_id, atlas, profile, system, user, PLAN_OUTPUT_TOKENS,
-                                          REASON_REFUSED, REASON_UNKNOWN)
+                                          REASON_REFUSED, REASON_UNKNOWN, REASON_DISCARDED)
         if reservation is None:
             plan(db, task, attempt, note=note)
             return
@@ -744,12 +769,20 @@ def summary_prompt(db: Session, goal: Goal) -> tuple[str, str]:
     return SUMMARY_RULES, user
 
 
+def neutralise(text: str, limit: int) -> str:
+    """Model metnini tek satıra indirir ve markdown başlık/vurgu işaretlerini etkisizleştirir."""
+    flat = " ".join(text.split()).lstrip("#>-+= ").strip()
+    flat = re.sub(r"([\\*_`~\[\]>|#])", r"\\\1", flat)
+    return flat[:limit]
+
+
 def format_summary(parsed: SummaryModel, source: str) -> str:
-    lines = [f"## Atlas yönetici özeti [{source}]", parsed.summary]
+    # Başlık yalnız kodun ürettiği satırdır; model metni başlık/bölüm taklit edemez.
+    lines = [f"## Atlas yönetici özeti [{source}]", neutralise(parsed.summary, 1500)]
     if parsed.risks:
-        lines += ["Riskler:"] + [f"- {item}" for item in parsed.risks]
+        lines += ["Riskler:"] + [f"- {neutralise(item, 300)}" for item in parsed.risks]
     if parsed.approval_items:
-        lines += ["Patron onayı gerekenler:"] + [f"- {item}" for item in parsed.approval_items]
+        lines += ["Patron onayı gerekenler:"] + [f"- {neutralise(item, 300)}" for item in parsed.approval_items]
     return "\n".join(lines)
 
 
@@ -770,7 +803,7 @@ def synthesize_task(engine: Engine, provider: AgentProvider, task_id: int, attem
         profile = db.get(AgentProfile, atlas.id) if atlas else None
         system, user = summary_prompt(db, goal)
         reservation, note = _reserve_json(db, run, llm, task_id, atlas, profile, system, user, SUMMARY_OUTPUT_TOKENS,
-                                          SUMMARY_REFUSED, SUMMARY_UNKNOWN)
+                                          SUMMARY_REFUSED, SUMMARY_UNKNOWN, SUMMARY_DISCARDED)
         if reservation is None:
             synthesize(db, task, attempt, f"## Atlas yönetici özeti\n- {note}")
             return

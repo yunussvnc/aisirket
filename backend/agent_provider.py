@@ -73,6 +73,7 @@ class Reservation:
     tokens: int
     refusal: str | None = None
     trial: bool = False
+    transient: bool = False  # çağrı öncesi geçici ret (devre kesici/kota/eşzamanlılık): yeniden denenebilir
     record: object | None = None
 
 
