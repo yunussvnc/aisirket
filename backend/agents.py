@@ -15,7 +15,7 @@ from backend.models import AgentProfile, Department, Employee
 # Hiçbir ajan bu işlemleri yapamaz; yalnız patron (insan) yapabilir.
 HUMAN_ONLY = frozenset({
     "budgets:write", "permissions:write", "approvals:decide", "employees:activate", "goals:cancel",
-    "models:write",
+    "models:write", "memory:write",
     "external:send_message", "external:purchase", "external:publish_ad",
     "external:submit_application", "external:contact_customer",
 })

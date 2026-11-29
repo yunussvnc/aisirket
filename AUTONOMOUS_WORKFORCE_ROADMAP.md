@@ -79,11 +79,48 @@ müdürlerle en çok 2 tur; her tur her katılımcı için tek çağrı ve goal_
 çağrı sınırından düşer; kararlar ve patron onayı gerektiren maddeler ayrı.
 Ön koşul: gerçek sağlayıcı (Faz 7), aksi hâlde yalnız MOCK tutanak.
 
-### Faz 6 — Çalışan hafızası · planned
-Tasarım: `agent_memories` (employee_id, company_id, kind, content, source,
-source_ref, verified, created_at, expires_at). Yalnız patron onaylı veya gerçek
-kaynaklı bilgiler `verified=true`; MOCK çıktı hafızaya kesin bilgi olarak
-yazılmaz. PostgreSQL tam metin araması; vektör DB yok.
+### Faz 6 — Çalışan hafızası · tested (denetim bekliyor)
+Uygulanan: migration `0016` (yalnız ekleme) ile `agent_memories` tablosu
+(`kind` CHECK: task_summary, business_rule, company_fact, customer_fact, report,
+strategy_success, strategy_failure; `source`, `source_ref` örn. `goal:12/item:34`,
+`verified`, `consent_confirmed`, `expires_at`, `archived`; indeks
+`(employee_id, archived, created_at)`). Mantık `backend/memory.py`; PostgreSQL
+dışında depo, vektör DB veya tam metin eklentisi yoktur.
+
+Yazma kuralları:
+- İş öğesi `done` olunca çalışan için tek bir `task_summary` yazılır (başlık +
+  çıktının ilk ~300 karakteri, `[KAYNAK]` öneki atılır); `source=output_source`,
+  `verified=false`. MOCK çıktı `MOCK` kaynağıyla, doğrulanmamış saklanır ve ajana
+  "MOCK — doğrulanmamış taslak" olarak sunulur.
+- Patron hedefi onaylayınca o hedefin MOCK olmayan özetleri `verified=true` olur,
+  MOCK olanlar doğrulanmaz. Karar notu varsa Atlas için `strategy_success`
+  (onay) veya `strategy_failure` (ret) kaydı (`source=PATRON`, doğrulanmış) yazılır.
+- İş kuralı, şirket bilgisi ve müşteri bilgisi yalnız patron API'siyle eklenir
+  (`memory:write`, HUMAN_ONLY); ajanlar doğrulanmış hafıza yazamaz.
+  `customer_fact` açık rıza (`consent_confirmed=true`) olmadan 422 döner.
+- İçerik: kontrol karakterleri temizlenir, en çok 1000 karakter; `sk-`,
+  `Bearer `, `AIza`, `gsk_`, `nvapi-` desenli içerik API'de 422, otomatik
+  yazımda sessizce atlanır.
+- Silme yumuşaktır (`archived=true`). `prune_memories(db, company_id,
+  keep_per_employee=500)` sınırı aşan en eski doğrulanmamış `task_summary`
+  kayıtlarını arşivler; her otomatik yazımdan sonra çağrılır.
+
+Okuma kuralları: ajan isteği oluşturulurken (execute A aşaması) çalışan için en
+çok 8 kayıt, toplam en çok 2000 karakter eklenir. Sıra: doğrulanmış
+`business_rule`/`company_fact` önce, sonra iş talimatıyla anahtar kelime
+örtüşmesi ve yenilik; `customer_fact` yalnız rıza varsa; arşivli ve süresi
+dolmuş kayıtlar dışlanır. Satırlar `[DOĞRULANMIŞ]` veya
+`[DOĞRULANMAMIŞ · KAYNAK]` ile etiketlenir ve `AgentRequest.memories` ile
+sağlayıcıya geçer. MOCK sağlayıcı kullanılan kayıt sayısını yazar; geçit
+sağlayıcısı `memories` anahtarıyla gönderir ve 12000 baytlık sınır aşılırsa önce
+hafızayı kısaltır. Atlas planı istemine yalnız Atlas'ın en çok 5 doğrulanmış
+`business_rule`/`company_fact` kaydı girer (`memories` anahtarı).
+
+API: `GET/POST /api/workforce/agents/{id}/memories`, `DELETE .../memories/{memory_id}`;
+`GET /api/workforce/agents/{id}` yanıtında `memory_count`,
+`verified_memory_count`. Kabul: `tests/test_memory.py` (19 test).
+Sınırlama: sıralama basit kelime örtüşmesidir (anlamsal arama yok); süresi dolmuş
+kayıtlar fiziksel silinmez.
 
 ### Faz 7 — Çoklu model gateway · planned (arabirim hazır)
 `AgentProvider` arabirimi (`backend/agent_provider.py`) ve atomik rezervasyon

@@ -36,6 +36,7 @@ class AgentRequest:
     instruction: str
     inputs: tuple[str, ...] = ()
     model_preference: str | None = None  # "sağlayıcı:model"; yalnız geçit sağlayıcısı kullanır
+    memories: tuple[str, ...] = ()  # Faz 6: etiketli çalışan hafızası satırları
 
 
 @dataclass(frozen=True)
@@ -136,6 +137,8 @@ class MockAgentProvider:
         ]
         if request.inputs:
             lines.append("Kullanılan ekip raporları: " + "; ".join(item[:160] for item in request.inputs))
+        if request.memories:
+            lines.append(f"Kullanılan hafıza kaydı: {len(request.memories)}")
         lines.append("Önerilen sonraki adım: gerçek veri kaynağı bağlandığında bu taslak yeniden üretilmeli ve "
                      "patron onayı olmadan dış işlem yapılmamalı.")
         return AgentResult("ok", "\n".join(lines)[:4000], "MOCK", 0)

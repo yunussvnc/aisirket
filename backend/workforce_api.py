@@ -9,11 +9,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import workforce
+from backend import memory, workforce
 from backend.agents import PermissionDenied, ensure_profiles
 from backend.workflow import lock_operations
 from backend.models import (
-    AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Operations, User,
+    AgentMemory, AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Operations, User,
     WorkDependency, WorkItem,
 )
 
@@ -28,6 +28,12 @@ class GoalInput(BaseModel):
 class DecisionInput(BaseModel):
     decision: Literal["approved", "rejected"]
     note: str | None = Field(default=None, max_length=500)
+
+
+class MemoryInput(BaseModel):
+    kind: Literal["business_rule", "company_fact", "customer_fact"]
+    content: str = Field(min_length=1, max_length=memory.MAX_CONTENT, pattern=r"\S")
+    consent_confirmed: bool = False
 
 
 class ActiveInput(BaseModel):
@@ -231,13 +237,56 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         )).order_by(AgentMessage.id.desc()).limit(50))
         stopped = bool(db.scalar(select(Operations.stopped).where(Operations.company_id == user.company_id)))
         current = current_item(db, employee.id)
+        memory_counts = db.execute(select(func.count(), func.count().filter(AgentMemory.verified.is_(True))).where(
+            AgentMemory.employee_id == employee.id, AgentMemory.archived.is_(False),
+            or_(AgentMemory.expires_at.is_(None), AgentMemory.expires_at > func.now()))).one()
         return {
             **profile_view(employee, profile, departments), "state": agent_state(employee, stopped, current),
             "current_item": item_view(current, names, departments, []) if current else None,
             "history": [item_view(item, names, departments, []) for item in history],
             "messages": [message_view(row, names) for row in messages],
             "metrics": agent_metrics(db, employee.id),
+            "memory_count": memory_counts[0], "verified_memory_count": memory_counts[1],
         }
+
+    def memory_view(row: AgentMemory) -> dict[str, object]:
+        return {
+            "id": row.id, "kind": row.kind, "content": row.content, "source": row.source,
+            "source_ref": row.source_ref, "verified": row.verified, "consent_confirmed": row.consent_confirmed,
+            "goal_id": row.goal_id, "work_item_id": row.work_item_id, "created_at": row.created_at.isoformat(),
+            "expires_at": row.expires_at.isoformat() if row.expires_at else None,
+        }
+
+    @router.get("/agents/{employee_id}/memories")
+    def list_memories(employee_id: int, db: Db, user: Patron) -> list[dict[str, object]]:
+        employee = employee_or_404(db, user, employee_id)
+        rows = db.scalars(select(AgentMemory).where(
+            AgentMemory.employee_id == employee.id, AgentMemory.archived.is_(False))
+            .order_by(AgentMemory.created_at.desc(), AgentMemory.id.desc()).limit(memory.LIST_LIMIT))
+        return [memory_view(row) for row in rows]
+
+    @router.post("/agents/{employee_id}/memories", status_code=201)
+    def add_memory(employee_id: int, payload: MemoryInput, db: Db, user: Patron) -> dict[str, object]:
+        employee = employee_or_404(db, user, employee_id)
+        try:
+            row = memory.add_patron_memory(db, "patron", employee, payload.kind, payload.content,
+                                           payload.consent_confirmed)
+        except PermissionDenied as error:
+            raise HTTPException(403, str(error)) from None
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        db.commit()
+        return memory_view(row)
+
+    @router.delete("/agents/{employee_id}/memories/{memory_id}")
+    def delete_memory(employee_id: int, memory_id: int, db: Db, user: Patron) -> dict[str, bool]:
+        employee = employee_or_404(db, user, employee_id)
+        row = db.get(AgentMemory, memory_id)
+        if row is None or row.employee_id != employee.id or row.company_id != user.company_id:
+            raise HTTPException(404, "Hafıza kaydı bulunamadı")
+        memory.archive_memory(db, "patron", row)
+        db.commit()
+        return {"archived": True}
 
     @router.put("/agents/{employee_id}/active")
     def set_active(employee_id: int, payload: ActiveInput, db: Db, user: Patron) -> dict[str, bool]:

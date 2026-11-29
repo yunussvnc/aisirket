@@ -40,6 +40,23 @@ Durumlar: `blocked` (bağımlılık bekliyor), `unstaffed` (etkin çalışan yok
 `metrics`: `completed, failed, open, accepted, success_rate (null=veri yok),
 tokens_today, calls_today` (UTC günü).
 
+`GET /api/workforce/agents/{id}` ayrıca `memory_count` ve `verified_memory_count`
+döner (arşivli ve süresi dolmuş kayıtlar sayılmaz).
+
+### Çalışan hafızası (Faz 6)
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/api/workforce/agents/{id}/memories` | En yeni 100 arşivsiz kayıt: `id, kind, content, source, source_ref, verified, consent_confirmed, goal_id, work_item_id, created_at, expires_at` |
+| POST | `/api/workforce/agents/{id}/memories` | `{kind: business_rule\|company_fact\|customer_fact, content (1-1000), consent_confirmed?}`; yalnız patron (`memory:write`); `source=PATRON`, `verified=true`; 201 |
+| DELETE | `/api/workforce/agents/{id}/memories/{memory_id}` | Yumuşak silme (`archived=true`); yalnız patron |
+
+Hatalar: `customer_fact` için `consent_confirmed=true` yoksa 422; içerik API
+anahtarı desenlerinden (`sk-`, `Bearer `, `AIza`, `gsk_`, `nvapi-`) birini
+içeriyorsa 422; başka şirketin çalışanı/kaydı 404; oturum yoksa 401. Görev
+özetleri (`task_summary`) otomatik yazılır, API ile eklenemez. MOCK kaynaklı
+kayıtlar `verified=false` kalır.
+
 ## Sanal ofis anlık görüntüsü
 
 `GET /api/workforce/office`

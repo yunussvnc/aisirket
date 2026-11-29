@@ -546,11 +546,20 @@ RULES = (
 )
 
 
+MEMORY_RULE = (
+    "\n\nmemories: çalışan hafızasıdır. [DOĞRULANMIŞ] kayıtlar patron veya gerçek kaynakla doğrulanmıştır; "
+    "[DOĞRULANMAMIŞ] ve MOCK kayıtlar taslaktır, kesin bilgi gibi sunma."
+)
+
+
 def build_prompt(request: AgentRequest) -> tuple[str, str]:
     """İstemi üretir; kullanıcı içeriği en çok MAX_USER_BYTES bayttır (rezervasyon üst sınırı)."""
     system = f"{request.system_prompt}\n\n{RULES}"
     goal, instruction = request.goal[:1500], request.instruction[:1500]
     cap, count = MAX_INPUT_CHARS, MAX_INPUTS
+    memories = list(request.memories)
+    if memories:
+        system += MEMORY_RULE
     while True:
         inputs = [item[:cap] for item in request.inputs[:count]]
         truncated = len(inputs) < len(request.inputs) or any(len(a) < len(b) for a, b in zip(inputs, request.inputs))
@@ -558,10 +567,14 @@ def build_prompt(request: AgentRequest) -> tuple[str, str]:
                                       "role": request.role[:120], "inputs": inputs}
         if truncated:
             payload["inputs_truncated"] = True  # model girdinin kısaltıldığını bilir
+        if memories:
+            payload["memories"] = memories
         user = json.dumps(payload, ensure_ascii=False)
         if len(user.encode()) <= MAX_USER_BYTES:
             return system, user
-        if cap > 100:
+        if memories:
+            memories.pop()  # sınır aşılırsa önce hafıza kısaltılır
+        elif cap > 100:
             cap //= 2
         elif count:
             count -= 1

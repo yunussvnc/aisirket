@@ -365,3 +365,29 @@ class ProviderHealth(Base):
     last_status: Mapped[str | None] = mapped_column(String(24))
     last_http_status: Mapped[int | None]
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AgentMemory(Base):
+    """Çalışana özel kalıcı hafıza kaydı (Faz 6). Yalnız PostgreSQL; vektör DB yok."""
+    __tablename__ = "agent_memories"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('task_summary','business_rule','company_fact','customer_fact','report',"
+            "'strategy_success','strategy_failure')"
+        ),
+        Index("ix_agent_memories_employee_archived_created", "employee_id", "archived", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(24))
+    content: Mapped[str] = mapped_column(String(1000))
+    source: Mapped[str] = mapped_column(String(24))
+    source_ref: Mapped[str | None] = mapped_column(String(120))
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"))
+    work_item_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"))
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    consent_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
