@@ -25,3 +25,14 @@ def recommend(business: dict[str, object]) -> Service:
     if any(word in category for word in ("kafe", "restoran", "restaurant")):
         return SERVICES[0]
     return SERVICES[2] if business.get("website") else SERVICES[1]
+
+
+def suggestion(business: dict[str, object], source: str) -> tuple[str, int]:
+    """Mevcut hizmet kataloğundan teklif kapsamı ve asgari fiyat (kuruş) üretir; patron incelemesine tabidir."""
+    service = recommend(business)
+    scope = (
+        f"{business['name']} için {service.name}. Kapsam: {service.scope}. "
+        f"Kaynak: {source}. Fırsat puanı: {business['score']}/100. "
+        "Kapsam ve fiyat patron incelemesine tabidir."
+    )
+    return scope, service.minimum_kurus

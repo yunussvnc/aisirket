@@ -21,7 +21,7 @@ from backend.finance import AmountInput, BudgetInput, lock_budget, report, total
 from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Meeting, Operations, Opportunity, Proposal, ProviderUsage, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.pilot import pilot_snapshot
-from backend.sales import catalog, recommend
+from backend.sales import catalog, suggestion
 from backend.security import hash_password, verify_password
 from backend.token_budget import daily_usage
 from backend.workflow import cancel_goal, create_goal, lock_operations, stop_running
@@ -358,13 +358,8 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
     def suggest_proposal(lead_id: int, db: Db, user: Patron) -> dict[str, object]:
         lead = lock_lead(db, user.company_id, lead_id)
         business = db.get_one(Business, lead.business_id)
-        service = recommend(business.data)
-        scope = (
-            f"{business.data['name']} için {service.name}. Kapsam: {service.scope}. "
-            f"Kaynak: {business.source}. Fırsat puanı: {business.data['score']}/100. "
-            "Kapsam ve fiyat patron incelemesine tabidir."
-        )
-        return save_proposal(lead, ProposalInput(scope=scope, price_kurus=service.minimum_kurus), db)
+        scope, price = suggestion(business.data, business.source)
+        return save_proposal(lead, ProposalInput(scope=scope, price_kurus=price), db)
 
     @app.post("/api/leads/{lead_id}/proposals", status_code=201)
     def draft_proposal(lead_id: int, payload: ProposalInput, db: Db, user: Patron) -> dict[str, object]:

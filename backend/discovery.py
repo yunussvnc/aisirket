@@ -117,7 +117,11 @@ def search_serpapi(client: httpx.Client, api_key: str, city: str, category: str)
         "hl": "tr", "api_key": api_key,
     })
     response.raise_for_status()
-    payload = response.json()
+    return parse_serpapi_maps(response.json(), city, category)
+
+
+def parse_serpapi_maps(payload: object, city: str, category: str) -> list[Listing]:
+    """SerpAPI google_maps yanıtını doğrular; geçersiz kayıtları atar, hiçbir alanı uydurmaz."""
     if not isinstance(payload, dict) or payload.get("error"):
         raise ValueError("SerpAPI yanıtı geçersiz")
     records = payload.get("local_results", [])

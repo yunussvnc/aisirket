@@ -17,10 +17,10 @@ HUMAN_ONLY = frozenset({
     "budgets:write", "permissions:write", "approvals:decide", "employees:activate", "goals:cancel",
     "models:write", "memory:write", "meetings:decide", "schedules:write",
     "external:send_message", "external:purchase", "external:publish_ad",
-    "external:submit_application", "external:contact_customer",
+    "external:submit_application", "external:contact_customer", "tools:approve",
 })
 COMMON_FORBIDDEN = sorted(HUMAN_ONLY)
-COMMON_TOOLS = ["messages:send", "reports:write", "memory:read"]
+COMMON_TOOLS = ["messages:send", "reports:write", "memory:read", "reports.write", "memory.read"]
 
 
 @dataclass(frozen=True)
@@ -36,81 +36,93 @@ ROLES: dict[str, Role] = {
         "Strateji, görev dağıtımı ve rapor değerlendirmesi",
         ("Patron hedefini analiz etmek", "Alt görevlere bölmek ve kişilere atamak",
          "Bağımlılıkları yönetmek", "Raporları değerlendirip birleştirmek", "Sonucu patron onayına sunmak"),
-        ("planning", "review", "synthesis"), ("tasks:plan", "tasks:assign", "reports:review"),
+        ("planning", "review", "synthesis"),
+        ("tasks:plan", "tasks:assign", "reports:review", "crm.read_leads", "discovery.read_businesses",
+         "opportunities.read", "finance.read_summary"),
     ),
     "İşletme araştırmacısı": Role(
         "Potansiyel müşteri araştırması ve fırsat puanlaması",
         ("Hedef işletme listesini çıkarmak", "Fırsat puanlamak", "Kaynakları belirtmek"),
-        ("lead_research", "scoring"), ("crm:read", "discovery:read"),
+        ("lead_research", "scoring"),
+        ("crm:read", "discovery:read", "web.search", "web.fetch", "discovery.read_businesses",
+         "discovery.save_results", "crm.read_leads"),
     ),
     "Satış temsilcisi": Role(
         "Satış stratejisi ve müşteri takip planı",
         ("Satış stratejisi önermek", "Takip planı hazırlamak", "CRM kaydı taslağı"),
-        ("sales_strategy", "lead_research", "follow_up"), ("crm:read", "crm:draft"),
+        ("sales_strategy", "lead_research", "follow_up"),
+        ("crm:read", "crm:draft", "crm.read_leads", "discovery.read_businesses", "email.send", "whatsapp.send",
+         "crm.contact_customer"),
     ),
     "Teklif uzmanı": Role(
         "Teklif taslakları", ("Kapsam ve teklif metni taslağı", "Teklifi fiyatla eşleştirmek"),
-        ("proposal",), ("crm:read", "proposals:draft"),
+        ("proposal",),
+        ("crm:read", "proposals:draft", "crm.read_leads", "crm.draft_proposal", "discovery.read_businesses"),
     ),
     "İçerik üreticisi": Role(
         "İçerik planı ve reklam metinleri", ("İçerik planı", "Reklam/teklif metni taslağı"),
-        ("content", "proposal"), ("content:draft",),
+        ("content", "proposal"), ("content:draft", "ads.publish"),
     ),
     "SEO uzmanı": Role(
         "Arama görünürlüğü ve web varlığı analizi", ("SEO analizi", "Web sitesi görünürlük önerileri"),
-        ("seo", "web_review"), ("web:analyze",),
+        ("seo", "web_review"), ("web:analyze", "web.search", "web.fetch", "discovery.read_businesses"),
     ),
     "Pazar araştırmacısı": Role(
         "Rakip ve pazar analizi", ("Rakip analizi", "Kampanya ve marka önerileri"),
-        ("market_research", "campaign"), ("discovery:read",),
+        ("market_research", "campaign"),
+        ("discovery:read", "web.search", "web.fetch", "discovery.read_businesses"),
     ),
     "Full Stack Developer": Role(
         "Teknik ihtiyaç analizi ve proje planı", ("Teknik ihtiyaç analizi", "Otomasyon fırsatları", "Proje planı"),
-        ("tech_analysis", "automation", "project_plan"), ("web:analyze", "projects:draft"),
+        ("tech_analysis", "automation", "project_plan"),
+        ("web:analyze", "projects:draft", "web.fetch", "playwright.read", "github.read", "github.write", "n8n.trigger"),
     ),
     "UI/UX Designer": Role(
         "Web sitesi ve kullanıcı deneyimi incelemesi", ("Web sitesi inceleme", "Arayüz önerileri"),
-        ("web_review", "tech_analysis"), ("web:analyze",),
+        ("web_review", "tech_analysis"), ("web:analyze", "web.fetch", "playwright.read"),
     ),
     "QA ve güvenlik uzmanı": Role(
         "Teknik kalite ve güvenlik kontrolü", ("Kalite kontrolü", "Güvenlik riski değerlendirmesi"),
-        ("quality", "tech_analysis"), ("web:analyze",),
+        ("quality", "tech_analysis"), ("web:analyze", "web.fetch", "github.read"),
     ),
     "Maliyet analisti": Role(
         "Maliyet ve kârlılık analizi", ("Maliyet hesabı", "Kârlılık analizi", "API harcama takibi"),
-        ("cost", "pricing"), ("finance:read",),
+        ("cost", "pricing"), ("finance:read", "finance.read_summary", "purchase.create"),
     ),
     "Fiyatlandırma uzmanı": Role(
         "Hizmet fiyatlandırma", ("Hizmet fiyatı önermek", "Paket fiyatlandırma", "Gelir tahmini"),
-        ("pricing", "revenue"), ("finance:read", "pricing:draft"),
+        ("pricing", "revenue"), ("finance:read", "pricing:draft", "finance.read_summary"),
     ),
     "Tahsilat uzmanı": Role(
         "Tahsilat ve bütçe takibi", ("Tahsilat planı", "Bütçe takibi"),
-        ("collections", "budget_tracking"), ("finance:read",),
+        ("collections", "budget_tracking"), ("finance:read", "finance.read_summary", "email.send"),
     ),
     "Destek temsilcisi": Role(
         "Müşteri taleplerinin sınıflandırılması", ("Talep sınıflandırma", "Destek yanıtı taslağı"),
-        ("support",), ("crm:read",),
+        ("support",), ("crm:read", "crm.read_leads"),
     ),
     "CRM uzmanı": Role(
         "CRM kayıtları ve yönlendirme", ("CRM kayıt kalitesi", "Sorunları ilgili çalışana yönlendirme"),
-        ("crm", "support"), ("crm:read", "crm:draft"),
+        ("crm", "support"),
+        ("crm:read", "crm:draft", "crm.read_leads", "crm.draft_proposal", "discovery.read_businesses"),
     ),
     "Müşteri başarı uzmanı": Role(
         "Memnuniyet analizi", ("Memnuniyet analizi", "Müşteri takip önerileri"),
-        ("satisfaction", "follow_up"), ("crm:read",),
+        ("satisfaction", "follow_up"), ("crm:read", "crm.read_leads"),
     ),
     "İş ilanı araştırmacısı": Role(
         "İş ve freelance fırsatı araştırması", ("Fırsat araştırması", "Fırsat değerlendirme"),
-        ("freelance_research",), ("opportunities:read",),
+        ("freelance_research",), ("opportunities:read", "opportunities.read", "web.search", "web.fetch"),
     ),
     "Kariyer uzmanı": Role(
         "Başvuru taslakları", ("Başvuru ve özgeçmiş uyumu", "Başvuru taslağı"),
-        ("application",), ("opportunities:read", "applications:draft"),
+        ("application",),
+        ("opportunities:read", "applications:draft", "opportunities.read", "application.submit"),
     ),
     "Freelance proje uzmanı": Role(
         "Proje gereksinim analizi", ("Gereksinim analizi", "Freelance teklif taslağı"),
-        ("requirements", "proposal"), ("opportunities:read", "proposals:draft"),
+        ("requirements", "proposal"),
+        ("opportunities:read", "proposals:draft", "opportunities.read", "web.search"),
     ),
 }
 
@@ -139,7 +151,8 @@ def role_for(employee: Employee, department: Department | None) -> Role:
         return Role(
             f"{department.name} departman yönetimi",
             ("Departman görevlerini koordine etmek", "Ekip raporlarını değerlendirmek", "Atlas'a rapor vermek"),
-            MANAGER_SKILLS.get(department.name, ("review",)), ("reports:review",),
+            MANAGER_SKILLS.get(department.name, ("review",)),
+            ("reports:review", "crm.read_leads", "discovery.read_businesses", "opportunities.read", "finance.read_summary"),
         )
     return ROLES.get(employee.role, DEFAULT_ROLE)
 
@@ -191,3 +204,13 @@ def require_human(actor: str, action: str) -> None:
 
 def can_use(profile: AgentProfile, tool: str) -> bool:
     return tool in profile.tools and tool not in profile.forbidden and tool not in HUMAN_ONLY
+
+
+def effective_tools(db: Session, profile: AgentProfile) -> list[str]:
+    """Çalışanın çalışma anındaki araçları: güncel rol kataloğu ∪ kayıtlı liste; yasaklı ve insan-yalnız işlemler çıkarılır.
+
+    Eski sürümde oluşturulmuş profiller yeni araçları otomatik alır; patron/ajan hiçbir yasağı kaldıramaz."""
+    employee = db.get(Employee, profile.employee_id)
+    department = db.get(Department, employee.department_id) if employee and employee.department_id else None
+    catalog = set(COMMON_TOOLS) | (set(role_for(employee, department).tools) if employee else set())
+    return sorted((catalog | set(profile.tools)) - set(profile.forbidden) - HUMAN_ONLY)

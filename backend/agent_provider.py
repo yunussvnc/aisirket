@@ -5,6 +5,7 @@ Gerçek sağlayıcılar (EVREN vb.) aynı arabirimi uygulayacak ve ortak bütçe
 kota denetiminden geçecek (Faz 7).
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
@@ -55,6 +56,7 @@ class AgentRequest:
     inputs: tuple[str, ...] = ()
     model_preference: str | None = None  # "sağlayıcı:model"; yalnız geçit sağlayıcısı kullanır
     memories: tuple[str, ...] = ()  # Faz 6: etiketli çalışan hafızası satırları (MemoryLine)
+    tools: tuple[Mapping[str, str], ...] = ()  # Faz 9: çalışanın isteyebileceği araçlar (id, title, access, args)
 
 
 @dataclass(frozen=True)
@@ -64,12 +66,20 @@ class HelpRequest:
 
 
 @dataclass(frozen=True)
+class ToolRequest:
+    """Ajanın istediği araç; yetki, sınır ve onay denetimi workforce tarafında yapılır."""
+    tool: str
+    arguments: Mapping[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class AgentResult:
     status: str  # ok | error
     text: str
     source: str  # MOCK | EVREN | ...
     total_tokens: int | None = None
     help_requests: tuple[HelpRequest, ...] = field(default_factory=tuple)
+    tool_requests: tuple[ToolRequest, ...] = field(default_factory=tuple)  # Faz 9; MOCK asla araç istemez
 
 
 class AgentProvider(Protocol):

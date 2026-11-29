@@ -214,11 +214,29 @@ Rapor "bugün" pencereleri zamanlamanın yerel gününe, token kullanımı satı
 mevcut `daily_usage` gereği UTC gününe göredir. Sabah raporunun token satırı
 bildirilen + rezerve değerleri gösterir.
 
-### Faz 9 — Araç ve entegrasyon sistemi · partial
-Uygulanan: profil başına araç listesi, insan-yalnız işlemler
-(`HUMAN_ONLY`), `can_use` denetimi. Kalan: okuma/yazma/harici işlem
-ayrımlı araç kaydı, SerpAPI/Firecrawl/GitHub/Playwright/n8n/e-posta/CRM
-adaptörleri; harici işlemler onay kuyruğuna düşer.
+### Faz 9 — Araç ve entegrasyon sistemi · tested (denetim bekliyor)
+Uygulanan: migration `0019` (yalnız ekleme): `tool_calls`, `integration_usage`,
+`goal_runs.max_tool_calls` (varsayılan 6). Mantık `backend/tools.py` (kayıt, parametre
+şemaları, SSRF denetimi, SerpAPI/Firecrawl adaptörleri) ve `backend/workforce.py`
+(`request_tools`, `tool_task`). Uç noktalar [WORKFORCE_API.md](WORKFORCE_API.md).
+
+- Araçlar `read` / `write` / `external` olarak kayıtlıdır; rol araçları `ROLES` içinde araç
+  kimliklerine eşlenir, çalışan araçları çalışma anında (katalog ∪ kayıtlı − yasaklı − `HUMAN_ONLY`)
+  hesaplanır; `tools:approve` yeni insan-yalnız işlemdir.
+- Ajan çıktısı isteğe bağlı `tool_requests` (≤2/iş) içerir. Denetim: yetki, parametre şeması,
+  `max_tool_calls`, derinlik. Okuma/yazma araçları `tool_call` görevi olarak 3 aşamalı
+  (kilit+rezervasyon/kota → işlem dışı çağrı → kilit+kayıt) çalışır; sonuç aynı çalışanın
+  `<anahtar>.t1` alt işine girdi olur. Reddedilenler sabit nedenle `denied` kaydedilir.
+- `external` araçlar (e-posta, WhatsApp, müşteri teması, reklam, satın alma, başvuru, GitHub yazma,
+  n8n) hiçbir zaman çalıştırılmaz: yalnız `awaiting_approval` isteği ve patrona escalation üretir.
+  Patron onayı yalnız kararı kaydeder; yürütme adaptörleri gelecekteki fazın işidir.
+- SerpAPI (`SERPAPI_ENABLED`, anahtar, `SERPAPI_DAILY_LIMIT>0`) ve Firecrawl (`FIRECRAWL_*`)
+  yapılandırılmamışsa çağrı `not_integrated` olur ve ajan eksik entegrasyonu belirtmek zorundadır.
+  Playwright/GitHub okuma yalnız `not_integrated` olarak listelenir.
+- Kabul: `tests/test_tools.py` (kayıt/yetki, gerçek DB verisi, SerpAPI/Firecrawl MockTransport,
+  SSRF, kota, harici araç onay kuyruğu, takip işi, döngü sınırları, acil durdurma, tenant/401).
+- Bilinen sınır: `discovery.save_results` SerpAPI aramasını kendisi yapar (ayrı kota çağrısı);
+  `web.search` sonuçlarını ham veri olarak saklamaz, uydurma kayıt oluşmasın diye.
 
 ### Faz 10 — Sanal ofis entegrasyonu · partial
 `GET /api/workforce/office` ve ajan uç noktaları hazır; sözleşme

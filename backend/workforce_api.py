@@ -9,12 +9,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import meetings, memory, schedules, workforce
-from backend.agents import HUMAN_ONLY, PermissionDenied, ensure_profiles
+from backend import meetings, memory, schedules, tools, workforce
+from backend.agents import HUMAN_ONLY, PermissionDenied, effective_tools, ensure_profiles, require_human
 from backend.workflow import lock_operations
 from backend.models import (
     AgentMemory, AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Meeting, MeetingDecision,
-    MeetingParticipant, MeetingTurn, Operations, Schedule, ScheduleRun, User, WorkDependency, WorkItem,
+    MeetingParticipant, MeetingTurn, Operations, Schedule, ScheduleRun, TOOL_CALL_STATUSES, ToolCall, User,
+    WorkDependency, WorkItem,
 )
 
 
@@ -23,6 +24,11 @@ class GoalInput(BaseModel):
     max_agent_calls: int = Field(default=12, ge=1, le=30)
     max_messages: int = Field(default=40, ge=1, le=200)
     token_budget: int = Field(default=60000, ge=0, le=500000)
+    max_tool_calls: int = Field(default=6, ge=0, le=20)
+
+
+class ToolDecisionInput(BaseModel):
+    status: Literal["approved", "rejected"]
 
 
 class DecisionInput(BaseModel):
@@ -124,7 +130,7 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
     def create_goal(payload: GoalInput, db: Db, user: Patron) -> dict[str, int]:
         goal = workforce.create_goal(db, user.company_id, payload.instruction.strip(),
                                      max_agent_calls=payload.max_agent_calls, max_messages=payload.max_messages,
-                                     token_budget=payload.token_budget)
+                                     token_budget=payload.token_budget, max_tool_calls=payload.max_tool_calls)
         run = db.get_one(GoalRun, goal.id)
         workforce.send_message(db, run, "assignment", "Patron hedef verdi: " + goal.instruction,
                                recipient=(atlas.id if (atlas := workforce.atlas_of(db, user.company_id)) else None))
@@ -157,7 +163,9 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         return {
             "id": goal_id, "instruction": goal.instruction, "status": run.status, "plan_source": run.plan_source,
             "plan_note": run.plan_note, "limits": {"max_agent_calls": run.max_agent_calls, "max_messages": run.max_messages,
-                       "max_depth": run.max_depth, "token_budget": run.token_budget},
+                       "max_depth": run.max_depth, "token_budget": run.token_budget,
+                       "max_tool_calls": run.max_tool_calls},
+            "tool_usage": tool_usage(db, goal_id),
             "usage": {"agent_calls": run.agent_calls, "messages": run.message_count,
                       "tokens_used": run.tokens_used, "tokens_reserved": run.tokens_reserved},
             "items": [item_view(item, names, departments, sorted(deps.get(item.id, []))) for item in items],
@@ -193,6 +201,12 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         db.commit()
         return {"status": run.status}
 
+    def tool_usage(db: Session, goal_id: int) -> dict[str, int]:
+        counts = dict(db.execute(select(ToolCall.status, func.count()).where(ToolCall.goal_id == goal_id)
+                                 .group_by(ToolCall.status)).tuples().all())
+        return {"tool_calls": sum(count for status, count in counts.items() if status != "denied"),
+                "denied": counts.get("denied", 0), "pending_approvals": counts.get("awaiting_approval", 0)}
+
     def agent_metrics(db: Session, employee_id: int) -> dict[str, object]:
         counts = dict(db.execute(select(WorkItem.status, func.count()).where(WorkItem.employee_id == employee_id)
                                  .group_by(WorkItem.status)).tuples().all())
@@ -204,7 +218,10 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         calls = db.scalar(select(func.count()).select_from(AgentRun).where(
             AgentRun.employee_id == employee_id, AgentRun.created_at >= start, AgentRun.created_at < end))
         finished = counts.get("done", 0) + counts.get("failed", 0)
+        tool_calls = db.scalar(select(func.count()).select_from(ToolCall).where(
+            ToolCall.employee_id == employee_id, ToolCall.created_at >= start, ToolCall.created_at < end))
         return {
+            "tool_calls_today": int(tool_calls or 0),
             "completed": counts.get("done", 0), "failed": counts.get("failed", 0),
             "open": sum(counts.get(key, 0) for key in ("blocked", "queued", "running")),
             "accepted": accepted or 0,
@@ -226,12 +243,14 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             ("running", "queued", "blocked"))).order_by(
             (WorkItem.status == "running").desc(), (WorkItem.status == "queued").desc(), WorkItem.id).limit(1))
 
-    def profile_view(employee: Employee, profile: AgentProfile, departments: dict[int, str]) -> dict[str, object]:
+    def profile_view(employee: Employee, profile: AgentProfile, departments: dict[int, str],
+                     tool_ids: list[str] | None = None) -> dict[str, object]:
         return {
             "employee_id": employee.id, "number": employee.number, "name": employee.name, "role": employee.role,
             "department": departments.get(employee.department_id or -1, "Genel Müdürlük"),
             "manager_id": employee.manager_id, "active": employee.active, "specialty": profile.specialty,
-            "responsibilities": profile.responsibilities, "skills": profile.skills, "tools": profile.tools,
+            "responsibilities": profile.responsibilities, "skills": profile.skills,
+            "tools": tool_ids if tool_ids is not None else profile.tools,
             "forbidden": sorted(set(profile.forbidden) | HUMAN_ONLY), "model_preference": profile.model_preference,
             "daily_token_limit": profile.daily_token_limit, "system_prompt": profile.system_prompt,
         }
@@ -243,8 +262,8 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         _, departments = lookups(db, user.company_id)
         rows = db.execute(select(Employee, AgentProfile).join(AgentProfile, AgentProfile.employee_id == Employee.id)
                           .where(Employee.company_id == user.company_id).order_by(Employee.number))
-        return [{**profile_view(employee, profile, departments), "metrics": agent_metrics(db, employee.id)}
-                for employee, profile in rows]
+        return [{**profile_view(employee, profile, departments, effective_tools(db, profile)),
+                 "metrics": agent_metrics(db, employee.id)} for employee, profile in rows]
 
     @router.get("/agents/{employee_id}")
     def agent_detail(employee_id: int, db: Db, user: Patron) -> dict[str, object]:
@@ -264,7 +283,8 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             AgentMemory.employee_id == employee.id, AgentMemory.archived.is_(False),
             or_(AgentMemory.expires_at.is_(None), AgentMemory.expires_at > func.now()))).one()
         return {
-            **profile_view(employee, profile, departments), "state": agent_state(employee, stopped, current),
+            **profile_view(employee, profile, departments, effective_tools(db, profile)),
+            "state": agent_state(employee, stopped, current),
             "current_item": item_view(current, names, departments, []) if current else None,
             "history": [item_view(item, names, departments, []) for item in history],
             "messages": [message_view(row, names) for row in messages],
@@ -354,6 +374,10 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         stopped = bool(db.scalar(select(Operations.stopped).where(Operations.company_id == user.company_id)))
         employees = list(db.scalars(select(Employee).where(Employee.company_id == user.company_id).order_by(Employee.number)))
         result = []
+        pending_by_employee = dict(db.execute(
+            select(ToolCall.employee_id, func.count()).where(
+                ToolCall.company_id == user.company_id, ToolCall.status == "awaiting_approval")
+            .group_by(ToolCall.employee_id)).tuples().all())
         for employee in employees:
             current = current_item(db, employee.id)
             progress = None
@@ -381,6 +405,8 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
                 "last_activity_at": last_message.isoformat() if last_message else None,
                 "messages": {"inbound": inbound or 0, "outbound": outbound or 0},
                 "tokens_today": metrics["tokens_today"], "reports": metrics["completed"], "errors": errors or 0,
+                "tool_calls_today": metrics["tool_calls_today"],
+                "pending_tool_approvals": pending_by_employee.get(employee.id, 0),
             })
         active = list(db.scalars(select(Meeting).where(
             Meeting.company_id == user.company_id, Meeting.status.in_(meetings.ACTIVE)).order_by(Meeting.id)))
@@ -404,7 +430,70 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
                          for row in db.scalars(select(Schedule).where(Schedule.company_id == user.company_id)
                                                .order_by(Schedule.id))]
         return {"generated_at": datetime.now(UTC).isoformat(), "emergency_stop": stopped,
-                "employees": result, "meetings": meeting_rows, "schedules": schedule_rows}
+                "employees": result, "meetings": meeting_rows, "schedules": schedule_rows,
+                "pending_tool_approvals": sum(pending_by_employee.values())}
+
+    # --- araçlar ve entegrasyonlar (Faz 9) --------------------------------------------------------
+
+    def tool_call_view(row: ToolCall, names: dict[int, str]) -> dict[str, object]:
+        return {
+            "id": row.id, "goal_id": row.goal_id, "work_item_id": row.work_item_id, "employee_id": row.employee_id,
+            "employee": names.get(row.employee_id), "tool": row.tool, "access": row.access, "status": row.status,
+            "arguments": row.arguments, "result_summary": row.result_summary, "source": row.source,
+            "error_code": row.error_code, "follow_up_item_id": row.follow_up_item_id,
+            "created_at": row.created_at.isoformat(),
+            "finished_at": row.finished_at.isoformat() if row.finished_at else None,
+        }
+
+    @router.get("/tools")
+    def list_tools(db: Db, user: Patron) -> list[dict[str, object]]:
+        result = []
+        for tool in tools.REGISTRY.values():
+            integration = tools.integration_status(tool)
+            if tool.provider in tools.ENV_NAMES:
+                integration["calls_today"] = tools.usage_today(db, tool.provider)
+            result.append({
+                "id": tool.id, "title": tool.title, "access": tool.access,
+                "requires_approval": tool.requires_approval, "executes": tool.executes and tool.implemented,
+                "provider": tool.provider, "arguments": tool.args, "human_action": tool.human_action,
+                "integration": integration,
+            })
+        return result
+
+    @router.get("/tool-calls")
+    def list_tool_calls(db: Db, user: Patron, goal_id: int | None = None,
+                        status: str | None = None) -> list[dict[str, object]]:
+        if goal_id is not None:
+            run_or_404(db, user, goal_id)
+        if status is not None and status not in TOOL_CALL_STATUSES:
+            raise HTTPException(422, "Geçersiz durum")
+        query = select(ToolCall).where(ToolCall.company_id == user.company_id)
+        if goal_id is not None:
+            query = query.where(ToolCall.goal_id == goal_id)
+        if status is not None:
+            query = query.where(ToolCall.status == status)
+        names, _ = lookups(db, user.company_id)
+        return [tool_call_view(row, names) for row in db.scalars(query.order_by(ToolCall.id.desc()).limit(100))]
+
+    @router.post("/tool-calls/{call_id}/decision")
+    def decide_tool_call(call_id: int, payload: ToolDecisionInput, db: Db, user: Patron) -> dict[str, object]:
+        call = db.scalar(select(ToolCall).where(ToolCall.id == call_id, ToolCall.company_id == user.company_id)
+                         .with_for_update())
+        if call is None:
+            raise HTTPException(404, "Araç çağrısı bulunamadı")
+        try:
+            require_human("patron", "tools:approve")
+        except PermissionDenied as error:
+            raise HTTPException(403, str(error)) from None
+        if call.status != "awaiting_approval":
+            raise HTTPException(409, "Araç çağrısı onay beklemiyor")
+        # Onay yalnız kararı kaydeder; harici işlem yürütme adaptörü henüz yoktur ve hiçbir işlem yapılmaz.
+        call.status = payload.status
+        call.finished_at = datetime.now(UTC)
+        call.result_summary = ("Patron onayladı; karar kaydedildi. Yürütme entegrasyonu henüz yok, hiçbir dış işlem "
+                               "yapılmadı." if payload.status == "approved" else "Patron reddetti; işlem yapılmadı.")
+        db.commit()
+        return {"id": call.id, "status": call.status}
 
     # --- planlı operasyonlar (Faz 8) --------------------------------------------------------------
 

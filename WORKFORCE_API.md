@@ -9,7 +9,7 @@ görünürken). Hiçbir uç nokta tahmini ilerleme yüzdesi üretmez.
 
 | Yöntem | Yol | Açıklama |
 | --- | --- | --- |
-| POST | `/api/workforce/goals` | `{instruction, max_agent_calls?≤30, max_messages?≤200, token_budget?≤500000}` → `201 {id}` |
+| POST | `/api/workforce/goals` | `{instruction, max_agent_calls?≤30, max_messages?≤200, token_budget?≤500000, max_tool_calls?≤20 (varsayılan 6)}` → `201 {id}` |
 | GET | `/api/workforce/goals` | Son 50 hedef: `id, instruction, status, plan_source, items` |
 | GET | `/api/workforce/goals/{id}` | Sınırlar, kullanım, iş öğeleri, sentez raporu |
 | GET | `/api/workforce/goals/{id}/messages` | Hedefin tüm şirket içi mesajları |
@@ -98,6 +98,62 @@ toplantı oluşturur (bütçe, acil durdurma ve patron onayı geçerlidir). Önc
 çalışmadan açık hedef/toplantı sürüyorsa yeni dönem `skipped` olur.
 `GET /api/workforce/office` yanıtına `schedules: [{kind, enabled, next_run_at}]` eklenir.
 
+### Araçlar ve entegrasyonlar (Faz 9)
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/api/workforce/tools` | Araç kaydı: `[{id, title, access (read\|write\|external), requires_approval, executes, provider, arguments, human_action, integration{provider, configured, status (internal\|configured\|not_configured\|not_integrated), daily_limit?, calls_today?}}]` |
+| GET | `/api/workforce/tool-calls?goal_id=&status=` | Son 100 araç çağrısı (şirket kapsamlı): `id, goal_id, work_item_id, employee_id, employee, tool, access, status, arguments, result_summary, source, error_code, follow_up_item_id, created_at, finished_at`; başka şirketin `goal_id` değeri `404`, geçersiz `status` `422` |
+| POST | `/api/workforce/tool-calls/{id}/decision` | `{status: approved\|rejected}`; yalnız patron (`tools:approve` insan-yalnız işlemdir); yalnız `awaiting_approval` iken, aksi `409`; yabancı şirket `404` |
+
+Hedef ayrıntısına `limits.max_tool_calls` ve `tool_usage{tool_calls, denied, pending_approvals}`
+eklenir (`usage` alanı değişmedi). Çalışan ayrıntı/listesindeki `tools`, çalışma anında hesaplanan
+etkin araçlardır (güncel rol kataloğu ∪ kayıtlı liste − yasaklı − insan-yalnız işlemler);
+`metrics.tool_calls_today` bugünkü araç çağrı sayısıdır.
+
+Erişim sınıfları:
+- `read`: `crm.read_leads`, `discovery.read_businesses`, `opportunities.read`, `finance.read_summary`,
+  `memory.read`, `web.search` (SerpAPI), `web.fetch` (Firecrawl); `playwright.read` ve `github.read`
+  listelenir ama adaptörü yoktur (`not_integrated`).
+- `write` (yalnız dahili taslak/kayıt; dış etkisi yok): `crm.draft_proposal` (teklif `awaiting_approval`
+  olarak oluşur; müşteriye dönük kayıt olduğu için `requires_approval=true`, patron mevcut teklif karar
+  uç noktasıyla karar verir), `reports.write` (doğrulanmamış `report` hafızası), `discovery.save_results`
+  (SerpAPI sonuçlarını `source=serpapi` işletme olarak kaydeder; tekrarlar mevcut `save_listings` ile atlanır).
+- `external` (asla çalıştırılmaz; her biri `requires_approval=true`): `email.send`, `whatsapp.send`,
+  `crm.contact_customer`, `ads.publish`, `purchase.create`, `application.submit`, `github.write`,
+  `n8n.trigger`. Çağrı `awaiting_approval` olarak kaydedilir ve patrona `escalation` mesajı gider.
+  **Onay yalnız kararı kaydeder** (`approved`/`rejected`); yürütme adaptörü henüz yoktur, hiçbir dış
+  işlem yapılmaz. Gerçek yürütme gelecekteki entegrasyon fazının işidir.
+
+Araç çağrısı durumları: `requested`, `running`, `done`, `failed`, `denied` (yetkisiz/geçersiz/sınır/kota; sabit
+neden `result_summary` içinde, `error_code` kodu), `awaiting_approval`, `approved`, `rejected`,
+`not_integrated` (entegrasyon bağlı değil/kapalı).
+
+Ajan protokolü: model çıktısı isteğe bağlı `tool_requests: [{tool, arguments}]` (en çok 2 / iş öğesi) içerir.
+Her istek için çalışanın etkin aracı, parametre şeması, hedefin `max_tool_calls` sınırı ve derinlik
+(`max_depth`) denetlenir. Okuma/yazma araçları `tool_call` görevi olarak kuyruğa girer (kilit+rezervasyon /
+işlem dışı çağrı / kilit+kayıt); sonuç, aynı çalışana ait `<anahtar>.t1` alt işine (`depth+1`) `[ARAÇ …]`
+girdisi olarak verilir ve ajan yeniden çalışır. Araç sonucu gelene kadar hedef sentezlenmez. MOCK sağlayıcı
+asla araç istemez. Acil durdurma sırasında dönen araç sonucu atılır (`failed/cancelled`), hiçbir kayıt yazılmaz.
+
+#### Entegrasyon yapılandırması (ortam değişkenleri; gerçek değer yazmayın)
+
+```
+SERPAPI_ENABLED=0          # 1 = etkin
+SERPAPI_API_KEY=           # yalnız sunucu ortamında; log/DB/yanıtlara yazılmaz
+SERPAPI_DAILY_LIMIT=0      # günlük çağrı kotası; 0 = kapalı (varsayılan)
+FIRECRAWL_ENABLED=0
+FIRECRAWL_API_KEY=
+FIRECRAWL_DAILY_LIMIT=0
+```
+
+Entegrasyon yalnız `*_ENABLED=1`, anahtar ve `*_DAILY_LIMIT>0` varsa çalışır; aksi halde çağrı
+`not_integrated` olur ve ajan çıktısında eksik entegrasyonu belirtmelidir (veri uydurulmaz). Kota
+`integration_usage` tablosunda gün+sağlayıcı bazında atomik sayılır; dolunca `denied/quota_exhausted`.
+SerpAPI: 10 sn zaman aşımı, yönlendirme izlenmez, yanıt ≤1 MB. Firecrawl: `POST /v1/scrape`
+(`formats:["markdown"], onlyMainContent:true`); URL yalnız `https`, ≤2048 karakter (saklanan parametre
+≤1500), kimlik bilgisi/yerel ad/sabit IP/özel ağ yasak; içerik 8000 karaktere kısaltılır, yalnız özet ve URL saklanır.
+
 ## Sanal ofis anlık görüntüsü
 
 `GET /api/workforce/office`
@@ -115,8 +171,10 @@ toplantı oluşturur (bütçe, acil durdurma ve patron onayı geçerlidir). Önc
     "goal_progress": {"goal_id": 9, "items_done": 2, "items_total": 4},
     "last_activity_at": "2026-11-29T09:59:40+00:00",
     "messages": {"inbound": 1, "outbound": 3},
-    "tokens_today": 0, "reports": 1, "errors": 0
-  }]
+    "tokens_today": 0, "reports": 1, "errors": 0,
+    "tool_calls_today": 0, "pending_tool_approvals": 0
+  }],
+  "pending_tool_approvals": 0
 }
 ```
 
