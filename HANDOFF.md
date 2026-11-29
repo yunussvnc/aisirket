@@ -1,5 +1,20 @@
 # Devam noktası
 
+30 Kasım 2026: **EVREN canlı doğrulama.** Hesap ve arka uç çalışıyor: üç kontrollü
+istek (curl `thinking:false`; uygulama istemcisi thinking'li ve thinking'siz) HTTP 200,
+0 CR; önceki isteğin sorgusu `execution_terminal=success, charge_terminal=true,
+0 CR` (`/v1/requests/{completion id}`; x-request-id ile 404 verir). 28 Kasım hatası
+tekrarlanmadı, nedeni kanıtlanamadı. Model düşünen bir modeldir: thinking açıkken çıktı
+512, kapalıyken 156 token. Canlı kabul (hedef 5, EVREN açık) başarısız oldu: 4 çağrıdan
+3'ü `invalid_response` (çıktı tokenı sınıra dayandı: 2500/2000) veya zaman aşımı, çünkü
+**ortak geçit EVREN'e `thinking` göndermiyordu** (`EVREN_THINKING` yalnız eski yolda
+etkiliydi). Düzeltme `fix/gateway-evren-thinking` dalında (yalnız EVREN'e, yalnız
+`EVREN_THINKING` açıkça true/false ise gönderilir; boş/kesik yanıtlar `empty_content` /
+`output_truncated` kodlarıyla teşhis edilir). Üretimde düzeltme dağıtılana kadar EVREN
+kapalı tutulmalı (`EVREN_ENABLED=false`). Hedef 5 `approved` ama içi başarısız bir test
+kaydıdır (kabul betiği başarısız sonucu durmadan onayladı); API ile geri alınamaz,
+silmeyin. Günlük token kullanımı EVREN tarafında 13535; 0 CR harcandı.
+
 29 Kasım 2026 00:15 İstanbul: AI-EVREN-03 güvenli HTTP teşhis değişikliği,
 güncel sözleşme karşılaştırması ve izole testleri doğrulandı; **üretime
 dağıtılmadı**, `0012` migration üretime uygulanmadı. Üretim aynı `d7adefc`

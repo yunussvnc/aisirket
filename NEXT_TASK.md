@@ -14,6 +14,7 @@ Yeni oturumda önce bunu, sonra `WORKFORCE_RELEASE_REPORT.md`,
   erişimi ve her test için ayrı patron onayı gerekir.
 
 ## Sıradaki işlemler
+0. `fix/gateway-evren-thinking` PR'ını birleştir, onaylı paket üret, üretime uygula, sonra EVREN'i yeniden aç ve canlı kabulü (Kadıköy hedefi) tekrarla. Düzeltme dağıtılana kadar EVREN kapalı kalmalı. Ardından günlük ücretsiz beyan yenileme betiği ve Groq/NIM ekleme.
 1. Dalı main'e birleştir (ileri sarma; patron izniyle) ve GitHub Actions'ın main
    üzerindeki test + native ARM64 koşusunu doğrula (`oracle-arm64-tested` artifact).
 2. Patron onayıyla Oracle dağıtımı: yedek al, `alembic upgrade head` (0013→0019),
