@@ -238,10 +238,20 @@ Uygulanan: migration `0019` (yalnız ekleme): `tool_calls`, `integration_usage`,
 - Bilinen sınır: `discovery.save_results` SerpAPI aramasını kendisi yapar (ayrı kota çağrısı);
   `web.search` sonuçlarını ham veri olarak saklamaz, uydurma kayıt oluşmasın diye.
 
-### Faz 10 — Sanal ofis entegrasyonu · partial
-`GET /api/workforce/office` ve ajan uç noktaları hazır; sözleşme
-[WORKFORCE_API.md](WORKFORCE_API.md). Frontend dalı değiştirilmedi.
-Toplantı durumu Faz 5 ile dolar (`meetings`, `in_meeting`).
+### Faz 10 — Sanal ofis entegrasyonu · tested (denetim bekliyor)
+`GET /api/workforce/office` ve ajan uç noktaları backend'de hazırdı (sözleşme
+[WORKFORCE_API.md](WORKFORCE_API.md)); frontend şimdi bağlandı (ayrıntı
+[HQ_UI.md](HQ_UI.md), Faz 10 bölümü). Uygulanan: ofis durumları kişi düzeyinde
+`/office`'ten (eski türetme yalnız yedek), toplantı salonunda gerçek toplantılar ve
+katılımcılar, "2/4 iş" ilerleme rozeti (yüzde yok), iş öğelerinden departman
+akışları, KPI "Onay bekleyen"; çalışan çekmecesi (Profil, Görevler, Raporlar,
+Performans, Hafıza, Mesajlar; etkinleştirme, token limiti, model tercihi, hafıza
+yönetimi); Komuta'da otonom hedef paneli ve onay/red/iptal; Toplantı görünümü;
+planlı işler; Faz 9 varsa araç onayları. Backend değişmedi.
+Kabul: genişletilmiş `tests/browser-smoke.cjs` (Kadıköy senaryosu uçtan uca, MOCK
+uyarısı, `/office` ile DOM durum eşleşmesi, 390 px taşma yok, konsol hatası yok).
+Sınırlar: araç onayı çağrı sözleşmesi Faz 9 teslim edilene kadar varsayımdır;
+KPI'daki toplantı kararı sayısı son 3 tamamlanmış toplantıyla sınırlıdır.
 
 ## İlk uçtan uca senaryo sonucu (MOCK)
 "Kadıköy'deki güzellik salonlarına..." hedefi: Atlas 4 iş öğesi üretti.

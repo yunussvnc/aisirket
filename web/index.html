@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/assets/style.css">
   <script src="/assets/avatars.js" defer></script>
   <script src="/assets/hq.js" defer></script>
+  <script src="/assets/workforce.js" defer></script>
   <script src="/assets/app.js" defer></script>
 </head>
 <body>
@@ -50,6 +51,7 @@
       <nav class="rail" aria-label="Genel merkez bölümleri">
         <button type="button" data-view-link="merkez" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9Z M12 12 22 7.5 M12 12 2 7.5 M12 12v10"/></svg><span>Genel Merkez</span></button>
         <button type="button" data-view-link="komuta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8"/></svg><span>Komuta</span></button>
+        <button type="button" data-view-link="toplanti"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="7" ry="4"/><path d="M5 12v3c0 2.2 3.1 4 7 4s7-1.8 7-4v-3M12 3v2M5.5 5.5 7 7M18.5 5.5 17 7"/></svg><span>Toplantı</span></button>
         <button type="button" data-view-link="finans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 16v-5M11 16V7M16 16v-8M21 4l-5 4-5-3-5 4"/></svg><span>Finans</span></button>
         <button type="button" data-view-link="satis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h5v14H3zM10 5h5v9h-5zM17 5h4v6h-4z"/></svg><span>Satış</span></button>
         <button type="button" data-view-link="kesif"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>Keşif</span></button>
@@ -108,7 +110,47 @@
             </article>
             <article class="glass panel"><h2>Operasyon</h2><div id="operations"></div></article>
           </div>
+          <article class="glass panel wf-panel" id="wf-goals-panel" aria-labelledby="wf-title">
+            <header class="panel-head"><h2 id="wf-title">Otonom hedef (Atlas ekibi)</h2><button id="wf-refresh" class="ghost" type="button">Listeyi yenile</button></header>
+            <p class="muted">Atlas hedefi iş öğelerine böler; her iş etkin bir çalışana atanır. Etkin çalışan yoksa iş “Personel bekliyor” durumunda kalır. Çıktılar MOCK ise doğrulanmamıştır; dış iletişim yapılmaz.</p>
+            <form id="wf-goal-form">
+              <label>Otonom hedef talimatı<textarea id="wf-instruction" rows="3" maxlength="2000" placeholder="Örnek: Kadıköy’deki kuaförler için müşteri araştırma ve teklif planı hazırla"></textarea></label>
+              <div class="row"><button class="primary" id="wf-goal-submit" type="submit">Otonom hedef oluştur</button></div>
+            </form>
+            <div class="wf-split">
+              <ul id="wf-goals" class="wf-list" aria-label="Otonom hedefler"></ul>
+              <div id="wf-goal-detail" class="wf-detail"></div>
+            </div>
+          </article>
+          <article class="glass panel" id="wf-tools-panel" aria-labelledby="wf-tools-title" hidden>
+            <header class="panel-head"><h2 id="wf-tools-title">Araç onayları</h2></header>
+            <ul id="wf-tools" class="wf-list"></ul>
+          </article>
           <article class="glass panel"><h2>Hedefler ve görev zinciri</h2><ul id="goals" class="goals"></ul></article>
+          <article class="glass panel" id="wf-schedules-panel" aria-labelledby="wf-sched-title">
+            <header class="panel-head"><h2 id="wf-sched-title">Planlı işler</h2></header>
+            <p class="muted">Tüm zamanlamalar varsayılan olarak kapalıdır; yalnız siz açarsınız. Açık zamanlama hedef veya toplantı oluşturabilir, dışarıya hiçbir şey göndermez.</p>
+            <ul id="wf-schedules" class="wf-list"></ul>
+          </article>
+        </section>
+
+        <!-- TOPLANTI -->
+        <section class="view" data-view="toplanti" aria-labelledby="meet-title" hidden>
+          <div class="view-head"><div><p class="eyebrow">Dijital toplantı odası</p><h1 id="meet-title">Toplantılar</h1></div></div>
+          <div class="wf-two">
+            <article class="glass panel">
+              <h2>Yeni toplantı</h2>
+              <form id="meeting-form">
+                <label>Konu<input name="topic" maxlength="300" required></label>
+                <label>Gündem maddeleri (her satıra bir madde, en çok 8)<textarea name="agenda" rows="3" maxlength="1800"></textarea></label>
+                <fieldset id="meeting-participants"><legend>Katılımcılar (yalnız etkin çalışanlar)</legend></fieldset>
+                <label>Tur sayısı<select name="rounds"><option>1</option><option selected>2</option><option>3</option></select></label>
+                <button class="primary" type="submit">Toplantı oluştur</button>
+              </form>
+            </article>
+            <article class="glass panel"><header class="panel-head"><h2>Toplantı listesi</h2><button id="meeting-refresh" class="ghost" type="button">Listeyi yenile</button></header><ul id="meeting-list" class="wf-list" aria-label="Toplantılar"></ul></article>
+          </div>
+          <article class="glass panel" id="meeting-detail" aria-live="polite"><p class="muted">Ayrıntı için listeden bir toplantı seçin.</p></article>
         </section>
 
         <!-- FİNANS -->

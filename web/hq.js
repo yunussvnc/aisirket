@@ -19,8 +19,19 @@
     idle: {label: "Hazır · görev bekliyor", tone: "green"},
     off: {label: "Pasif · etkin değil", tone: "muted"},
     halt: {label: "Acil durdurma", tone: "red"},
+    meeting: {label: "Toplantıda", tone: "violet"},
   };
-  const TASK_KIND = {mock_plan: "Atlas planı", mock_review: "Plan incelemesi", department_execute: "Departman yürütmesi"};
+  // /api/workforce/office durumları görsel durumlara eşlenir; etiketler kişi düzeyindedir.
+  const OFFICE_STATE = {working: "work", queued: "queue", waiting_dependency: "assigned", idle: "idle", inactive: "off", emergency_stop: "halt"};
+  const OFFICE_LABEL = {work: "Görev yürütüyor", queue: "Sırada işi var", assigned: "Bağımlılık bekliyor", idle: "Hazır · iş bekliyor", off: "Pasif · etkin değil", halt: "Acil durdurma"};
+  const WF_ACTIVE = ["planning", "running", "needs_staffing", "synthesizing", "awaiting_approval"];
+  const TASK_KIND = {mock_plan: "Atlas planı", mock_review: "Plan incelemesi", department_execute: "Departman yürütmesi",
+    atlas_orchestrate: "Atlas ekip planı", agent_work: "Çalışan görevi", atlas_synthesize: "Atlas sentezi",
+    meeting_round: "Toplantı turu", meeting_conclude: "Toplantı kararı", tool_call: "Araç çağrısı"};
+  const TASK_ACTOR = {atlas_orchestrate: "Atlas", atlas_synthesize: "Atlas", mock_plan: "Atlas", mock_review: "Atlas",
+    agent_work: "Çalışan", meeting_round: "Toplantı", meeting_conclude: "Toplantı", tool_call: "Araç", department_execute: "Departman"};
+  // agent_work sonucu "[MOCK] Arda (rol, departman) ..." ile başlar; ad bilinirse aktör olarak kullanılır.
+  const workerName = (task) => (task.kind === "agent_work" && /^(?:\[[A-Z]+\]\s*)+(\S+) \(/.exec(task.result || "")?.[1]) || null;
   const TASK_STATUS = {queued: "kuyrukta", running: "çalışıyor", done: "tamamlandı", failed: "başarısız", cancelled: "iptal edildi"};
   const ASSIGN_STATUS = {assigned: "Atandı", completed: "Tamamlandı", failed: "Başarısız", cancelled: "İptal edildi"};
   const LEAD_STATUS = {discovered: "yeni aday", awaiting_approval: "teklif onay bekliyor", qualified: "nitelikli", opted_out: "iletişim kapalı"};
@@ -28,6 +39,8 @@
   const hq = {
     org: null, goals: [], assignments: new Map(), usage: new Map(), ops: null, finance: null,
     tokens: null, leads: [], businesses: [], opportunities: [], timer: null, zoom: 1, loaded: false,
+    office: null, officeById: new Map(), wfGoals: [], wfDetails: new Map(), meetings: [], pendingDecisions: 0,
+    toolCalls: null, wfMessages: new Map(),
   };
 
   const $ = (selector) => document.querySelector(selector);
@@ -50,7 +63,7 @@
   async function api(path) {
     const response = await fetch(path, {headers: {Accept: "application/json"}});
     if (response.status === 401) { stop(); throw new Error("401"); }
-    if (!response.ok) throw new Error(path);
+    if (!response.ok) { const error = new Error(path); error.status = response.status; throw error; }
     return response.json();
   }
   const safe = (promise, fallback) => promise.catch((error) => {
@@ -78,6 +91,7 @@
         safe(api("/api/opportunities"), []),
       ]);
       Object.assign(hq, {goals, ops, finance, tokens, leads, businesses, opportunities});
+      await refreshWorkforce();
       // Ayrıntı yalnız son hedefler ve sağlayıcı kaydı olanlar için alınır (sunucu yükü sınırlı).
       const recent = goals.slice(0, 8);
       const withProvider = goals.slice(0, 20).filter((goal) => goal.tasks.some((task) => task.evren_status));
@@ -93,6 +107,45 @@
     }
   }
 
+  // Kişi düzeyi veri: ofis anlık görüntüsü, iş gücü hedefleri (en çok 3 etkin hedefin ayrıntısı),
+  // toplantılar ve (varsa) araç onayları. Her biri başarısız olursa eski türetmeye düşülür.
+  // Araç onayı uç noktası isteğe bağlıdır: varlığı bir kez OpenAPI şemasından okunur (404 gürültüsü olmaz).
+  async function toolCallsSupported() {
+    if (hq.toolApi === undefined) {
+      try {
+        const schema = await (await fetch("/openapi.json", {headers: {Accept: "application/json"}})).json();
+        hq.toolApi = Boolean(schema.paths && schema.paths["/api/workforce/tool-calls"]);
+      } catch { hq.toolApi = false; }
+    }
+    return hq.toolApi;
+  }
+
+  async function refreshWorkforce() {
+    const toolsOn = await toolCallsSupported();
+    const [office, wfGoals, meetings, toolCalls] = await Promise.all([
+      safe(api("/api/workforce/office"), null), safe(api("/api/workforce/goals"), []),
+      safe(api("/api/workforce/meetings"), []),
+      toolsOn ? safe(api("/api/workforce/tool-calls?status=awaiting_approval"), null) : null,
+    ]);
+    hq.office = office;
+    hq.officeById = new Map((office?.employees || []).map((row) => [row.employee_id, row]));
+    hq.wfGoals = wfGoals;
+    hq.meetings = meetings;
+    hq.toolCalls = Array.isArray(toolCalls) ? toolCalls.filter((row) => !row.status || row.status === "awaiting_approval") : null;
+    const active = wfGoals.filter((goal) => WF_ACTIVE.includes(goal.status)).slice(0, 3);
+    const details = await Promise.all(active.map(async (goal) => [goal.id, await safe(api(`/api/workforce/goals/${goal.id}`), null)]));
+    hq.wfDetails = new Map(details.filter(([, detail]) => detail));
+    // Zengin faaliyet akışı için aynı ≤3 hedefin şirket içi mesajları.
+    const messages = await Promise.all(active.map(async (goal) => [goal.id, await safe(api(`/api/workforce/goals/${goal.id}/messages`), [])]));
+    hq.wfMessages = new Map(messages);
+    // Patron kararı bekleyen toplantı maddeleri: en çok 3 son tamamlanmış toplantının ayrıntısı.
+    const concluded = meetings.filter((row) => row.status === "concluded").slice(0, 3);
+    const decisions = await Promise.all(concluded.map((row) => safe(api(`/api/workforce/meetings/${row.id}`), null)));
+    hq.pendingDecisions = decisions.flatMap((row) => row?.decisions || [])
+      .filter((row) => row.status === "open" && (row.requires_patron || row.kind === "approval_required")).length;
+    document.dispatchEvent(new CustomEvent("hq:workforce"));
+  }
+
   function start(org) {
     hq.org = org;
     $("#hq-status-strip").hidden = false;
@@ -106,6 +159,7 @@
     clearInterval(hq.timer);
     hq.timer = null;
     hq.org = null;
+    hq.toolApi = undefined;
     $("#hq-status-strip").hidden = true;
     closeDrawer();
   }
@@ -137,7 +191,16 @@
   }
   function isAtlas(employee) { return employee.department_id === null && employee.manager_id === null; }
 
+  const officeEntry = (employee) => hq.officeById.get(employee.id) || null;
+  const stateLabel = (key) => (hq.office && OFFICE_LABEL[key]) || STATE[key].label;
+  const inMeeting = (employee) => Boolean(officeEntry(employee)?.in_meeting);
   function employeeState(employee) {
+    const entry = officeEntry(employee);
+    if (entry && OFFICE_STATE[entry.state]) return OFFICE_STATE[entry.state];
+    return legacyState(employee);
+  }
+  // /api/workforce/office alınamazsa eski departman düzeyi türetme kullanılır.
+  function legacyState(employee) {
     if (hq.ops?.stopped) return "halt";
     if (!employee.active) return "off";
     const tasks = allTasks();
@@ -272,9 +335,13 @@
 
   function workstation(parent, employee, desk, accent, {big = false} = {}) {
     const state = employeeState(employee);
+    const away = inMeeting(employee);
+    const entry = officeEntry(employee);
+    const progress = entry?.goal_progress;
+    const progressText = progress ? `${progress.items_done}/${progress.items_total} iş` : "";
     const g = el("g", {
-      class: `ws state-${state}`, "data-employee": employee.id, tabindex: 0, role: "button",
-      "aria-label": `${employee.name}, ${employee.role}. ${STATE[state].label}. Profili aç.`,
+      class: `ws state-${state}${away ? " in-meeting" : ""}`, "data-employee": employee.id, tabindex: 0, role: "button",
+      "aria-label": `${employee.name}, ${employee.role}. ${stateLabel(state)}.${away ? " Toplantıda." : ""}${progressText ? " Hedef ilerlemesi " + progressText + "." : ""} Profili aç.`,
     }, parent);
     g.style.setProperty("--accent", accent);
     const {x, y, w, d} = desk;
@@ -314,6 +381,10 @@
     const beacon = el("g", {class: "beacon", transform: `translate(${(sx + 22 * S).toFixed(1)} ${(top + 8).toFixed(1)})`}, g);
     el("circle", {r: 7, class: "beacon-ring"}, beacon);
     el("circle", {r: 3.2, class: "beacon-dot"}, beacon);
+    // gerçek veriden gelen rozetler: hedef ilerlemesi (iş sayısı, yüzde değil) ve toplantı
+    let chipY = top + 6;
+    if (progressText) { chip(g, sx + 31 * S, chipY, progressText, "cyan"); chipY += 15; }
+    if (away) chip(g, sx + 31 * S, chipY, "Toplantıda", "violet");
     // isim plakası
     const [tx, ty] = iso(x + w / 2, y + d, 0);
     const tag = el("g", {class: "nametag", transform: `translate(${tx.toFixed(1)} ${(ty + 10).toFixed(1)})`}, g);
@@ -325,6 +396,16 @@
     g.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openEmployee(employee.id); } });
     return {g, depth: x + y + d, state};
   }
+
+  function chip(parent, x, y, text, tone) {
+    const g = el("g", {class: "chip-svg", "data-tone": tone, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`}, parent);
+    el("rect", {x: 0, y: -8, width: text.length * 5.3 + 10, height: 13, rx: 6.5, class: "chip-svg-bg"}, g);
+    const t = el("text", {x: 5, y: 1.5, class: "chip-svg-text"}, g);
+    t.textContent = text;
+    return g;
+  }
+
+  const clip = (text, max) => (text.length > max ? text.slice(0, max - 1) + "…" : text);
 
   function drawOffice() {
     const svg = $("#hq-office");
@@ -383,7 +464,8 @@
     floorRect(floorLayer, A, "var(--room-floor)", ATLAS_ACCENT).classList.add("room-floor");
     el("ellipse", {cx: iso(A.x + A.w / 2, A.y + A.d / 2)[0], cy: iso(A.x + A.w / 2, A.y + A.d / 2)[1], rx: 140, ry: 70, fill: "url(#g-spot)"}, floorLayer);
     walls(floorLayer, A, ATLAS_ACCENT);
-    const activeGoals = hq.goals.filter((goal) => goal.tasks.some((t) => ["queued", "running"].includes(t.status))).length;
+    const activeGoals = hq.goals.filter((goal) => goal.tasks.some((t) => ["queued", "running"].includes(t.status))).length
+      + hq.wfGoals.filter((goal) => ["planning", "running", "needs_staffing", "synthesizing"].includes(goal.status)).length;
     // hologram masası
     const [hx, hy] = iso(A.x + 9.2, A.y + 3, 0);
     const holo = el("g", {class: "holo"});
@@ -397,7 +479,7 @@
     hs.textContent = activeGoals ? "aktif hedef" : "aktif hedef yok";
     if (atlas) objects.push(workstation(svg, atlas, {x: A.x + 1.6, y: A.y + 3.2, w: 4.6, d: 1.8}, ATLAS_ACCENT, {big: true}));
     plant(floorLayer, A.x + 9, A.y + .6);
-    labels.push([iso(A.x + A.w / 2, A.y, 74), "Atlas · Genel Müdür", atlas ? STATE[employeeState(atlas)].label : "", ATLAS_ACCENT]);
+    labels.push([iso(A.x + A.w / 2, A.y, 74), "Atlas · Genel Müdür", atlas ? stateLabel(employeeState(atlas)) : "", ATLAS_ACCENT]);
 
     // Toplantı salonu
     const M = LAYOUT.meeting;
@@ -412,14 +494,31 @@
     }
     el("ellipse", {cx: mx, cy: my - 2, rx: 54, ry: 26, class: "meeting-side"}, meeting);
     el("ellipse", {cx: mx, cy: my - 12, rx: 54, ry: 26, class: "meeting-top"}, meeting);
-    const runningGoal = hq.goals.find((goal) => goal.tasks.some((t) => ["queued", "running"].includes(t.status)));
-    if (runningGoal) {
+    const liveMeetings = hq.office ? hq.office.meetings : [];
+    const runningGoal = hq.office ? null : hq.goals.find((goal) => goal.tasks.some((t) => ["queued", "running"].includes(t.status)));
+    const seated = [...new Set(liveMeetings.flatMap((row) => row.participants))].map((id) => employees.find((row) => row.id === id)).filter(Boolean);
+    if (liveMeetings.length || runningGoal) {
       el("polygon", {points: `${mx - 28},${my - 12} ${mx + 28},${my - 12} ${mx + 40},${my - 76} ${mx - 40},${my - 76}`, fill: "url(#g-beam)", class: "holo-beam"}, meeting);
       const mt = el("text", {x: mx, y: my - 80, class: "holo-sub strong"}, meeting);
-      mt.textContent = "Gündem · #" + runningGoal.id;
+      mt.textContent = liveMeetings.length ? "Toplantı · " + clip(liveMeetings[0].topic, 22) : "Gündem · #" + runningGoal.id;
+    }
+    // gerçek katılımcılar sandalyelerde oturur (masalarındaki kişi soluk görünür)
+    seated.slice(0, 8).forEach((employee, i) => {
+      const angle = (i / 8) * Math.PI * 2;
+      const cx = mx + Math.cos(angle) * 62, cy = my + Math.sin(angle) * 31;
+      const person = el("g", {class: "meeting-person", transform: `translate(${(cx - 14).toFixed(1)} ${(cy - 38).toFixed(1)}) scale(.44)`}, meeting);
+      person.append(window.Avatars.portrait(employee.name));
+    });
+    if (seated.length > 8) {
+      const more = el("text", {x: mx, y: my + 52, class: "holo-sub"}, meeting);
+      more.textContent = `+${seated.length - 8} katılımcı`;
     }
     objects.push({g: meeting, depth: M.x + M.y + 4});
-    labels.push([iso(M.x + M.w / 2, M.y, 74), "Toplantı Salonu", runningGoal ? "Hedef görüşülüyor" : "Gündem boş", "#9b7bff"]);
+    const first = liveMeetings[0];
+    const meetingSub = hq.office
+      ? (first ? `${clip(first.topic, 24)} · ${first.status === "running" ? "tur " + first.round : "planlandı"}${liveMeetings.length > 1 ? " · +" + (liveMeetings.length - 1) : ""}` : "Toplantı yok")
+      : (runningGoal ? "Hedef görüşülüyor" : "Gündem boş");
+    labels.push([iso(M.x + M.w / 2, M.y, 74), "Toplantı Salonu", meetingSub, "#9b7bff"]);
 
     // Departman alanları
     departments.forEach((department, index) => {
@@ -477,17 +576,23 @@
   }
 
   // Atlas odasından departman alanlarına koridor üzerinden görev akışı çizgileri.
+  const ITEM_PRIORITY = ["running", "queued", "unstaffed", "blocked", "failed", "done"];
   function flowData() {
     const departments = hq.org.departments;
+    const items = [...hq.wfDetails.values()].flatMap((goal) => goal.items.map((item) => ({...item, goalId: goal.id})));
     return departments.map((department, index) => {
       const assignments = deptAssignments(department.name);
       const steps = planSteps(department.name);
-      const status = assignments.some((row) => row.status === "assigned" && row.execution_task_id) ? "running"
+      const mine = items.filter((item) => item.department === department.name && item.status !== "cancelled");
+      const itemStatus = ITEM_PRIORITY.find((status) => mine.some((item) => item.status === status)) || null;
+      // Gerçek iş öğeleri varsa onlar belirler; yoksa eski departman görevleri ve plan adımları.
+      const status = itemStatus
+        || (assignments.some((row) => row.status === "assigned" && row.execution_task_id) ? "running"
         : assignments.some((row) => row.status === "assigned") ? "assigned"
         : assignments.some((row) => row.status === "failed") ? "failed"
         : assignments.some((row) => row.status === "completed") ? "completed"
-        : steps.length ? "planned" : null;
-      return {department, index, assignments, steps, status};
+        : steps.length ? "planned" : null);
+      return {department, index, assignments, steps, items: mine, status};
     });
   }
 
@@ -514,7 +619,7 @@
       g.style.setProperty("--accent", accent);
       el("path", {d, class: "flow-glow"}, g);
       el("path", {d, class: "flow-line"}, g);
-      if (["running", "assigned", "planned"].includes(flow.status)) {
+      if (["running", "assigned", "planned", "queued"].includes(flow.status)) {
         const packet = el("circle", {r: 3.4, class: "flow-packet"}, g);
         const motion = el("animateMotion", {dur: flow.status === "running" ? "2.4s" : "4.8s", repeatCount: "indefinite", path: d}, packet);
         motion.setAttribute("rotate", "auto");
@@ -523,6 +628,14 @@
   }
 
   // ---------------------------------------------------------------- paneller
+  // Patron onayı bekleyenler: hedefler + toplantı kararları + (varsa) araç çağrıları.
+  function pendingApprovals() {
+    const goals = hq.wfGoals.filter((goal) => goal.status === "awaiting_approval").length;
+    const decisions = hq.pendingDecisions;
+    const tools = hq.toolCalls ? hq.toolCalls.length : 0;
+    return {total: goals + decisions + tools, detail: `${goals} hedef · ${decisions} karar${hq.toolCalls ? " · " + tools + " araç" : ""}`};
+  }
+
   function renderKpis() {
     const employees = hq.org.employees;
     const states = employees.map(employeeState);
@@ -530,9 +643,10 @@
     const company = hq.tokens?.company;
     const items = [
       ["Aktif ekip", `${employees.filter((row) => row.active).length}/${employees.length}`, "etkin çalışan profili"],
-      ["Görevde", String(states.filter((s) => ["work", "assigned", "plan", "review"].includes(s)).length), "gerçek görev durumu"],
+      ["Görevde", String(states.filter((s) => ["work", "assigned", "plan", "review"].concat(hq.office ? ["queue"] : []).includes(s)).length), hq.office ? `${states.filter((s) => s === "work").length} çalışıyor` : "gerçek görev durumu"],
       ["Kuyruk", String(tasks.filter((t) => t.status === "queued").length), `${tasks.filter((t) => t.status === "running").length} çalışıyor`],
       ["Tamamlanan", String(tasks.filter((t) => t.status === "done").length), `${hq.goals.length} hedeften`],
+      ["Onay bekleyen", String(pendingApprovals().total), pendingApprovals().detail],
       ["Bugünkü token", company ? `${number.format(company.reported_tokens)}` : "—", company ? `limit ${number.format(company.limit_tokens)}` : "bilgi yok"],
       ["Kullanılabilir bütçe", hq.finance ? money.format(hq.finance.available_kurus / 100) : "—", hq.finance ? "limit " + money.format(hq.finance.limit_kurus / 100) : ""],
     ];
@@ -547,11 +661,11 @@
   }
 
   function renderLegend() {
-    const used = ["plan", "work", "assigned", "queue", "idle", "off", "halt"];
+    const used = hq.office ? ["work", "queue", "assigned", "idle", "off", "halt", "meeting"] : ["plan", "work", "assigned", "queue", "idle", "off", "halt"];
     $("#hq-legend").replaceChildren(...used.map((key) => {
       const item = h("span", "legend-item");
       item.dataset.tone = STATE[key].tone;
-      item.append(h("i"), document.createTextNode(STATE[key].label));
+      item.append(h("i"), document.createTextNode(stateLabel(key)));
       return item;
     }));
   }
@@ -568,13 +682,20 @@
         items.push({tone: usage.status === "ok" ? "cyan" : "amber", title: `EVREN · ${usage.model}`,
           body: usage.status === "ok" ? `Gerçek yanıt · ${usage.total_tokens ?? "?"} token` : `Durum: ${usage.status}`, tag: "#" + goal.id});
       }
+      const messages = hq.wfMessages.get(goal.id) || [];
+      for (const message of [...messages].reverse().slice(0, 10)) {
+        const text = message.body.length > 140 ? message.body.slice(0, 139) + "…" : message.body;
+        items.push({tone: message.kind === "escalation" ? "amber" : message.kind === "result" || message.kind === "report" ? "green" : "violet",
+          title: `${message.sender} → ${message.recipient}`, body: text, tag: "#" + goal.id});
+      }
       for (const task of [...goal.tasks].reverse()) {
+        if (messages.length && ["atlas_orchestrate", "agent_work", "atlas_synthesize"].includes(task.kind)) continue;
         const plan = task.kind === "mock_plan" ? parsePlan(task.result) : null;
-        const actor = task.kind === "department_execute" ? "Departman" : "Atlas";
-        let body = TASK_KIND[task.kind] || task.kind;
-        if (plan) body += ` · ${plan.source} · ${plan.steps.map((step) => step.department).join(" → ")}`;
+        const actor = workerName(task) || TASK_ACTOR[task.kind] || "Atlas";
+        let body = goal.instruction;
+        if (plan) body = (TASK_KIND[task.kind] || task.kind) + ` · ${plan.source} · ${plan.steps.map((step) => step.department).join(" → ")}`;
         items.push({tone: task.status === "done" ? "green" : task.status === "running" ? "cyan" : task.status === "queued" ? "amber" : task.status === "failed" ? "red" : "muted",
-          title: `${actor} · ${TASK_KIND[task.kind] || task.kind} ${TASK_STATUS[task.status] || task.status}`, body: body === TASK_KIND[task.kind] ? goal.instruction : body, tag: "#" + goal.id});
+          title: `${actor} · ${TASK_KIND[task.kind] || task.kind} ${TASK_STATUS[task.status] || task.status}`, body, tag: "#" + goal.id});
       }
       items.push({tone: "gold", title: "Patron yeni hedef verdi", body: goal.instruction, tag: "#" + goal.id});
     }
@@ -600,7 +721,8 @@
   }
 
   function renderFlows() {
-    const labels = {running: "Yürütülüyor", assigned: "Atandı", failed: "Başarısız", completed: "Tamamlandı", planned: "Atlas planında"};
+    const labels = {running: "Yürütülüyor", assigned: "Atandı", failed: "Başarısız", completed: "Tamamlandı", planned: "Atlas planında",
+      queued: "Sırada", blocked: "Bağımlılık bekliyor", unstaffed: "Personel bekliyor", done: "Tamamlandı"};
     const flows = flowData().filter((flow) => flow.status);
     if (!flows.length) {
       $("#hq-flows").replaceChildren(h("li", "empty", "Atlas henüz bir departmana görev yönlendirmedi."));
@@ -611,7 +733,9 @@
       row.style.setProperty("--accent", ACCENTS[flow.index % ACCENTS.length]);
       const path = h("div", "flow-path");
       path.append(h("span", "node", "Atlas"), h("span", "wire"), h("span", "node", flow.department.name));
-      const meta = h("small", "", `${labels[flow.status]} · ${flow.assignments.length} görev · ${flow.steps.length} plan adımı`);
+      const meta = h("small", "", flow.items.length
+        ? `${labels[flow.status]} · ${flow.items.length} iş · ${flow.items.filter((item) => item.status === "done").length} bitti`
+        : `${labels[flow.status]} · ${flow.assignments.length} görev · ${flow.steps.length} plan adımı`);
       row.append(path, meta);
       row.onclick = () => openDepartment(flow.department.id);
       return row;
@@ -721,7 +845,10 @@
     renderFlows();
     renderDepartments();
     renderFinance();
-    $("#hq-note").textContent = "Durumlar canlı veriden türetilir: çalışan etkinliği, Atlas kuyruğu, departman görevleri ve acil durdurma. Görev ataması şu an departman düzeyinde tutulur.";
+    $("#hq-note").textContent = hq.office
+      ? "Durumlar /api/workforce/office anlık görüntüsünden gelir: kişinin kendi iş öğesi, toplantı katılımı ve acil durdurma. İlerleme gerçek iş sayısıdır, yüzde değildir."
+      : "Kişi düzeyi veri alınamadı; durumlar departman görevlerinden türetildi (yedek mod). Görev ataması bu modda departman düzeyindedir.";
+    document.dispatchEvent(new CustomEvent("hq:rendered"));
     const open = $("#hq-drawer").dataset.open;
     if (open && !$("#hq-drawer").hidden) {
       const [kind, id] = open.split(":");
@@ -741,6 +868,17 @@
     $("#hq-scrim").hidden = false;
     requestAnimationFrame(() => drawer.classList.add("open"));
   }
+  // Çekmece açıkken Tab odağı çekmece içinde döner (aria-modal sözleşmesi).
+  function trapFocus(event) {
+    const drawer = $("#hq-drawer");
+    const nodes = [...drawer.querySelectorAll("button, input, select, textarea, summary, a[href]")]
+      .filter((node) => !node.disabled && !node.closest("[hidden]") && node.offsetParent !== null);
+    if (!nodes.length) return;
+    const first = nodes[0], last = nodes[nodes.length - 1];
+    if (!drawer.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+    else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
   function closeDrawer() {
     const drawer = $("#hq-drawer");
     if (!drawer || drawer.hidden) return;
@@ -752,7 +890,7 @@
   }
 
   function statePill(state) {
-    const pill = h("span", "pill", STATE[state].label);
+    const pill = h("span", "pill", stateLabel(state));
     pill.dataset.tone = STATE[state].tone;
     pill.prepend(h("i"));
     return pill;
@@ -820,6 +958,11 @@
   }
 
   function openEmployee(id, tab = "profil", silent = false) {
+    if (window.WF?.openEmployee) return window.WF.openEmployee(id, tab, silent);
+    return openEmployeeLegacy(id, tab, silent);
+  }
+
+  function openEmployeeLegacy(id, tab = "profil", silent = false) {
     const employee = hq.org?.employees.find((row) => row.id === id);
     if (!employee) return;
     if (!silent) hq.drawerTab = tab;
@@ -943,7 +1086,7 @@
   }
 
   // ---------------------------------------------------------------- gezinme, yakınlaştırma
-  const VIEWS = ["merkez", "komuta", "finans", "satis", "kesif", "firsat", "ekip"];
+  const VIEWS = ["merkez", "komuta", "toplanti", "finans", "satis", "kesif", "firsat", "ekip"];
   function route() {
     const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "merkez";
     document.querySelectorAll(".view").forEach((section) => { section.hidden = section.dataset.view !== view; });
@@ -975,7 +1118,11 @@
     route();
     $("#hq-drawer-close").onclick = closeDrawer;
     $("#hq-scrim").onclick = closeDrawer;
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDrawer(); });
+    document.addEventListener("keydown", (event) => {
+      if (document.querySelector("dialog[open]")) return; // onay penceresi kendi Escape/odak yönetimini yapar
+      if (event.key === "Escape") closeDrawer();
+      if (event.key === "Tab" && !$("#hq-drawer").hidden) trapFocus(event);
+    });
     $("#hq-zoom-in").onclick = () => setZoom(hq.zoom + .4);
     $("#hq-zoom-out").onclick = () => setZoom(hq.zoom - .4);
     $("#hq-zoom-reset").onclick = () => setZoom(1);
@@ -1004,5 +1151,13 @@
   document.addEventListener("hq:logout", stop);
   document.addEventListener("hq:changed", () => refresh());
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  window.HQ = {refresh, state: hq};
+  const accentOf = (employee) => {
+    const department = departmentOf(employee);
+    const index = department ? hq.org.departments.indexOf(department) : -1;
+    return index >= 0 ? ACCENTS[index % ACCENTS.length] : ATLAS_ACCENT;
+  };
+  window.HQ = {
+    refresh, state: hq, h, STATE, stateLabel, statePill, employeeState, inMeeting, officeEntry, departmentOf, isAtlas, accentOf,
+    showDrawer, closeDrawer, tabs, openEmployee, openEmployeeLegacy, openDepartment, number,
+  };
 })();
