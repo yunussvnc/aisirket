@@ -223,7 +223,8 @@ def test_gateway_meeting_labels_sources_accounts_tokens_and_validates_decisions(
     payloads = router.user_payloads()
     assert payloads[0]["previous_turns"] == [] and payloads[0]["topic"] == "Kadıköy kampanya yaklaşımı"
     assert payloads[0]["agenda"] == ["Hedef kitle", "Bütçe"]
-    assert payloads[0]["memories"] == ["[DOĞRULANMIŞ] Fiyatlar yalnız patron onayıyla paylaşılır."]
+    assert payloads[0]["memories"] == [{"label": "[DOĞRULANMIŞ]", "kind": "business_rule",
+                                        "content": "Fiyatlar yalnız patron onayıyla paylaşılır."}]  # yapılandırılmış
     assert "memories" not in payloads[1]  # Eren'in hafızası yok
     assert payloads[1]["previous_turns"][0]["employee"] == "Ece" and payloads[1]["previous_turns"][0]["source"] == "GROQ"
     assert len(payloads[5]["previous_turns"]) == 5 and "turns" in payloads[6]
@@ -352,6 +353,7 @@ def test_goal_linked_meeting_counts_against_goal_call_and_message_limits(env):
         run = db.get_one(GoalRun, goal)
         base_calls, base_messages = run.agent_calls, run.message_count
         run.max_agent_calls, run.max_messages = base_calls + 3, base_messages + 2
+        run.status = "running"  # toplantı yalnız etkin hedefe bağlanır
     meeting = new_meeting(client, goal_id=goal)
     drain(engine, None)
     info = detail(client, meeting)
@@ -465,6 +467,8 @@ def test_goal_cancel_ends_meeting_through_sweep(env):
     goal = new_goal(client)
     drain(engine, None)
     activate(client, "Ece")
+    with Session(engine) as db, db.begin():
+        db.get_one(GoalRun, goal).status = "running"  # toplantı yalnız etkin hedefe bağlanır
     meeting = new_meeting(client, goal_id=goal)
     with Session(engine) as db, db.begin():  # hedefin kuyruktaki görevleri iptal edilir
         db.execute(text("UPDATE tasks SET status = 'cancelled' WHERE meeting_id = :id"), {"id": meeting})
@@ -537,3 +541,133 @@ def test_tenant_isolation_and_authentication(env, database):
     client.delete("/api/session")
     assert client.get("/api/workforce/meetings").status_code == 401
     assert client.get(f"/api/workforce/meetings/{meeting}").status_code == 401
+
+
+# --- Faz 5 denetim düzeltmeleri ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "DIŞ ajansa iş ver", "YAYINLA", "SATIN AL 10 lisans", "harcama yap", "ilan ver", "mail at", "mesaj at",
+    "telefonla ara", "fatura kes", "Instagram paylaş", "Dış kaynak kullan", "dışarıdan hizmet al", "MÜŞTERİYE yaz",
+    "GÖNDER", "ÖDEME yap", "REKLAM ver", "BAŞVURU yap", "E-POSTA at", "EPOSTA at", "WhatsApp'tan yaz", "SMS gönder",
+    "sözleşme imzala", "kampanya başlat", "TEKLİF hazırla", "Ara", "arama yap", "gMail ile bildir",
+])
+def test_needs_patron_is_turkish_fold_aware(text):
+    assert meetings.needs_patron(text) is True, text
+
+
+@pytest.mark.parametrize("text", [
+    "Haftalık durum toplantısı yapılacak", "Iç düzenleme yapılacak", "Çerçeve bütçe çalışması", "İç denetim planı",
+    "Arayüz tasarımı gözden geçirilecek", "Kadıköy haritası çıkarılacak", None, "",
+])
+def test_needs_patron_does_not_flag_ordinary_text(text):
+    assert meetings.needs_patron(text) is False, text
+
+
+def test_every_action_decision_requires_the_patron(env):
+    engine, client = env
+    set_budget(engine)
+    conclusion = {"summary": "Özet.", "decisions": [
+        {"kind": "action", "content": "Haftalık raporu hazırla", "requires_patron": False},
+        {"kind": "decision", "content": "Toplantı saati sabah olsun", "requires_patron": False},
+        {"kind": "action", "content": "DIŞ ajansa iş ver", "requires_patron": False}]}
+    meeting = new_meeting(client)
+    drain(engine, Router(conclusion=conclusion).provider())
+    flags = {row["content"]: row["requires_patron"] for row in detail(client, meeting)["decisions"]}
+    assert flags == {"Haftalık raporu hazırla": True, "Toplantı saati sabah olsun": False, "DIŞ ajansa iş ver": True}
+
+
+def test_goal_linked_meeting_requires_active_goal_and_charges_goal_tokens(env):
+    engine, client = env
+    set_budget(engine)
+    activate(client, "Ece", "Eren")
+    goal = new_goal(client, token_budget=60000)
+    # Hedef henüz planlanıyor (etkin değil): 422.
+    assert client.post("/api/workforce/meetings", json={"topic": "Konu", "goal_id": goal}).status_code == 422
+    drain(engine, None)  # MOCK ile tamamlanır: onay bekliyor (etkin değil)
+    assert client.post("/api/workforce/meetings", json={"topic": "Konu", "goal_id": goal}).status_code == 422
+    with Session(engine) as db, db.begin():
+        db.get_one(GoalRun, goal).status = "running"
+    meeting = new_meeting(client, goal_id=goal)
+    router = Router()
+    drain(engine, router.provider())
+    info = detail(client, meeting)
+    assert info["status"] == "concluded" and info["usage"]["tokens_used"] == 7000
+    with Session(engine) as db:
+        run = db.get_one(GoalRun, goal)
+        assert run.tokens_used == 7000 and run.tokens_reserved == 0  # toplantı çağrıları hedef bütçesinden düştü
+    # Hedef token bütçesi toplantı rezervasyonunu karşılamıyorsa çağrı yapılmaz.
+    with Session(engine) as db, db.begin():
+        db.get_one(GoalRun, goal).token_budget = 7500
+    second, router = new_meeting(client, goal_id=goal), Router()
+    drain(engine, router.provider())
+    info = detail(client, second)
+    assert router.hits == [] and info["status"] == "concluded" and meetings.REASON_LIMIT in info["note"]
+    with Session(engine) as db, db.begin():
+        db.get_one(GoalRun, goal).token_budget = 1000
+    assert client.post("/api/workforce/meetings", json={"topic": "Konu", "goal_id": goal}).status_code == 422
+
+
+def test_stopped_goal_blocks_meeting_calls_at_runtime(env):
+    engine, client = env
+    set_budget(engine)
+    activate(client, "Ece", "Eren")
+    goal = new_goal(client)
+    drain(engine, None)
+    with Session(engine) as db, db.begin():
+        db.get_one(GoalRun, goal).status = "running"
+    meeting = new_meeting(client, goal_id=goal)
+    with Session(engine) as db, db.begin():
+        db.get_one(GoalRun, goal).status = "stopped"  # toplantı oluştuktan sonra hedef durduruldu
+    router = Router()
+    drain(engine, router.provider())
+    info = detail(client, meeting)
+    assert router.hits == [] and info["status"] == "concluded" and meetings.REASON_GOAL in info["note"]
+    assert info["source"] == "MOCK" and info["usage"]["tokens_used"] == 0
+    with Session(engine) as db:
+        run = db.get_one(GoalRun, goal)
+        assert run.tokens_reserved == 0 and run.tokens_used == 0
+
+
+def test_meeting_retry_waits_for_breaker_opening_time_capped_at_one_hour(env):
+    from datetime import UTC, datetime, timedelta
+
+    from backend.llm_gateway import CallOutcome
+    from backend.models import ProviderHealth
+    engine, client = env
+    set_budget(engine)
+    router = Router()
+    gate = router.gateway()
+    now = datetime.now(UTC)
+    with Session(engine) as db, db.begin():
+        for _ in range(3):
+            gate.record_outcome(db, "groq", CallOutcome("timeout", retry_after=1500), now)
+        opened = db.get_one(ProviderHealth, "groq").opened_until
+    meeting = new_meeting(client)
+    drain(engine, GatewayAgentProvider(gate))
+    task = meeting_tasks(engine, meeting, meetings.ROUND)[0]
+    assert task.status == "queued" and task.attempts == 1 and router.hits == []
+    assert abs((task.available_at - opened).total_seconds()) < 5  # 2 sn değil, kesicinin açılma anı
+    with Session(engine) as db, db.begin():
+        db.get_one(ProviderHealth, "groq").opened_until = datetime.now(UTC) + timedelta(hours=10)
+        db.execute(text("UPDATE tasks SET available_at = now() WHERE meeting_id = :m"), {"m": meeting})
+    drain(engine, GatewayAgentProvider(gate))
+    task = meeting_tasks(engine, meeting, meetings.ROUND)[0]
+    remaining = (task.available_at - datetime.now(UTC)).total_seconds()
+    assert task.attempts == 2 and 3000 < remaining <= 3605
+
+
+def test_duplicate_participant_names_leave_decision_owner_empty(env):
+    engine, client = env
+    set_budget(engine)
+    activate(client, "Ece", "Eren")
+    with Session(engine) as db, db.begin():
+        db.execute(text("UPDATE employees SET name = 'Ece' WHERE name = 'Eren'"))
+    conclusion = {"summary": "Özet.", "decisions": [
+        {"kind": "decision", "content": "Ece sahibi olsun", "owner_name": "Ece", "requires_patron": False},
+        {"kind": "decision", "content": "Atlas sahibi olsun", "owner_name": "Atlas", "requires_patron": False}]}
+    meeting = new_meeting(client)
+    drain(engine, Router(conclusion=conclusion).provider())
+    rows = {row["content"]: row for row in detail(client, meeting)["decisions"]}
+    assert rows["Ece sahibi olsun"]["owner_employee_id"] is None  # belirsiz ad: sahip atanmaz
+    assert rows["Atlas sahibi olsun"]["owner_employee_id"] == eid(client, "Atlas")
+    assert meetings.validate_conclusion(json.dumps(conclusion), {"ece": None, "atlas": 7})[1][0].owner_id is None
