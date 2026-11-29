@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
-from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Operations, Opportunity, Proposal, ProviderUsage, Task, User
+from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Meeting, Operations, Opportunity, Proposal, ProviderUsage, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.pilot import pilot_snapshot
 from backend.sales import catalog, recommend
@@ -130,7 +130,9 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
 
     @app.get("/api/goals")
     def goals(db: Db, user: Patron) -> list[dict[str, object]]:
-        records = db.scalars(select(Goal).where(Goal.company_id == user.company_id).order_by(Goal.id.desc()))
+        hidden = select(Meeting.queue_goal_id).where(Meeting.goal_id.is_(None))  # toplantıya özel kuyruk hedefleri
+        records = db.scalars(select(Goal).where(Goal.company_id == user.company_id, Goal.id.not_in(hidden))
+                             .order_by(Goal.id.desc()))
         return [
             {"id": goal.id, "instruction": goal.instruction, "tasks": [
                 {"kind": task.kind, "status": task.status, "result": task.result, "evren_status": provider_status}

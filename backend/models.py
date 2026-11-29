@@ -73,6 +73,8 @@ class Task(Base):
     available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     result: Mapped[str | None] = mapped_column(String(2200))
+    # Faz 5: toplantı görevleri (meeting_round / meeting_conclude) ait oldukları toplantıyı gösterir.
+    meeting_id: Mapped[int | None] = mapped_column(ForeignKey("meetings.id", name="fk_tasks_meeting"), index=True)
 
 
 class AuditEvent(Base):
@@ -391,3 +393,74 @@ class AgentMemory(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+# --- Dijital toplantı odası (0017) -------------------------------------------
+
+class Meeting(Base):
+    """Departman toplantısı. Yürütme `tasks` kuyruğunda `queue_goal_id` hedefi altında yapılır."""
+    __tablename__ = "meetings"
+    __table_args__ = (
+        CheckConstraint("status IN ('scheduled','running','concluded','cancelled','failed')"),
+        CheckConstraint("max_rounds >= 1 AND max_rounds <= 3"),
+        CheckConstraint("rounds_done >= 0 AND rounds_done <= max_rounds"),
+        CheckConstraint("agent_calls >= 0 AND agent_calls <= max_agent_calls"),
+        CheckConstraint("tokens_reserved >= 0 AND tokens_used >= 0 AND token_budget >= 0"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"))
+    # Kuyruk görevlerinin bağlı olduğu hedef: goal_id doluysa o, değilse toplantıya özel gizli hedef.
+    queue_goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"))
+    topic: Mapped[str] = mapped_column(String(300))
+    agenda: Mapped[list[str]] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(12), default="scheduled")
+    max_rounds: Mapped[int] = mapped_column(default=2, server_default="2")
+    rounds_done: Mapped[int] = mapped_column(default=0, server_default="0")
+    created_by: Mapped[str] = mapped_column(String(16))
+    source: Mapped[str | None] = mapped_column(String(16))
+    summary: Mapped[str | None] = mapped_column(String(4000))
+    note: Mapped[str | None] = mapped_column(String(500))
+    token_budget: Mapped[int] = mapped_column(default=30000, server_default="30000")
+    tokens_reserved: Mapped[int] = mapped_column(default=0, server_default="0")
+    tokens_used: Mapped[int] = mapped_column(default=0, server_default="0")
+    max_agent_calls: Mapped[int] = mapped_column(default=3, server_default="3")
+    agent_calls: Mapped[int] = mapped_column(default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    concluded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MeetingParticipant(Base):
+    __tablename__ = "meeting_participants"
+    __table_args__ = (CheckConstraint("role IN ('chair','member')"),)
+    meeting_id: Mapped[int] = mapped_column(ForeignKey("meetings.id"), primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16))
+
+
+class MeetingTurn(Base):
+    __tablename__ = "meeting_turns"
+    __table_args__ = (UniqueConstraint("meeting_id", "round", "employee_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    meeting_id: Mapped[int] = mapped_column(ForeignKey("meetings.id"), index=True)
+    round: Mapped[int]
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    content: Mapped[str] = mapped_column(String(1500))
+    source: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class MeetingDecision(Base):
+    __tablename__ = "meeting_decisions"
+    __table_args__ = (
+        CheckConstraint("kind IN ('decision','action','approval_required')"),
+        CheckConstraint("status IN ('open','approved','rejected','done')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    meeting_id: Mapped[int] = mapped_column(ForeignKey("meetings.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    content: Mapped[str] = mapped_column(String(500))
+    owner_employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    due_hint: Mapped[str | None] = mapped_column(String(60))
+    requires_patron: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    status: Mapped[str] = mapped_column(String(12), default="open", server_default="open")

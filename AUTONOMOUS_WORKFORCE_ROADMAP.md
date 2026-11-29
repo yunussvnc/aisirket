@@ -28,7 +28,7 @@ Durum etiketleri: **tested** (kod + otomatik test), **partial** (çalışan alt 
 | 2 | Atlas orkestrasyonu | 1 | **tested** (MOCK planlayıcı) |
 | 3 | Departman yetenekleri | 1, 2, 7 | **partial** |
 | 4 | Çalışanlar arası mesajlaşma | 1, 2 | **tested** (temel) |
-| 5 | Dijital toplantı odası | 2, 4 | planned |
+| 5 | Dijital toplantı odası | 2, 4 | **tested** (denetim bekliyor) |
 | 6 | Çalışan hafızası | 4 | planned |
 | 7 | Çoklu model gateway | 1 | planned (arabirim hazır) |
 | 8 | Planlı operasyonlar | 2, 7 | planned |
@@ -73,11 +73,53 @@ Döngü engeli: hedef başına `max_agent_calls` (varsayılan 12, en çok 30),
 çok 2 yardım talebi, hedef token bütçesi.
 Kabul: `test_call_limit_and_help_depth_prevent_loops`.
 
-### Faz 5 — Dijital toplantı odası · planned
-Tasarım: `meetings`, `meeting_turns`, `meeting_actions` tabloları; Atlas
-müdürlerle en çok 2 tur; her tur her katılımcı için tek çağrı ve goal_run
-çağrı sınırından düşer; kararlar ve patron onayı gerektiren maddeler ayrı.
-Ön koşul: gerçek sağlayıcı (Faz 7), aksi hâlde yalnız MOCK tutanak.
+### Faz 5 — Dijital toplantı odası · tested (denetim bekliyor)
+Uygulanan: migration `0017` (yalnız ekleme): `meetings`, `meeting_participants`,
+`meeting_turns` (benzersiz `meeting_id, round, employee_id`), `meeting_decisions`
+ve `tasks.meeting_id` (boş bırakılabilir). Mantık `backend/meetings.py`; uç
+noktalar [WORKFORCE_API.md](WORKFORCE_API.md).
+
+Akış (mevcut `tasks` kuyruğu; worker `run_once` yeni `meeting_round` ve
+`meeting_conclude` türlerini dağıtır):
+- Patron toplantı açar (`status=scheduled`, ilk `meeting_round` görevi).
+  Katılımcılar varsayılan olarak Atlas (başkan) + etkin departman müdürleridir;
+  pasif çalışan eklenmez, otomatik etkinleştirilmez (422). Başkan her turda en
+  son konuşur. En çok 3 tur, en çok 12 katılımcı.
+- Her tur çağrısı ayrı bir görevdir (görev başına tek `provider_usage` satırı,
+  bu yüzden çökme sonrası çifte çağrı olmaz): rezervasyon `lock_operations`
+  altında, model çağrısı işlem dışında, sonuç yine kilit altında. Acil durdurma
+  veya lease kaybında geç gelen görüş atılır, çağrı hesaba yazılır, toplantı
+  `cancelled` olur. Sonucu bilinmeyen çağrı tekrar edilmez; tur `SISTEM`
+  kaynaklı hata kaydıyla geçilir.
+- Kullanılabilir sağlayıcı yoksa tur ve tutanak `MOCK` etiketlidir. Gerçek
+  sağlayıcıda katılımcı konuyu, gündemi, önceki görüşleri (kaynak etiketli,
+  kısaltılmış) ve kendi hafızasını (memory.py okuma kuralları) görür.
+- Sınırlar: toplantı başına çağrı = katılımcı × tur + 1 (sonuç); toplantı token
+  bütçesi (varsayılan 30000) atomik denetlenir; hedefe bağlıysa her çağrı
+  `goal_run.agent_calls` sınırından düşer ve her tur başkana bir `meeting`
+  mesajı yazar (`goal_run.max_messages` içinde; hedefsiz toplantı mesaj yazmaz).
+  Sınır dolarsa kalan turlar atlanır, sonuç deterministik tutanakla
+  `concluded` olur ve `note` alanında nedeni yazar.
+- Sonuç: başkan JSON `{summary ≤1500, decisions[≤10]}` üretir; katı doğrulama,
+  sahip yalnız katılımcı (aksi `null`), serbest metin etkisizleştirilir (sahte
+  başlık yok). Dış işlem/harcama/müşteri/yayın/başvuru anahtar kelimeleri
+  (dış, müşteri, gönder, yayınla, satın, ödeme, reklam, başvuru, e-posta,
+  whatsapp, sms) model bayrağından bağımsız olarak `requires_patron=true`
+  yapar; `approval_required` her zaman patrondadır. Geçersiz/başarısız yanıtta
+  deterministik MOCK tutanak ve tek "Patron incelemesi" maddesi yazılır.
+- Patron `approval_required` maddelerini onaylar/reddeder (`meetings:decide`,
+  HUMAN_ONLY). Eylem maddeleri iş öğesi oluşturmaz (gelecek çalışma).
+- Ölü görev (3 deneme) veya iptal: `reconcile_meeting` ve boşta `sweep`
+  toplantıyı `failed`/`cancelled` yapar, rezervasyonu tüketilmiş sayıp kapatır.
+- Ofis: `/api/workforce/office` `meetings` ve `in_meeting` alanlarını doldurur.
+
+Sapmalar/kararlar: Atlas'ın sentezden otomatik toplantı planlaması
+**uygulanmadı** (isteğe bağlıydı; `created_by='atlas'` değeri ileride kullanılmak
+üzere şemada durur). `tasks.goal_id` zorunlu olduğundan hedefsiz toplantı için
+`[TOPLANTI]` ön ekli gizli bir kuyruk hedefi oluşturulur (`meetings.queue_goal_id`;
+eski `/api/goals` listesinden ve `goal_runs`tan hariçtir). Toplantı çağrıları
+hedef token bütçesine değil yalnız toplantı token bütçesine yazılır; hedef için
+yalnız çağrı ve mesaj sınırı uygulanır.
 
 ### Faz 6 — Çalışan hafızası · tested (denetim bekliyor)
 Uygulanan: migration `0016` (yalnız ekleme) ile `agent_memories` tablosu
@@ -144,7 +186,7 @@ adaptörleri; harici işlemler onay kuyruğuna düşer.
 ### Faz 10 — Sanal ofis entegrasyonu · partial
 `GET /api/workforce/office` ve ajan uç noktaları hazır; sözleşme
 [WORKFORCE_API.md](WORKFORCE_API.md). Frontend dalı değiştirilmedi.
-Toplantı durumu Faz 5'e kadar boş liste döner.
+Toplantı durumu Faz 5 ile dolar (`meetings`, `in_meeting`).
 
 ## İlk uçtan uca senaryo sonucu (MOCK)
 "Kadıköy'deki güzellik salonlarına..." hedefi: Atlas 4 iş öğesi üretti.

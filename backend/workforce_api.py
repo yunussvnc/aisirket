@@ -9,12 +9,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import memory, workforce
+from backend import meetings, memory, workforce
 from backend.agents import HUMAN_ONLY, PermissionDenied, ensure_profiles
 from backend.workflow import lock_operations
 from backend.models import (
-    AgentMemory, AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Operations, User,
-    WorkDependency, WorkItem,
+    AgentMemory, AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Meeting, MeetingDecision,
+    MeetingParticipant, MeetingTurn, Operations, User, WorkDependency, WorkItem,
 )
 
 
@@ -34,6 +34,20 @@ class MemoryInput(BaseModel):
     kind: Literal["business_rule", "company_fact", "customer_fact"]
     content: str = Field(min_length=1, max_length=memory.MAX_CONTENT, pattern=r"\S")
     consent_confirmed: bool = False
+
+
+class MeetingInput(BaseModel):
+    topic: str = Field(min_length=1, max_length=300, pattern=r"\S")
+    agenda: list[Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]] = Field(
+        default_factory=list, max_length=meetings.MAX_AGENDA)
+    participant_ids: list[int] | None = Field(default=None, max_length=meetings.MAX_PARTICIPANTS)
+    goal_id: int | None = None
+    max_rounds: int = Field(default=2, ge=1, le=3)
+    token_budget: int = Field(default=meetings.DEFAULT_TOKEN_BUDGET, ge=1000, le=200000)
+
+
+class MeetingDecisionInput(BaseModel):
+    status: Literal["approved", "rejected"]
 
 
 class ActiveInput(BaseModel):
@@ -359,8 +373,117 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
                 "messages": {"inbound": inbound or 0, "outbound": outbound or 0},
                 "tokens_today": metrics["tokens_today"], "reports": metrics["completed"], "errors": errors or 0,
             })
-        meetings: list[dict[str, object]] = []  # Faz 5 uygulanana kadar toplantı kaydı yok.
+        active = list(db.scalars(select(Meeting).where(
+            Meeting.company_id == user.company_id, Meeting.status.in_(meetings.ACTIVE)).order_by(Meeting.id)))
+        members: dict[int, list[int]] = {}
+        for meeting_id, member_id in db.execute(
+                select(MeetingParticipant.meeting_id, MeetingParticipant.employee_id)
+                .where(MeetingParticipant.meeting_id.in_([row.id for row in active])).order_by(
+                    MeetingParticipant.meeting_id, MeetingParticipant.employee_id)).tuples():
+            members.setdefault(meeting_id, []).append(member_id)
+        in_meeting = {member for ids in members.values() for member in ids}
+        for entry in result:
+            entry["in_meeting"] = entry["employee_id"] in in_meeting
+        meeting_rows: list[dict[str, object]] = [
+            {"id": row.id, "topic": row.topic, "status": row.status,
+             "round": min(row.max_rounds, row.rounds_done + 1), "participants": members.get(row.id, [])}
+            for row in active]
         return {"generated_at": datetime.now(UTC).isoformat(), "emergency_stop": stopped,
-                "employees": result, "meetings": meetings}
+                "employees": result, "meetings": meeting_rows}
+
+    # --- toplantı odası (Faz 5) -------------------------------------------------------------------
+
+    def meeting_or_404(db: Session, user: User, meeting_id: int, lock: bool = False) -> Meeting:
+        query = select(Meeting).where(Meeting.id == meeting_id, Meeting.company_id == user.company_id)
+        meeting = db.scalar(query.with_for_update() if lock else query)
+        if meeting is None:
+            raise HTTPException(404, "Toplantı bulunamadı")
+        return meeting
+
+    def meeting_summary(meeting: Meeting) -> dict[str, object]:
+        return {"id": meeting.id, "topic": meeting.topic, "status": meeting.status, "goal_id": meeting.goal_id,
+                "round": min(meeting.max_rounds, meeting.rounds_done + 1) if meeting.status in meetings.ACTIVE
+                else meeting.rounds_done, "rounds_done": meeting.rounds_done, "max_rounds": meeting.max_rounds,
+                "source": meeting.source, "created_by": meeting.created_by,
+                "created_at": meeting.created_at.isoformat(),
+                "concluded_at": meeting.concluded_at.isoformat() if meeting.concluded_at else None}
+
+    @router.post("/meetings", status_code=201)
+    def create_meeting(payload: MeetingInput, db: Db, user: Patron) -> dict[str, int]:
+        try:
+            meeting = meetings.create_meeting(
+                db, "patron", user.company_id, payload.topic.strip(), [item.strip() for item in payload.agenda],
+                payload.participant_ids, payload.goal_id, payload.max_rounds, payload.token_budget)
+        except meetings.NotFound as error:
+            raise HTTPException(404, str(error)) from None
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        db.commit()
+        return {"id": meeting.id}
+
+    @router.get("/meetings")
+    def list_meetings(db: Db, user: Patron) -> list[dict[str, object]]:
+        rows = db.scalars(select(Meeting).where(Meeting.company_id == user.company_id)
+                          .order_by(Meeting.id.desc()).limit(50))
+        return [meeting_summary(row) for row in rows]
+
+    @router.get("/meetings/{meeting_id}")
+    def meeting_detail(meeting_id: int, db: Db, user: Patron) -> dict[str, object]:
+        meeting_or_404(db, user, meeting_id)
+        lock_operations(db)
+        meetings.reconcile_meeting(db, meeting_id)
+        db.commit()
+        meeting = meeting_or_404(db, user, meeting_id)
+        names, _ = lookups(db, user.company_id)
+        participants = [{"employee_id": employee_id, "name": names.get(employee_id), "role": role}
+                        for employee_id, role in meetings.order_of(db, meeting_id)]
+        turns: dict[int, list[dict[str, object]]] = {}
+        for turn in db.scalars(select(MeetingTurn).where(MeetingTurn.meeting_id == meeting_id).order_by(MeetingTurn.id)):
+            turns.setdefault(turn.round, []).append({
+                "id": turn.id, "employee_id": turn.employee_id, "employee": names.get(turn.employee_id),
+                "content": turn.content, "source": turn.source, "created_at": turn.created_at.isoformat()})
+        decisions = [{
+            "id": row.id, "kind": row.kind, "content": row.content, "owner_employee_id": row.owner_employee_id,
+            "owner": names.get(row.owner_employee_id or -1), "due_hint": row.due_hint,
+            "requires_patron": row.requires_patron, "status": row.status}
+            for row in db.scalars(select(MeetingDecision).where(MeetingDecision.meeting_id == meeting_id)
+                                  .order_by(MeetingDecision.id))]
+        return {
+            **meeting_summary(meeting), "agenda": list(meeting.agenda), "summary": meeting.summary,
+            "note": meeting.note, "participants": participants,
+            "turns": [{"round": number, "turns": rows} for number, rows in sorted(turns.items())],
+            "decisions": decisions,
+            "usage": {"agent_calls": meeting.agent_calls, "max_agent_calls": meeting.max_agent_calls,
+                      "tokens_used": meeting.tokens_used, "tokens_reserved": meeting.tokens_reserved,
+                      "token_budget": meeting.token_budget},
+        }
+
+    @router.post("/meetings/{meeting_id}/cancel")
+    def cancel_meeting(meeting_id: int, db: Db, user: Patron) -> dict[str, str]:
+        lock_operations(db)
+        meeting = meeting_or_404(db, user, meeting_id, lock=True)
+        try:
+            meetings.cancel_meeting(db, "patron", meeting)
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from None
+        db.commit()
+        return {"status": meeting.status}
+
+    @router.post("/meetings/{meeting_id}/decisions/{decision_id}")
+    def decide_meeting_item(meeting_id: int, decision_id: int, payload: MeetingDecisionInput, db: Db,
+                            user: Patron) -> dict[str, object]:
+        meeting = meeting_or_404(db, user, meeting_id)
+        decision = db.scalar(select(MeetingDecision).where(
+            MeetingDecision.id == decision_id, MeetingDecision.meeting_id == meeting.id).with_for_update())
+        if decision is None:
+            raise HTTPException(404, "Karar bulunamadı")
+        try:
+            meetings.decide_item(db, "patron", meeting, decision, payload.status)
+        except meetings.NotFound as error:
+            raise HTTPException(404, str(error)) from None
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from None
+        db.commit()
+        return {"id": decision.id, "status": decision.status}
 
     app.include_router(router)
