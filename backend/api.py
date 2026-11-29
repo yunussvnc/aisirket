@@ -15,16 +15,18 @@ from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
+from backend import schedules, tools
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
-from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Operations, Opportunity, Proposal, ProviderUsage, Task, User
+from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Meeting, Operations, Opportunity, Proposal, ProviderUsage, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.pilot import pilot_snapshot
-from backend.sales import catalog, recommend
+from backend.sales import catalog, suggestion
 from backend.security import hash_password, verify_password
 from backend.token_budget import daily_usage
 from backend.workflow import cancel_goal, create_goal, lock_operations, stop_running
+from backend.workforce_api import register as register_workforce
 
 
 def create_app(database_url: str, session_key: str, secure_cookie: bool = True) -> FastAPI:
@@ -118,6 +120,7 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         }
 
     Patron = Annotated[User, Depends(current_user)]
+    register_workforce(app, get_db, current_user)
 
     @app.post("/api/goals", status_code=201)
     def submit_goal(payload: Instruction, db: Db, user: Patron) -> dict[str, int]:
@@ -128,7 +131,9 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
 
     @app.get("/api/goals")
     def goals(db: Db, user: Patron) -> list[dict[str, object]]:
-        records = db.scalars(select(Goal).where(Goal.company_id == user.company_id).order_by(Goal.id.desc()))
+        hidden = select(Meeting.queue_goal_id).where(Meeting.goal_id.is_(None))  # toplantıya özel kuyruk hedefleri
+        records = db.scalars(select(Goal).where(Goal.company_id == user.company_id, Goal.id.not_in(hidden))
+                             .order_by(Goal.id.desc()))
         return [
             {"id": goal.id, "instruction": goal.instruction, "tasks": [
                 {"kind": task.kind, "status": task.status, "result": task.result, "evren_status": provider_status}
@@ -273,6 +278,13 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         api_key = os.environ.get("SERPAPI_API_KEY")
         if os.environ.get("SERPAPI_ENABLED") != "1" or not api_key:
             raise HTTPException(503, "SerpAPI kapalı")
+        if tools.config("serpapi").limit > 0:
+            # SERPAPI_DAILY_LIMIT yapılandırılmışsa eski yol da aynı (dağıtım genelindeki) günlük kotayı kullanır.
+            lock_operations(db)
+            if not tools.reserve_quota(db, "serpapi"):
+                db.rollback()
+                raise HTTPException(429, "SerpAPI günlük kotası doldu")
+            db.commit()
         try:
             with httpx.Client(timeout=8) as client:
                 listings = search_serpapi(client, api_key, payload.city, payload.category)
@@ -354,13 +366,8 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
     def suggest_proposal(lead_id: int, db: Db, user: Patron) -> dict[str, object]:
         lead = lock_lead(db, user.company_id, lead_id)
         business = db.get_one(Business, lead.business_id)
-        service = recommend(business.data)
-        scope = (
-            f"{business.data['name']} için {service.name}. Kapsam: {service.scope}. "
-            f"Kaynak: {business.source}. Fırsat puanı: {business.data['score']}/100. "
-            "Kapsam ve fiyat patron incelemesine tabidir."
-        )
-        return save_proposal(lead, ProposalInput(scope=scope, price_kurus=service.minimum_kurus), db)
+        scope, price = suggestion(business.data, business.source)
+        return save_proposal(lead, ProposalInput(scope=scope, price_kurus=price), db)
 
     @app.post("/api/leads/{lead_id}/proposals", status_code=201)
     def draft_proposal(lead_id: int, payload: ProposalInput, db: Db, user: Patron) -> dict[str, object]:
@@ -565,15 +572,21 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
     @app.get("/api/operations")
     def operations_status(db: Db, user: Patron) -> dict[str, object]:
         row = db.get(Operations, user.company_id)
+        suppressed_by = schedules.enabled_kinds(db, user.company_id)
         return {
             "stopped": row.stopped if row else False,
             "due_at": row.due_at.isoformat() if row and row.due_at else None,
             "interval_seconds": row.interval_seconds if row else None,
+            # Faz 8 zamanlamaları etkinken eski tek talimatlı zamanlayıcı hedef oluşturmaz.
+            "legacy_configured": bool(row and row.instruction is not None),
+            "legacy_suppressed": bool(suppressed_by), "suppressed_by": suppressed_by,
         }
 
     @app.put("/api/operations/schedule")
     def set_schedule(payload: ScheduleInput, db: Db, user: Patron) -> dict[str, str]:
         lock_operations(db)
+        if schedules.enabled_kinds(db, user.company_id):
+            raise HTTPException(409, schedules.LEGACY_BLOCKED_MESSAGE)
         row = db.get(Operations, user.company_id)
         if row is None:
             row = Operations(company_id=user.company_id, stopped=False)

@@ -12,9 +12,12 @@ from sqlalchemy.orm import Session
 from backend.department_work import department_evidence
 from backend.evren import Outcome, EvrenClient, approved_model, read_config, thinking_setting
 from backend.gateway import AtlasPlan, Gateway, MockPlanner, OllamaPlanner
+from backend.llm_gateway import GatewayAgentProvider, LlmGateway, parse_ai_config, read_ai_config
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
+from backend import meetings, schedules, workforce
+from backend.agent_provider import AgentProvider, MockAgentProvider
 
 logger = logging.getLogger("aisirket.worker")
 
@@ -75,14 +78,28 @@ def evren_plan(
 def run_once(
     engine: Engine, gateway: Gateway | None = None,
     evren: tuple[EvrenClient, str] | None = None,
+    agents: AgentProvider | None = None,
 ) -> bool:
     gateway = gateway or Gateway(MockPlanner())
     with Session(engine) as db, db.begin():
         work = claim(db)
+        kind = db.get_one(Task, work[0]).kind if work else None
     if work is None:
-        return False
+        workforce.sweep(engine)  # toplantı görevlerini de mutabakata alır
+        try:  # planlı operasyonlar: yalnız patronun açtığı zamanlamalar; hata worker'ı durdurmaz
+            return schedules.run_due_schedules(engine) > 0
+        except Exception as error:
+            log_event("schedule_tick_failed", error_type=type(error).__name__)
+            return False
     task_id, attempt = work
     log_event("task_claimed", task_id=task_id, attempt=attempt)
+    if kind in meetings.KINDS:
+        meetings.run_task(engine, agents or MockAgentProvider(), task_id, attempt, kind)
+        return True
+    if kind in workforce.KINDS:
+        # Ajanlar yalnız gerçek iş öğesi yürütülürken sağlayıcı çağırır.
+        workforce.run_task(engine, agents or MockAgentProvider(), task_id, attempt, kind)
+        return True
     outcome = evren_plan(engine, gateway, *evren, task_id, attempt) if evren else None
     external = outcome.plan if outcome else None
     with Session(engine) as db, db.begin():
@@ -142,8 +159,18 @@ def run_once(
     return True
 
 
+def select_agents(values: dict[str, str], now: datetime) -> AgentProvider:
+    """Kullanılabilir en az bir sağlayıcı varsa ortak geçit, yoksa MOCK ajan sağlayıcısı."""
+    config = parse_ai_config(values)
+    if config.usable_providers(now):
+        return GatewayAgentProvider(LlmGateway(config))
+    return MockAgentProvider()
+
+
 def main() -> None:
     engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True, hide_parameters=True)
+    if schedules.check_timezone_data() is not None:  # planlı işler çalışmaz; worker diğer işleri sürdürür
+        log_event("tzdata_missing", detail="Planlı işler için tzdata gerekli")
     with httpx.Client(base_url="http://127.0.0.1:11434", timeout=10, trust_env=False) as client:
         model = os.environ.get("OLLAMA_MODEL")
         gateway = Gateway(MockPlanner(), OllamaPlanner(model, client) if model else None)
@@ -151,7 +178,8 @@ def main() -> None:
             config = read_config()
             evren_model = approved_model(config, datetime.now(UTC))
             active = (EvrenClient(config["EVREN_API_KEY"], thinking=thinking_setting(config)), evren_model) if evren_model else None
-            if not run_once(engine, gateway, active):
+            agents = select_agents(read_ai_config(), datetime.now(UTC))
+            if not run_once(engine, gateway, active, agents):
                 time.sleep(1)
 
 

@@ -73,3 +73,94 @@ yalnız sekme görünürken yenileme; ayrıntı istekleri son hedeflerle sınır
   eklenirse `employeeState` doğrudan kullanabilir.
 - Faaliyet akışı için zaman damgalı audit API'si yok; sıralama hedef no ile.
 - Üretim dağıtımı patron onayı ister.
+
+## Faz 10: kişiye özel ajan durumları ve iş gücü ekranları (29 Kasım 2026)
+
+Durum: **tested (denetim bekliyor)**. Yalnız `web/`, `tests/browser-smoke.cjs` ve
+dokümanlar değişti; backend, veritabanı ve güvenlik başlıkları aynı. Yeni dosya
+`web/workforce.js` (CSP uyumlu: satır içi betik/stil yok, tüm API verisi
+`textContent` ile yazılır).
+
+### Yeni veri kaynakları (şirket kapsamlı, oturumla)
+
+| Kaynak | Kullanım |
+| --- | --- |
+| `GET /api/workforce/office` | Her çalışanın durumu, `in_meeting`, `goal_progress`, açık toplantılar. Ofis animasyonu yalnız bu değerden türer. |
+| `GET /api/workforce/goals` (+ `/{id}`, `/messages`) | Otonom hedef listesi; en çok **3 etkin hedefin** ayrıntısı akış çizgilerine, seçili hedefin ayrıntısı ve mesajları Komuta panelinde. |
+| `GET /api/workforce/agents/{id}` (+ `/memories`) | Çalışan çekmecesi: profil, iş geçmişi, mesajlar, metrikler, hafıza. |
+| `GET /api/workforce/meetings` (+ `/{id}`) | Toplantı listesi; KPI için son 3 tamamlanmış toplantının kararları. |
+| `GET /api/workforce/schedules` (+ `/{kind}/runs`) | Planlı işler (yalnız Komuta görünürken yoklanır). |
+| `GET /api/workforce/tool-calls?status=awaiting_approval` | **İsteğe bağlı** (Faz 9). Varlığı bir kez `/openapi.json`'dan okunur; yoksa "Araç onayları" bölümü gizlenir ve istek atılmaz. |
+
+Yoklama aynı 15 sn / yalnız görünür sekme döngüsüdür. Tur başına ek istek:
+office, goals, meetings (+ en çok 3 hedef + en çok 3 toplantı ayrıntısı); seçili
+hedef/toplantı, açık çekmece ve Komuta'daki zamanlamalar için birer istek.
+Veri değişmediyse DOM yeniden çizilmez (odak ve açık `<details>` korunur); kullanıcı
+bir forma yazarken çekmece ve zamanlama listesi yoklamayla yeniden çizilmez.
+
+### Ofis durum eşlemesi
+
+| `office.state` | Görsel durum | Etiket |
+| --- | --- | --- |
+| `working` | `work` (yazma animasyonu) | Görev yürütüyor |
+| `queued` | `queue` | Sırada işi var |
+| `waiting_dependency` | `assigned` | Bağımlılık bekliyor |
+| `idle` | `idle` | Hazır · iş bekliyor |
+| `inactive` | `off` | Pasif · etkin değil |
+| `emergency_stop` | `halt` | Acil durdurma |
+| `in_meeting = true` | masadaki kişi soluk + "Toplantıda" rozeti; toplantı salonunda sandalyede portre | Toplantıda |
+
+`/api/workforce/office` alınamazsa eski departman düzeyi türetme (Faz 1-3) yedek
+olarak kullanılır ve ofis notu bunu açıkça yazar. İlerleme "2/4 iş" biçiminde
+gerçek iş sayısıdır; yüzde gösterilmez. Toplantı salonu `office.meetings`
+(konu, tur / planlandı) ve gerçek katılımcıları gösterir. Departman akış çizgileri
+etkin hedeflerin iş öğelerinden çizilir (`running > queued > unstaffed > blocked >
+failed > done`); iş öğesi yoksa eski departman görevlerine düşer. KPI "Onay bekleyen" =
+onay bekleyen hedefler + patron kararı bekleyen toplantı maddeleri (son 3 toplantı
+ile sınırlı) + varsa araç onayları.
+
+### Ekranlar
+
+- **Çalışan çekmecesi** (avatar tıklaması): Profil (rol, uzmanlık, sorumluluklar,
+  araçlar, yasaklılar, model tercihi, günlük token limiti; Etkinleştir/Pasifleştir
+  onay penceresiyle, limit ve model formları), Görevler (mevcut iş + geçmiş; MOCK
+  çıktılar "MOCK · doğrulanmamış"), Raporlar (yalnız metin, `white-space: pre-wrap`),
+  Performans (`veri yok` dahil), Hafıza (etiket/kaynak/doğrulama; patron formu,
+  `customer_fact` için açık rıza kutusu zorunlu, "Arşivle" = yumuşak silme),
+  Mesajlar. API `detail` hata iletisi durum çubuğunda görünür. Çekmece
+  odak tuzağı ve Escape ile kapanır; çekmece alınamazsa eski çekmeceye düşülür.
+- **Komuta**: "Otonom hedef (Atlas ekibi)" paneli (oluştur, hedef listesi, iş
+  öğeleri, kullanım/limit, plan kaynağı ve notu, nihai rapor, mesaj zaman çizgisi,
+  Onayla / Reddet (not) / İptal et — hepsi onay penceresiyle). Personeli olmayan iş
+  için "Çalışanı etkinleştir" kısayolu aynı departmandan pasif bir çalışanın
+  çekmecesini açar; etkinleştirme yine çekmecede onaylanır. Eski "Atlas'a emir ver"
+  formu ve `#goals` listesi aynen çalışır.
+- **Toplantı** (yeni rail öğesi): oluşturma (konu, gündem satırları, yalnız ETKİN
+  çalışanlardan katılımcı, 1-3 tur), liste, tur tur görüşmeler (kaynak rozeti),
+  patron kararı gereken maddelerde onay/red, iptal.
+- **Planlı işler** (Komuta altında): 6 zamanlama, hepsi varsayılan kapalı; açma
+  yalnız "Kaydet" + onay penceresiyle olur. "Şimdi çalıştır" onay ister ve
+  zamanlamayı açmaz. Çalışma kayıtları raporlarıyla (metin) listelenir.
+- **Araç onayları**: yalnız Faz 9 uç noktası varsa. Sözleşme ben yazılırken
+  yoktu; onay çağrısı `POST /api/workforce/tool-calls/{id}/decision` `{decision,
+  note}` varsayımıyla yazıldı ve doğrulanmadı (Faz 9 teslim edildiğinde
+  sözleşmeyle hizalanmalı).
+
+### Erişilebilirlik ve mobil
+
+Düğmeler etiketli, onay pencereleri yerel `<dialog>` ile odak yönetimli, çekmece
+odak tuzaklı. 390 px genişlikte yatay kaydırma yok (ofis görünümü kendi içinde
+kaydırılır); mobil rail 8 öğe.
+
+### Faz 10 kabul ve test sonuçları (yerel)
+
+- [x] `tests/browser-smoke.cjs`: eski tüm adımlar + Kadıköy otonom hedefi (Personel
+      bekliyor), kısayol çekmecesi, Elif ve İrem etkinleştirme, hafıza ekleme
+      (rıza zorunluluğu), `/api/workforce/office` yanıtı ile 25 masanın durum
+      sınıfı eşleşmesi, onay bekleyen hedef + "MOCK UYARISI", onay, zamanlamaların
+      kapalı kalması ve elle çalıştırma, toplantı oluşturma/karar, 390 px taşma
+      kontrolü, konsol hatası yok (yalnız girişten önceki 401 ve bilerek verilen
+      geçersiz modelin 422'si).
+- Smoke temiz bir seed veritabanı ister (Elif/İrem pasif); testin başında ikisi
+  pasifleştirilir, böylece yeniden çalıştırılabilir. Elle çalıştırma aynı UTC
+  dakikasında 409 verdiğinden hızlı yeniden çalıştırmada test bir dakika bekler.

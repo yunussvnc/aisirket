@@ -1,9 +1,11 @@
+import json
+import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import or_, select, text, update
+from sqlalchemy import ColumnElement, Select, or_, select, text, update
 from sqlalchemy.orm import Session, aliased
 
-from backend.models import AuditEvent, DepartmentAssignment, Goal, InternalMessage, Operations, Task
+from backend.models import AuditEvent, DepartmentAssignment, Goal, InternalMessage, Operations, Schedule, Task
 
 
 TASK_LEASE_SECONDS = 180
@@ -48,9 +50,40 @@ def scheduled_goals(db: Session, now: datetime) -> None:
     ).order_by(Operations.due_at).limit(20))
     for operation in due:
         if operation.instruction is not None and operation.interval_seconds is not None:
-            create_goal(db, operation.company_id, operation.instruction)
+            if db.scalar(select(Schedule.id).where(Schedule.company_id == operation.company_id,
+                                                   Schedule.enabled.is_(True)).limit(1)) is not None:
+                # Faz 8 zamanlamaları etkinken eski tek talimatlı zamanlayıcı hedef oluşturmaz (yerini aldı).
+                logging.getLogger("aisirket.workflow").info(json.dumps({
+                    "event": "legacy_schedule_skipped", "company_id": operation.company_id}))
+            else:
+                create_goal(db, operation.company_id, operation.instruction)
             operation.due_at = now + timedelta(seconds=operation.interval_seconds)
     db.flush()
+
+
+def has_claimable_work(db: Session, now: datetime) -> bool:
+    """Kilitsiz ön kontrol: işlenecek bir şey yoksa boşta worker her saniye danışma kilidi almaz.
+
+    Acil durdurulmuş şirketlerin kuyruktaki görevleri ve talimatsız/aralıksız eski operasyonlar `claim` tarafından
+    zaten işlenmediği için burada da sayılmaz; aksi halde boşta worker her saniye kilit alırdı.
+    """
+    parent = aliased(Task)
+    running = or_(Operations.stopped.is_(None), Operations.stopped.is_(False))  # şirketin operasyon satırı yok = durdurulmamış
+
+    def company_tasks(*conditions: ColumnElement[bool]) -> Select[tuple[int]]:
+        return (select(Task.id).join(Goal, Goal.id == Task.goal_id)
+                .outerjoin(Operations, Operations.company_id == Goal.company_id).where(running, *conditions).limit(1))
+
+    return (
+        db.scalar(select(Operations.company_id).where(
+            Operations.stopped.is_(False), Operations.due_at <= now, Operations.instruction.is_not(None),
+            Operations.interval_seconds.is_not(None)).limit(1)) is not None
+        or db.scalar(company_tasks(Task.status == "running", Task.lease_until <= now)) is not None
+        or db.scalar(company_tasks(Task.status == "queued", Task.available_at <= now)) is not None
+        or db.scalar(select(Task.id).join(parent, Task.depends_on == parent.id)
+                     .join(Goal, Goal.id == Task.goal_id).outerjoin(Operations, Operations.company_id == Goal.company_id)
+                     .where(running, Task.status == "queued", parent.status.in_(("failed", "cancelled"))).limit(1)) is not None
+    )
 
 
 def stop_running(db: Session, company_id: int) -> None:
@@ -66,8 +99,10 @@ def stop_running(db: Session, company_id: int) -> None:
 
 
 def claim(db: Session) -> tuple[int, int] | None:
+    if not has_claimable_work(db, datetime.now(UTC)):
+        return None
     lock_operations(db)
-    now = datetime.now(UTC)
+    now = datetime.now(UTC)  # işlem başlangıcından sonra: aynı işlemde oluşan görevler (now()) uygun sayılır
     scheduled_goals(db, now)
     expired = db.scalars(
         select(Task).where(Task.status == "running", Task.lease_until <= now)

@@ -213,3 +213,22 @@ Bu paket production-approved değildir; main/provenance kapısı korunuyor.
 Otomatik onay incelemesi aday push ve draft PR işlemini ayrı yayınlama
 onayı gerekçesiyle reddetti. Yayınlama, main merge ve deploy yapılmadı.
 Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onayı bekleniyor.
+
+- 29 Kasım 2026, `feature/autonomous-workforce` (Claude): Otonom iş gücü Faz 1
+  (ajan kimliği, yetki, kişiye özel görev), Faz 2 (Atlas orkestrasyonu, MOCK
+  planlayıcı) ve Faz 4 (kalıcı mesajlaşma, döngü sınırları) uygulandı; 0013
+  yalnız yeni tablo ekler. İlk uçtan uca MOCK senaryosu pytest ve canlı
+  uvicorn+worker ile geçti; pasif çalışanlar otomatik etkinleşmedi. pytest 74
+  test + 81 alt kontrol, Ruff, mypy, Chromium regresyonu geçti. Bağımsız
+  denetim turu 1 ACCEPT (Kritik/Yüksek 0); Orta bulgular düzeltildi.
+  Ayrıntı: AUTONOMOUS_WORKFORCE_ROADMAP.md, REVIEW_REPORT.md, NEXT_TASK.md.
+  Gerçek API çağrısı, ücretli işlem, merge ve üretim dağıtımı yok.
+
+- 29 Kasım 2026 (Claude): Otonom iş gücü Faz 1-10 ve LLM tabanlı Atlas
+  planlayıcı tamamlandı. Her faz Sonnet geliştirme + bağımsız Opus denetimi +
+  düzeltme + yeniden denetim döngüsünden geçti (REVIEW_REPORT.md). Son kapsamlı
+  denetim ve N1 düzeltmesi (sağlayıcı ayarları yalnız yapılandırma dosyasından)
+  kabul edildi. pytest 398 test + 155 alt kontrol, Ruff, mypy, Chromium smoke,
+  alembic check geçti. Main birleştirmesi (ileri sarma mümkün), Oracle dağıtımı
+  ve gerçek EVREN testi YAPILMADI; main'e doğrudan push izin denetleyicisince
+  reddedildi (bkz. NEXT_TASK.md). Ayrıntı: WORKFORCE_RELEASE_REPORT.md.

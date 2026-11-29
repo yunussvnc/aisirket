@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy.types import JSON
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -73,6 +73,8 @@ class Task(Base):
     available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     result: Mapped[str | None] = mapped_column(String(2200))
+    # Faz 5: toplantı görevleri (meeting_round / meeting_conclude) ait oldukları toplantıyı gösterir.
+    meeting_id: Mapped[int | None] = mapped_column(ForeignKey("meetings.id", name="fk_tasks_meeting"), index=True)
 
 
 class AuditEvent(Base):
@@ -191,6 +193,10 @@ class ProviderUsage(Base):
     error_code: Mapped[str | None] = mapped_column(String(64))
     error_message: Mapped[str | None] = mapped_column(String(256))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Ortak LLM geçidi (Faz 7): sağlayıcı, rezerve edilen token ve çağrıyı yapan çalışan.
+    provider: Mapped[str | None] = mapped_column(String(24))
+    reserved_tokens: Mapped[int | None]
+    employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
 
 
 class DepartmentAssignment(Base):
@@ -216,3 +222,339 @@ class DailyTokenBudget(Base):
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), primary_key=True)
     scope: Mapped[int] = mapped_column(primary_key=True)
     limit_tokens: Mapped[int]
+
+
+# --- Otonom iş gücü (0013) ---------------------------------------------------
+
+class AgentProfile(Base):
+    """Bir çalışanın ajan kimliği. Etkinlik durumu Employee.active'den okunur."""
+    __tablename__ = "agent_profiles"
+    __table_args__ = (CheckConstraint("daily_token_limit >= 0"),)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    specialty: Mapped[str] = mapped_column(String(200))
+    system_prompt: Mapped[str] = mapped_column(String(4000))
+    responsibilities: Mapped[list[str]] = mapped_column(JSON)
+    skills: Mapped[list[str]] = mapped_column(JSON)
+    tools: Mapped[list[str]] = mapped_column(JSON)
+    forbidden: Mapped[list[str]] = mapped_column(JSON)
+    model_preference: Mapped[str | None] = mapped_column(String(200))
+    daily_token_limit: Mapped[int] = mapped_column(default=20000)
+
+
+class GoalRun(Base):
+    """Atlas tarafından yönetilen hedefin döngü ve bütçe sınırları."""
+    __tablename__ = "goal_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('planning','running','needs_staffing','synthesizing',"
+            "'awaiting_approval','approved','rejected','failed','stopped')"
+        ),
+        CheckConstraint("agent_calls >= 0 AND agent_calls <= max_agent_calls"),
+        CheckConstraint("message_count >= 0 AND message_count <= max_messages"),
+        CheckConstraint("max_depth >= 0 AND max_depth <= 3"),
+        CheckConstraint("max_tool_calls >= 0 AND max_tool_calls <= 20", name="ck_goal_runs_max_tool_calls"),
+        CheckConstraint("tokens_reserved >= 0 AND tokens_used >= 0 AND token_budget >= 0"),
+    )
+    goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"), primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    status: Mapped[str] = mapped_column(String(24), default="planning")
+    max_agent_calls: Mapped[int] = mapped_column(default=12)
+    agent_calls: Mapped[int] = mapped_column(default=0)
+    max_messages: Mapped[int] = mapped_column(default=40)
+    message_count: Mapped[int] = mapped_column(default=0)
+    max_depth: Mapped[int] = mapped_column(default=2)
+    max_tool_calls: Mapped[int] = mapped_column(default=6, server_default="6")
+    token_budget: Mapped[int] = mapped_column(default=60000)
+    tokens_reserved: Mapped[int] = mapped_column(default=0)
+    tokens_used: Mapped[int] = mapped_column(default=0)
+    plan_source: Mapped[str | None] = mapped_column(String(16))
+    plan_note: Mapped[str | None] = mapped_column(String(500))
+    final_report: Mapped[str | None] = mapped_column(String(8000))
+    decision_note: Mapped[str | None] = mapped_column(String(500))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class WorkItem(Base):
+    """Kişiye özel görev. Kuyruk yürütmesi tasks tablosundaki bir görevle yapılır."""
+    __tablename__ = "work_items"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('blocked','unstaffed','queued','running','done','failed','cancelled')"
+        ),
+        CheckConstraint("review_status IN ('pending','accepted','needs_revision','rejected')"),
+        CheckConstraint("depth >= 0 AND depth <= 3"),
+        UniqueConstraint("goal_id", "step_key"),
+        UniqueConstraint("task_id", name="uq_work_item_task"),
+        Index("ix_work_items_employee_status", "employee_id", "status"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"), index=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    step_key: Mapped[str] = mapped_column(String(40))
+    skill: Mapped[str] = mapped_column(String(40))
+    department_id: Mapped[int] = mapped_column(ForeignKey("departments.id"))
+    employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"))
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", name="fk_work_item_task"))
+    title: Mapped[str] = mapped_column(String(200))
+    instruction: Mapped[str] = mapped_column(String(1000))
+    status: Mapped[str] = mapped_column(String(16), default="blocked")
+    depth: Mapped[int] = mapped_column(default=0)
+    output: Mapped[str | None] = mapped_column(String(4000))
+    output_source: Mapped[str | None] = mapped_column(String(16))
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    review_status: Mapped[str] = mapped_column(String(16), default="pending")
+    review_note: Mapped[str | None] = mapped_column(String(500))
+    tokens_used: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WorkDependency(Base):
+    __tablename__ = "work_dependencies"
+    __table_args__ = (CheckConstraint("work_item_id <> depends_on_id"),)
+    work_item_id: Mapped[int] = mapped_column(ForeignKey("work_items.id"), primary_key=True)
+    depends_on_id: Mapped[int] = mapped_column(ForeignKey("work_items.id"), primary_key=True)
+
+
+class AgentMessage(Base):
+    """Kalıcı şirket içi mesaj. Gönderen/alıcı boşsa patron veya sistemdir."""
+    __tablename__ = "agent_messages"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('assignment','request','result','report','help_request','review','meeting','escalation')"
+        ),
+        Index("ix_agent_messages_goal", "goal_id", "id"),
+        Index("ix_agent_messages_recipient", "recipient_employee_id", "id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"))
+    work_item_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"))
+    sender_employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    recipient_employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    kind: Mapped[str] = mapped_column(String(16))
+    body: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AgentRun(Base):
+    """Bir ajan çağrısı denemesi; çifte çağrı engeli ve token muhasebesi."""
+    __tablename__ = "agent_runs"
+    __table_args__ = (
+        UniqueConstraint("work_item_id", "attempt"),
+        CheckConstraint("reserved_tokens >= 0"),
+        Index("ix_agent_runs_employee_created", "employee_id", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    work_item_id: Mapped[int] = mapped_column(ForeignKey("work_items.id"))
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    attempt: Mapped[int]
+    provider: Mapped[str] = mapped_column(String(24))
+    model: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(24), default="attempted")
+    reserved_tokens: Mapped[int] = mapped_column(default=0)
+    total_tokens: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ProviderHealth(Base):
+    """LLM sağlayıcısının kalıcı devre kesici durumu (Faz 7)."""
+    __tablename__ = "provider_health"
+    provider: Mapped[str] = mapped_column(String(24), primary_key=True)
+    consecutive_failures: Mapped[int] = mapped_column(default=0, server_default="0")
+    opened_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_status: Mapped[str | None] = mapped_column(String(24))
+    last_http_status: Mapped[int | None]
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AgentMemory(Base):
+    """Çalışana özel kalıcı hafıza kaydı (Faz 6). Yalnız PostgreSQL; vektör DB yok."""
+    __tablename__ = "agent_memories"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('task_summary','business_rule','company_fact','customer_fact','report',"
+            "'strategy_success','strategy_failure')"
+        ),
+        Index("ix_agent_memories_employee_archived_created", "employee_id", "archived", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(24))
+    content: Mapped[str] = mapped_column(String(1000))
+    source: Mapped[str] = mapped_column(String(24))
+    source_ref: Mapped[str | None] = mapped_column(String(120))
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"))
+    work_item_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"))
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    consent_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+# --- Dijital toplantı odası (0017) -------------------------------------------
+
+class Meeting(Base):
+    """Departman toplantısı. Yürütme `tasks` kuyruğunda `queue_goal_id` hedefi altında yapılır."""
+    __tablename__ = "meetings"
+    __table_args__ = (
+        CheckConstraint("status IN ('scheduled','running','concluded','cancelled','failed')"),
+        CheckConstraint("max_rounds >= 1 AND max_rounds <= 3"),
+        CheckConstraint("rounds_done >= 0 AND rounds_done <= max_rounds"),
+        CheckConstraint("agent_calls >= 0 AND agent_calls <= max_agent_calls"),
+        CheckConstraint("tokens_reserved >= 0 AND tokens_used >= 0 AND token_budget >= 0"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"))
+    # Kuyruk görevlerinin bağlı olduğu hedef: goal_id doluysa o, değilse toplantıya özel gizli hedef.
+    queue_goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"))
+    topic: Mapped[str] = mapped_column(String(300))
+    agenda: Mapped[list[str]] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(12), default="scheduled")
+    max_rounds: Mapped[int] = mapped_column(default=2, server_default="2")
+    rounds_done: Mapped[int] = mapped_column(default=0, server_default="0")
+    created_by: Mapped[str] = mapped_column(String(16))
+    source: Mapped[str | None] = mapped_column(String(16))
+    summary: Mapped[str | None] = mapped_column(String(4000))
+    note: Mapped[str | None] = mapped_column(String(500))
+    token_budget: Mapped[int] = mapped_column(default=30000, server_default="30000")
+    tokens_reserved: Mapped[int] = mapped_column(default=0, server_default="0")
+    tokens_used: Mapped[int] = mapped_column(default=0, server_default="0")
+    max_agent_calls: Mapped[int] = mapped_column(default=3, server_default="3")
+    agent_calls: Mapped[int] = mapped_column(default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    concluded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MeetingParticipant(Base):
+    __tablename__ = "meeting_participants"
+    __table_args__ = (CheckConstraint("role IN ('chair','member')"),)
+    meeting_id: Mapped[int] = mapped_column(ForeignKey("meetings.id"), primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16))
+
+
+class MeetingTurn(Base):
+    __tablename__ = "meeting_turns"
+    __table_args__ = (UniqueConstraint("meeting_id", "round", "employee_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    meeting_id: Mapped[int] = mapped_column(ForeignKey("meetings.id"), index=True)
+    round: Mapped[int]
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    content: Mapped[str] = mapped_column(String(1500))
+    source: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class MeetingDecision(Base):
+    __tablename__ = "meeting_decisions"
+    __table_args__ = (
+        CheckConstraint("kind IN ('decision','action','approval_required')"),
+        CheckConstraint("status IN ('open','approved','rejected','done')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    meeting_id: Mapped[int] = mapped_column(ForeignKey("meetings.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    content: Mapped[str] = mapped_column(String(500))
+    owner_employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
+    due_hint: Mapped[str | None] = mapped_column(String(60))
+    requires_patron: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    status: Mapped[str] = mapped_column(String(12), default="open", server_default="open")
+
+
+# --- Planlı operasyonlar (0018) ---------------------------------------------
+
+SCHEDULE_KINDS = ("morning_report", "daily_lead_research", "daily_opportunity_research", "eod_department_reports",
+                  "weekly_finance_review", "weekly_strategy_meeting")
+
+
+class Schedule(Base):
+    __tablename__ = "schedules"
+    __table_args__ = (
+        UniqueConstraint("company_id", "kind"),
+        CheckConstraint("kind IN ('morning_report','daily_lead_research','daily_opportunity_research',"
+                        "'eod_department_reports','weekly_finance_review','weekly_strategy_meeting')"),
+        CheckConstraint("hour >= 0 AND hour <= 23"),
+        CheckConstraint("minute >= 0 AND minute <= 59"),
+        CheckConstraint("weekday IS NULL OR (weekday >= 0 AND weekday <= 6)"),
+        CheckConstraint("max_agent_calls >= 1 AND max_agent_calls <= 30"),
+        CheckConstraint("token_budget >= 0 AND token_budget <= 200000"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    hour: Mapped[int] = mapped_column(default=9, server_default="9")
+    minute: Mapped[int] = mapped_column(default=0, server_default="0")
+    weekday: Mapped[int | None]
+    timezone: Mapped[str] = mapped_column(String(40), default="Europe/Istanbul", server_default="Europe/Istanbul")
+    max_agent_calls: Mapped[int] = mapped_column(default=8, server_default="8")
+    token_budget: Mapped[int] = mapped_column(default=30000, server_default="30000")
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ScheduleRun(Base):
+    __tablename__ = "schedule_runs"
+    __table_args__ = (
+        UniqueConstraint("schedule_id", "period_key"),
+        CheckConstraint("status IN ('created','skipped','failed')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    schedule_id: Mapped[int] = mapped_column(ForeignKey("schedules.id"), index=True)
+    period_key: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(12))
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"))
+    meeting_id: Mapped[int | None] = mapped_column(ForeignKey("meetings.id"))
+    report: Mapped[str | None] = mapped_column(String(8000))
+    note: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# --- Araç yürütme (0019) ------------------------------------------------------
+
+TOOL_CALL_STATUSES = ("requested", "denied", "running", "done", "failed", "awaiting_approval", "approved",
+                      "rejected", "not_integrated")
+
+
+class ToolCall(Base):
+    """Bir çalışanın araç isteği ve sonucu. Parametreler temizlenmiş ve sınırlıdır; anahtar saklanmaz."""
+    __tablename__ = "tool_calls"
+    __table_args__ = (
+        CheckConstraint("status IN ('requested','denied','running','done','failed','awaiting_approval',"
+                        "'approved','rejected','not_integrated')"),
+        CheckConstraint("access IN ('read','write','external')"),
+        Index("ix_tool_calls_employee_created", "employee_id", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"), index=True)
+    work_item_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"))
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    tool: Mapped[str] = mapped_column(String(40))
+    access: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(20))
+    arguments: Mapped[dict[str, object]] = mapped_column(JSON)
+    result_summary: Mapped[str | None] = mapped_column(String(2000))
+    source: Mapped[str] = mapped_column(String(24))
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"), index=True)
+    follow_up_item_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class IntegrationUsage(Base):
+    """SerpAPI/Firecrawl gibi dış entegrasyonların günlük çağrı sayacı (kota)."""
+    __tablename__ = "integration_usage"
+    __table_args__ = (CheckConstraint("calls >= 0"),)
+    provider: Mapped[str] = mapped_column(String(24), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    calls: Mapped[int] = mapped_column(default=0, server_default="0")

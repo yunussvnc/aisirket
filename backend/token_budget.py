@@ -10,8 +10,10 @@ from backend.models import DailyTokenBudget, DepartmentAssignment, Goal, Provide
 def daily_usage(db: Session, company_id: int, department_id: int | None = None) -> dict[str, int]:
     start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     query = select(
-        func.coalesce(func.sum(ProviderUsage.total_tokens), 0),
-        func.count().filter(ProviderUsage.total_tokens.is_(None)),
+        # Geçit satırları (reserved_tokens dolu) bilinmeyen kullanımda rezervasyonları kadar sayılır;
+        # rezervasyonsuz eski satırlar MAX_REPORTED_TOKENS sayılmaya devam eder.
+        func.coalesce(func.sum(func.coalesce(ProviderUsage.total_tokens, ProviderUsage.reserved_tokens)), 0),
+        func.count().filter(ProviderUsage.total_tokens.is_(None), ProviderUsage.reserved_tokens.is_(None)),
     ).select_from(ProviderUsage).join(Task).join(Goal).where(
         Goal.company_id == company_id, ProviderUsage.created_at >= start,
         ProviderUsage.created_at < start + timedelta(days=1),

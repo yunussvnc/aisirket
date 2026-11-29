@@ -409,6 +409,8 @@ async function loadOperations() {
   root.replaceChildren(
     element("p", state.stopped ? "Operasyon durduruldu." : "Operasyon etkin."),
     element("p", state.due_at ? "Sonraki görev · " + new Date(state.due_at).toLocaleString("tr-TR") : "Zamanlanmış görev yok."),
+    ...(state.legacy_suppressed ? [element("p", "Bu tek talimatlı zamanlayıcı şu an çalışmaz: planlı operasyonlar etkin (" +
+      state.suppressed_by.join(", ") + "). Eski zamanlayıcıyı kullanmak için önce planlı operasyonları (Zamanlamalar bölümü) kapatın.")] : []),
     crmButton(state.stopped ? "Operasyonu sürdür" : "Acil durdur", async () => {
       await managementRequest("/api/operations/stop", "PUT", {stopped: !state.stopped});
       await loadOperations();
