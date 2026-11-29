@@ -105,7 +105,12 @@ herhangi bir Faz 8 zamanlaması etkinken eski zamanlayıcı hedef oluşturmaz (d
 olayı loglanır); hepsi kapanınca eski davranış sürer. Boşta worker döngüsü ve mutabakat taramaları, yapılacak iş yoksa
 danışma kilidi almaz.
 
-`GET /api/workforce/office` yanıtına `schedules: [{kind, enabled, next_run_at}]` eklenir.
+`GET /api/workforce/office` yanıtına `schedules: [{kind, enabled, next_run_at}]` ve `legacy_suppressed` eklenir.
+
+**Eski zamanlayıcı görünürlüğü:** `GET /api/operations` yanıtında `legacy_configured`, `legacy_suppressed` ve
+`suppressed_by` (etkin Faz 8 türleri) bulunur. Faz 8 zamanlaması etkinken `PUT /api/operations/schedule` `409`
+verir; eski zamanlayıcı tanımlıyken bir Faz 8 zamanlamasını açmak `409` verir, `replace_legacy: true` ile
+eski zamanlayıcı açıkça temizlenir (`legacy_schedule_replaced` loglanır).
 
 ### Araçlar ve entegrasyonlar (Faz 9)
 
@@ -115,16 +120,26 @@ danışma kilidi almaz.
 | GET | `/api/workforce/tool-calls?goal_id=&status=` | Son 100 araç çağrısı (şirket kapsamlı): `id, goal_id, work_item_id, employee_id, employee, tool, access, status, arguments, result_summary, source, error_code, follow_up_item_id, created_at, finished_at`; başka şirketin `goal_id` değeri `404`, geçersiz `status` `422` |
 | POST | `/api/workforce/tool-calls/{id}/decision` | `{status: approved\|rejected}`; yalnız patron (`tools:approve` insan-yalnız işlemdir); yalnız `awaiting_approval` iken, aksi `409`; yabancı şirket `404` |
 
+Departman veri bağlamı satırları (`done`/`SYSTEM`, `arguments={"context": true}`) `/tool-calls` listesinde
+yalnız `?context=true` ile görünür ve `tool_usage`/`tool_calls_today` sayaçlarına ve hedefin araç sınırına
+sayılmaz. `PUT /api/workforce/agents/{id}/tools` `{denied: [araç kimlikleri]}` (yalnız patron,
+`permissions:write`) bir rol aracını çalışan için açıkça yasaklar (`profile.forbidden`); bilinmeyen araç `422`,
+yabancı şirket `404`; çalışan ayrıntısı `denied_tools` listesini içerir. Parametre adı key/token/secret/password
+içeren değerler içeriğine bakılmadan `[gizlendi]` saklanır.
+
 Hedef ayrıntısına `limits.max_tool_calls` ve `tool_usage{tool_calls, denied, pending_approvals}`
 eklenir (`usage` alanı değişmedi). Çalışan ayrıntı/listesindeki `tools`, çalışma anında hesaplanan
 etkin araçlardır (güncel rol kataloğu ∪ kayıtlı liste − yasaklı − insan-yalnız işlemler);
 `metrics.tool_calls_today` bugünkü araç çağrı sayısıdır.
 
 Erişim sınıfları:
-- `read`: `crm.read_leads`, `discovery.read_businesses`, `opportunities.read`, `finance.read_summary`,
-  `memory.read`, `web.search` (SerpAPI), `web.fetch` (Firecrawl); `playwright.read` ve `github.read`
+- `read`: `crm.read_leads`, `discovery.read_businesses`, `opportunities.read` (isteğe bağlı `skills` ile
+  gerçek beceri eşleştirme), `finance.read_summary`, `sales.read_catalog` (hizmet kataloğu ve asgari fiyatlar),
+  `finance.api_usage` (bugünkü sağlayıcı bazlı token kullanımı), `support.read_conversations` (müşteri
+  görüşmeleri; opt-out hariç, e-posta/telefon gizli), `memory.read`, `web.search` (SerpAPI), `web.fetch` (Firecrawl); `playwright.read` ve `github.read`
   listelenir ama adaptörü yoktur (`not_integrated`).
-- `write` (yalnız dahili taslak/kayıt; dış etkisi yok): `crm.draft_proposal` (teklif `awaiting_approval`
+- `write` (yalnız dahili taslak/kayıt; dış etkisi yok): `crm.create_lead_draft` (yalnız şirketin mevcut
+  işletmesinden CRM adayı; işletme uydurulmaz, onay gerektirmez), `crm.draft_proposal` (teklif `awaiting_approval`
   olarak oluşur; müşteriye dönük kayıt olduğu için `requires_approval=true`, patron mevcut teklif karar
   uç noktasıyla karar verir), `reports.write` (doğrulanmamış `report` hafızası), `discovery.save_results`
   (SerpAPI sonuçlarını `source=serpapi` işletme olarak kaydeder; tekrarlar mevcut `save_listings` ile atlanır).

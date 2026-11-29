@@ -16,7 +16,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from backend import tools
+from backend import department_data, tools
 from backend.agent_provider import (
     AgentProvider, AgentRequest, AgentResult, HelpRequest, JsonProvider, JsonResult, PlannedStep, Reservation,
     ReservingProvider, ToolRequest, mock_atlas_plan,
@@ -293,8 +293,13 @@ def sweep(engine: Engine, limit: int = 20) -> None:
         Task.status.in_(dead))
     stuck_tools = select(ToolCall.goal_id).join(Task, Task.id == ToolCall.task_id).where(
         ToolCall.status.in_(OPEN_TOOL), Task.status.in_(dead), ToolCall.goal_id.is_not(None))
+    # Bekleyen alt işi olan ama hiçbir açık aracı kalmamış hedefler (ör. lease kaybında atılan sonuç).
+    mine = ToolCall.follow_up_item_id == WorkItem.id
+    stuck_follow_ups = select(WorkItem.goal_id).where(
+        WorkItem.status == "blocked", select(ToolCall.id).where(mine).exists(),
+        ~select(ToolCall.id).where(mine, ToolCall.status.in_(OPEN_TOOL)).exists())
     stuck = select(GoalRun.goal_id).where(
-        GoalRun.goal_id.in_(stuck_items.union(stuck_steps, stuck_tools).subquery().select()))
+        GoalRun.goal_id.in_(stuck_items.union(stuck_steps, stuck_tools, stuck_follow_ups).subquery().select()))
     try:
         with Session(engine) as db:  # kilitsiz ön kontrol: yapılacak iş yoksa danışma kilidi alınmaz
             pending = db.scalar(stuck.limit(1)) is not None
@@ -303,6 +308,10 @@ def sweep(engine: Engine, limit: int = 20) -> None:
                 lock_operations(db)
                 for goal_id in db.scalars(stuck.order_by(GoalRun.goal_id).limit(limit)).all():
                     reconcile(db, goal_id)
+                    run = db.scalar(select(GoalRun).where(GoalRun.goal_id == goal_id).with_for_update())
+                    if run is not None and run.status in ACTIVE_RUN:
+                        enqueue_ready(db, run)
+                        maybe_synthesize(db, run)
     except Exception as error:  # tarama hatası worker'ı durdurmaz; ayrıntı loglanmaz
         log_event("sweep_failed", error=type(error).__name__)
     from backend import meetings  # döngüsel içe aktarmayı önler; ölü toplantı görevleri de mutabakata alınır
@@ -472,14 +481,16 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
             inputs.append(f"[{dep.output_source or '?'}] {owner.name if owner else '?'} / {dep.title}: {dep.output or ''}")
         for child in db.scalars(select(WorkItem).where(WorkItem.parent_id == item.id, WorkItem.status == "done")):
             inputs.append(f"[{child.output_source or '?'}] Yardım yanıtı / {child.title}: {child.output or ''}")
+        gathered = department_data.gather(db, employee, profile, item.skill)  # yalnız okur; kayıt rezervasyondan sonra
         request = AgentRequest(employee.name, employee.role, department.name, item.skill, profile.system_prompt,
                                goal.instruction, item.instruction, tuple(inputs), profile.model_preference,
                                relevant_memories(db, employee.id, item.instruction),
-                               _available_tools(db, run, item, profile))
+                               _available_tools(db, run, item, profile), gathered.as_context())
         reservation, reason = _reserve(db, run, item, profile, provider, request, task_id, attempt)
         if reason or reservation is None:
             _fail_item(db, run, item, task, attempt, reason or "Rezervasyon yapılamadı.")
             return
+        department_data.record(db, run.goal_id, item, employee, gathered)
         item.status = "running"
         reserved = reservation.tokens
         log_event("agent_started", goal_id=item.goal_id, item_id=item.id, employee_id=employee.id,
@@ -552,7 +563,7 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
 def _tool_calls_used(db: Session, goal_id: int) -> int:
     """Hedefin sınırına sayılan araç çağrıları; reddedilenler (yetkisiz/geçersiz/sınır) sayılmaz."""
     return int(db.scalar(select(func.count()).select_from(ToolCall).where(
-        ToolCall.goal_id == goal_id, ToolCall.status != "denied")) or 0)
+        ToolCall.goal_id == goal_id, ToolCall.status != "denied", department_data.NOT_CONTEXT)) or 0)
 
 
 def _available_tools(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile) -> tuple[dict[str, str], ...]:
@@ -1026,6 +1037,9 @@ def tool_task(engine: Engine, task_id: int, attempt: int) -> None:
                                "unknown_result")
             else:
                 finish(db, task_id, attempt, f"[ARAÇ {call.tool}] {call.status}")
+                if run.status in ACTIVE_RUN:  # sonucu atılmış/kapanmış çağrının bekleyen alt işi serbest kalır
+                    enqueue_ready(db, run)
+                    maybe_synthesize(db, run)
             return
         tool = tools.REGISTRY.get(call.tool)
         employee = db.get(Employee, call.employee_id)
@@ -1072,6 +1086,9 @@ def tool_task(engine: Engine, task_id: int, attempt: int) -> None:
             if call.status == "running":
                 call.status, call.error_code = "failed", "discarded"
                 call.result_summary, call.finished_at = tools.reason("discarded"), datetime.now(UTC)
+            if run.status in ACTIVE_RUN:  # lease kaybı: alt iş sonsuza dek engelli kalmasın
+                enqueue_ready(db, run)
+                maybe_synthesize(db, run)
             log_event("tool_result_discarded", goal_id=goal_id, tool=call.tool)
             return
         try:
@@ -1163,6 +1180,16 @@ def cancel(db: Session, actor: str, run: GoalRun) -> None:
             WorkItem.goal_id == run.goal_id, AgentRun.status == "attempted").with_for_update(of=AgentRun)):
         settle_unknown(run, attempt)
     stop_run(db, run)
+
+
+def set_tool_denials(db: Session, actor: str, profile: AgentProfile, denied: list[str]) -> None:
+    """Patron, çalışanın bir rol aracını açıkça yasaklar (profile.forbidden); kayıtlı olmayan araç reddedilir."""
+    require_human(actor, "permissions:write")
+    unknown = [tool_id for tool_id in denied if tool_id not in tools.REGISTRY]
+    if unknown:
+        raise ValueError("Bilinmeyen araç: " + ", ".join(sorted(set(unknown))[:5]))
+    kept = [item for item in profile.forbidden if item not in tools.REGISTRY]  # araç dışı yasaklar korunur
+    profile.forbidden = sorted({*kept, *denied})
 
 
 def set_model_preference(db: Session, actor: str, profile: AgentProfile, value: str | None) -> None:

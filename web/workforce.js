@@ -533,6 +533,19 @@
       if (!choice.ok) return;
     }
     const body = {enabled: enabled.checked, hour, minute};
+    if (enabled.checked && !row.enabled) {
+      // Eski tek talimatlı zamanlayıcı tanımlıysa sessizce bastırılmaz: patron açıkça kaldırmayı onaylar.
+      const ops = await act(button, () => wf("/api/operations"));
+      if (ops && ops.legacy_configured) {
+        const replace = await confirmDialog({
+          title: "Eski zamanlayıcı kaldırılsın mı?",
+          body: "Tanımlı eski tek talimatlı zamanlayıcı, planlı operasyonlar açıkken çalışmaz. Devam ederseniz eski zamanlayıcı kaldırılır.",
+          confirm: "Evet, eskiyi kaldır ve aç", danger: true,
+        });
+        if (!replace.ok) return;
+        body.replace_legacy = true;
+      }
+    }
     if (day) body.weekday = Number(day.value);
     const done = await act(button, () => wf(`/api/workforce/schedules/${row.kind}`, "PUT", body), "Zamanlama kaydedildi.");
     if (done) { S.schedDirty = false; await loadSchedules(true); await HQ.refresh(); }
@@ -902,8 +915,35 @@
       if (await act(modelButton, () => wf(`/api/workforce/agents/${detail.employee_id}/model`, "PUT", {model_preference: value || null}), "Model tercihi kaydedildi.")) await reload();
     };
     controls.append(modelForm);
+    controls.append(toolToggles(employee, detail, reload));
     out.push(controls);
     return out;
+  }
+
+  // Patron, çalışanın rol araçlarını tek tek yasaklayabilir (profile.forbidden); insan-yalnız işlemler zaten kapalıdır.
+  function toolToggles(employee, detail, reload) {
+    const box = h("div", "wf-section");
+    box.append(h("h3", "", "Araç yetkileri"));
+    const known = [...new Set([...(detail.tools || []).filter((id) => id.includes(".")), ...(detail.denied_tools || [])])].sort();
+    if (!known.length) { box.append(h("p", "muted", "Bu çalışanın yönetilebilir aracı yok.")); return box; }
+    const checks = known.map((id) => {
+      const label = h("label", "wf-tool-toggle");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = !(detail.denied_tools || []).includes(id);
+      input.dataset.tool = id;
+      label.append(input, " " + id);
+      box.append(label);
+      return input;
+    });
+    const save = h("button", "ghost", "Araç yetkilerini kaydet");
+    save.type = "button";
+    save.onclick = async () => {
+      const denied = checks.filter((input) => !input.checked).map((input) => input.dataset.tool);
+      if (await act(save, () => wf(`/api/workforce/agents/${detail.employee_id}/tools`, "PUT", {denied}), "Araç yetkileri kaydedildi.")) await reload();
+    };
+    box.append(save);
+    return box;
   }
 
   function historyRow(item) {

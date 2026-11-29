@@ -57,6 +57,7 @@ class AgentRequest:
     model_preference: str | None = None  # "sağlayıcı:model"; yalnız geçit sağlayıcısı kullanır
     memories: tuple[str, ...] = ()  # Faz 6: etiketli çalışan hafızası satırları (MemoryLine)
     tools: tuple[Mapping[str, str], ...] = ()  # Faz 9: çalışanın isteyebileceği araçlar (id, title, access, args)
+    data_context: tuple[Mapping[str, str], ...] = ()  # Faz 3: şirketin kayıtlı dahili verisi ({tool, summary, count})
 
 
 @dataclass(frozen=True)
@@ -165,6 +166,12 @@ class MockAgentProvider:
             f"Görev: {request.instruction}",
             f"Eksik entegrasyon: {missing}.",
         ]
+        if request.data_context:
+            # Yalnız gerçek kayıtlar yazılır; işletme, fiyat veya müşteri uydurulmaz.
+            records = sum(int(entry.get("count", "0") or 0) for entry in request.data_context)
+            lines.append(f"Kullanılan kayıtlı veri: {records} kayıt (kaynaklar: "
+                         + ", ".join(entry["tool"] for entry in request.data_context) + ")")
+            lines.extend(entry["summary"] for entry in request.data_context)
         if request.inputs:
             lines.append("Kullanılan ekip raporları: " + "; ".join(item[:160] for item in request.inputs))
         if request.memories:

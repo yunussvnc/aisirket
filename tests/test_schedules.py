@@ -526,11 +526,14 @@ def test_run_now_cooldown_between_manual_runs_and_disabled_schedule_allowed(env)
 
 def test_legacy_operations_schedule_is_skipped_while_phase8_schedule_is_enabled(env):
     engine, client = env
-    client.put("/api/operations/schedule", json={"instruction": "Günlük plan", "interval_seconds": 60}).raise_for_status()
-    with Session(engine) as db, db.begin():
+    with Session(engine) as db, db.begin():  # eski veri (ör. önceden tanımlı): API artık çakışmayı reddeder
         company = db.scalar(select(Company.id))
-        db.get_one(Operations, company).due_at = datetime.now(UTC) - timedelta(seconds=1)
-    assert enable(client, "morning_report").status_code == 200
+        db.add(Operations(company_id=company, stopped=False, instruction="Günlük plan", interval_seconds=60,
+                          due_at=datetime.now(UTC) - timedelta(seconds=1)))
+    client.get("/api/workforce/schedules")
+    assert enable(client, "morning_report", replace_legacy=False).status_code == 409
+    with Session(engine) as db, db.begin():  # yarış/eski veri durumu: yalnız zamanlama etkin
+        db.scalar(select(Schedule).where(Schedule.kind == "morning_report")).enabled = True
     assert not run_once(engine)
     assert count(engine, Goal) == 0  # eski zamanlayıcı hedef oluşturmadı
     with Session(engine) as db:
@@ -540,6 +543,38 @@ def test_legacy_operations_schedule_is_skipped_while_phase8_schedule_is_enabled(
     with Session(engine) as db, db.begin():
         db.get_one(Operations, db.scalar(select(Company.id))).due_at = datetime.now(UTC) - timedelta(seconds=1)
     assert run_once(engine) and count(engine, Goal) == 1  # Faz 8 kapanınca eski davranış sürer
+
+
+def test_legacy_suppression_is_visible_and_conflicts_are_explicit(env):
+    engine, client = env
+    state = client.get("/api/operations").json()
+    assert state["legacy_suppressed"] is False and state["suppressed_by"] == [] and state["legacy_configured"] is False
+    assert client.get("/api/workforce/office").json()["legacy_suppressed"] is False
+    client.put("/api/operations/schedule", json={"instruction": "Günlük plan", "interval_seconds": 60}).raise_for_status()
+    state = client.get("/api/operations").json()
+    assert state["legacy_configured"] is True and state["legacy_suppressed"] is False
+    # Eski zamanlayıcı varken Faz 8 açmak açık onay ister.
+    refused = enable(client, "morning_report")
+    assert refused.status_code == 409 and refused.json()["detail"] == schedules.LEGACY_EXISTS_MESSAGE
+    with Session(engine) as db:
+        assert db.scalar(select(Schedule.enabled).where(Schedule.kind == "morning_report")) is False
+        assert db.get_one(Operations, db.scalar(select(Company.id))).instruction == "Günlük plan"
+    replaced = enable(client, "morning_report", replace_legacy=True)
+    assert replaced.status_code == 200 and replaced.json()["enabled"] is True
+    state = client.get("/api/operations").json()
+    assert state["legacy_configured"] is False and state["due_at"] is None  # açıkça temizlendi
+    assert state["legacy_suppressed"] is True and state["suppressed_by"] == ["morning_report"]
+    assert client.get("/api/workforce/office").json()["legacy_suppressed"] is True
+    # Faz 8 etkinken eski zamanlayıcı kurulamaz.
+    blocked = client.put("/api/operations/schedule", json={"instruction": "Yeni", "interval_seconds": 60})
+    assert blocked.status_code == 409 and blocked.json()["detail"] == schedules.LEGACY_BLOCKED_MESSAGE
+    # Faz 8 kapanınca eski zamanlayıcı yeniden kurulabilir.
+    client.put("/api/workforce/schedules/morning_report", json={"enabled": False, "hour": 8, "minute": 30}).raise_for_status()
+    assert client.get("/api/operations").json()["legacy_suppressed"] is False
+    client.put("/api/operations/schedule", json={"instruction": "Yeni", "interval_seconds": 60}).raise_for_status()
+    # Kapatma isteği (enabled=false) eski zamanlayıcıyla çakışmaz.
+    assert client.put("/api/workforce/schedules/morning_report",
+                      json={"enabled": False, "hour": 8, "minute": 30}).status_code == 200
 
 
 def lock_counter(engine):

@@ -534,7 +534,7 @@ def test_goal_with_mock_groq_end_to_end(env, caplog):
         assert usage.provider == "groq" and usage.reserved_tokens == run.reserved_tokens
     body = json.loads(recorder.requests[1].content)  # 0: Atlas planı, 1: ajan, 2: özet
     user = json.loads(body["messages"][1]["content"])
-    assert set(user) == {"goal", "instruction", "department", "role", "inputs", "available_tools"} and user["department"] == "Satış"
+    assert set(user) == {"goal", "instruction", "department", "role", "inputs", "available_tools", "company_data"} and user["department"] == "Satış"
     # Patron onayından önce doğrulanmış sayılmaz; onaydan sonra MOCK olmayan çıktı doğrulanır.
     client.post(f"/api/workforce/goals/{goal}/decision", json={"decision": "approved"}).raise_for_status()
     assert client.get(f"/api/workforce/goals/{goal}").json()["items"][0]["verified"] is True

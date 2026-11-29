@@ -29,7 +29,8 @@ from sqlalchemy.orm import Session
 from backend import finance, memory
 from backend.discovery import parse_serpapi_maps, save_listings
 from backend.models import Business, IntegrationUsage, Lead, Opportunity, Proposal
-from backend.sales import suggestion
+from backend.opportunities import match_skills
+from backend.sales import catalog, suggestion
 
 Access = Literal["read", "write", "external"]
 MAX_SUMMARY = 2000
@@ -116,6 +117,9 @@ REGISTRY: dict[str, Tool] = dict([
     _tool("opportunities.read", "İş fırsatlarını oku", "read", "internal", "limit?"),
     _tool("finance.read_summary", "Finans özetini oku", "read", "internal", ""),
     _tool("memory.read", "Kendi hafızamı oku", "read", "internal", "query?, limit?"),
+    _tool("sales.read_catalog", "Hizmet kataloğunu ve fiyatları oku", "read", "internal", ""),
+    _tool("finance.api_usage", "Bugünkü AI/API token kullanımını oku", "read", "internal", ""),
+    _tool("support.read_conversations", "Müşteri görüşmelerini oku", "read", "internal", "limit?"),
     _tool("web.search", "Web/işletme araması (SerpAPI)", "read", "serpapi", "query | city+category"),
     _tool("web.fetch", "Tek web sayfası oku (Firecrawl)", "read", "firecrawl", "url (yalnız https)"),
     _tool("playwright.read", "Tarayıcı ile sayfa incele (Playwright)", "read", "playwright", "url"),
@@ -123,6 +127,7 @@ REGISTRY: dict[str, Tool] = dict([
     _tool("crm.draft_proposal", "Teklif taslağı oluştur", "write", "internal", "lead_id | business_id",
           approval=True),  # müşteriye dönük kayıt: taslak 'awaiting_approval' kalır, patron karar verir
     _tool("reports.write", "Rapor kaydet", "write", "internal", "title, body"),
+    _tool("crm.create_lead_draft", "Mevcut işletmeden CRM aday taslağı oluştur", "write", "internal", "business_id"),
     _tool("discovery.save_results", "SerpAPI sonuçlarını işletme olarak kaydet", "write", "serpapi",
           "city, category, limit?"),
     _tool("email.send", "E-posta gönder", "external", "email", "to, subject, body", human_action="external:send_message"),
@@ -223,6 +228,14 @@ class NoArgs(_Args):
     pass
 
 
+class OpportunityArgs(LimitArgs):
+    skills: str | None = Field(default=None, max_length=300)  # virgülle ayrılmış adayın becerileri (eşleştirme için)
+
+
+class LeadDraftArgs(_Args):
+    business_id: int = Field(ge=1)
+
+
 class MemoryArgs(_Args):
     query: str = Field(default="", max_length=200)
     limit: int = Field(default=5, ge=1, le=8)
@@ -277,8 +290,9 @@ class ExternalArgs(BaseModel):
 
 
 ARG_MODELS: dict[str, type[BaseModel]] = {
-    "crm.read_leads": LeadsArgs, "discovery.read_businesses": BusinessesArgs, "opportunities.read": LimitArgs,
-    "finance.read_summary": NoArgs, "memory.read": MemoryArgs, "web.search": SearchArgs, "web.fetch": FetchArgs,
+    "crm.read_leads": LeadsArgs, "discovery.read_businesses": BusinessesArgs, "opportunities.read": OpportunityArgs,
+    "finance.read_summary": NoArgs, "sales.read_catalog": NoArgs, "finance.api_usage": NoArgs,
+    "support.read_conversations": LimitArgs, "crm.create_lead_draft": LeadDraftArgs, "memory.read": MemoryArgs, "web.search": SearchArgs, "web.fetch": FetchArgs,
     "crm.draft_proposal": DraftArgs, "reports.write": ReportArgs, "discovery.save_results": SaveArgs,
 }
 SCALARS = (str, int, float, bool, type(None))
@@ -305,12 +319,18 @@ def check_args(tool: Tool, raw: Mapping[str, object]) -> tuple[BaseModel | None,
     return None, "invalid_arguments"
 
 
+SECRET_KEY_NAME = re.compile(r"key|token|secret|passw|authoriz|credential|bearer", re.IGNORECASE)
+
+
 def sanitize_args(raw: Mapping[str, object]) -> dict[str, object]:
     """Saklanacak parametreler: en çok 10 anahtar, yalnız skaler değer, bounded ve anahtar benzeri değerler gizlenir."""
     clean: dict[str, object] = {}
     for key, value in list(raw.items())[:10]:
         name = re.sub(r"[^A-Za-z0-9_]", "", str(key))[:40]
         if not name or not isinstance(value, SCALARS):
+            continue
+        if SECRET_KEY_NAME.search(name):  # anahtar/parola adlı parametrelerin değeri içeriğine bakılmadan gizlenir
+            clean[name] = "[gizlendi]"
             continue
         if isinstance(value, str):
             limit = 1500 if name == "url" else 800
@@ -502,6 +522,19 @@ def apply(db: Session, ctx: Context, tool: Tool, args: BaseModel, fetched: Fetch
             return _read_opportunities(db, ctx, args)
         case "finance.read_summary":
             return ToolResult("done", pack([], {"finans_kurus": finance.report(db, ctx.company_id)}), "DB")
+        case "sales.read_catalog":
+            return ToolResult("done", pack(list(catalog()), {"para_birimi": "kuruş (asgari fiyatlar)"}), "DB")
+        case "finance.api_usage":
+            from backend import department_data  # döngüsel içe aktarmayı önler
+            return ToolResult("done", department_data.api_usage_summary(db, ctx.company_id)[0][:MAX_SUMMARY], "DB")
+        case "support.read_conversations":
+            from backend import department_data
+            assert isinstance(args, LimitArgs)
+            return ToolResult("done", department_data.conversations_summary(db, ctx.company_id, 1400, args.limit)[0][:MAX_SUMMARY],
+                              "DB")
+        case "crm.create_lead_draft":
+            assert isinstance(args, LeadDraftArgs)
+            return _create_lead_draft(db, ctx, args)
         case "memory.read":
             assert isinstance(args, MemoryArgs)
             lines = memory.relevant_memories(db, ctx.employee_id, args.query, limit=args.limit, max_chars=1500)
@@ -553,12 +586,39 @@ def _read_businesses(db: Session, ctx: Context, args: BaseModel) -> ToolResult:
 
 
 def _read_opportunities(db: Session, ctx: Context, args: BaseModel) -> ToolResult:
-    assert isinstance(args, LimitArgs)
+    assert isinstance(args, OpportunityArgs)
+    candidate = [item.strip() for item in (args.skills or "").split(",") if item.strip()][:10]
     rows = db.scalars(select(Opportunity).where(Opportunity.company_id == ctx.company_id)
                       .order_by(Opportunity.id.desc()).limit(args.limit))
-    items: list[object] = [{"id": row.id, "baslik": row.title[:100], "kaynak_url": row.source_url[:200],
-                            "beceriler": [str(skill)[:30] for skill in row.skills[:8]]} for row in rows]
+    items: list[object] = []
+    for row in rows:
+        item: dict[str, object] = {"id": row.id, "baslik": row.title[:100], "kaynak_url": row.source_url[:200],
+                                   "beceriler": [str(skill)[:30] for skill in row.skills[:8]]}
+        if candidate:  # verilen becerilerle gerçek eşleştirme (uydurma puan yok)
+            try:
+                match = match_skills([str(skill) for skill in row.skills], candidate)
+                item["uyum"] = {"puan": match["score"], "eksik": match["missing"][:5]}
+            except ValueError:
+                item["uyum"] = None
+        items.append(item)
     return ToolResult("done", pack(items), "DB")
+
+
+def _create_lead_draft(db: Session, ctx: Context, args: LeadDraftArgs) -> ToolResult:
+    """Yalnız şirketin mevcut işletmesinden CRM adayı (taslak); işletme uydurulmaz, müşteriye hiçbir şey gitmez."""
+    business = db.scalar(select(Business).where(Business.id == args.business_id, Business.company_id == ctx.company_id)
+                         .with_for_update())
+    if business is None:
+        return _failed("not_found", "DB")
+    existing = db.scalar(select(Lead).where(Lead.business_id == business.id).with_for_update())
+    if existing is not None:
+        return ToolResult("done", f"İşletme #{business.id} zaten CRM'de (aday #{existing.id}, durum: {existing.status}); "
+                                  "yeni kayıt oluşturulmadı.", "DB")
+    lead = Lead(business_id=business.id)
+    db.add(lead)
+    db.flush()
+    return ToolResult("done", (f"CRM aday taslağı #{lead.id} oluşturuldu (işletme #{business.id}, durum: discovered). "
+                               "Müşteriyle iletişim kurulmadı."), "DB")
 
 
 def _search_summary(args: SearchArgs, payload: object) -> ToolResult:

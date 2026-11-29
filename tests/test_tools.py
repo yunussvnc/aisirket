@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
-from backend import tools
+from backend import department_data, tools
 from backend.agent_provider import AgentResult, ToolRequest
 from backend.agents import HUMAN_ONLY, PermissionDenied, effective_tools, require_human
 from backend.api import create_app
@@ -72,9 +72,12 @@ def start(client, engine, provider, instruction=RESEARCH, **extra):
     return goal
 
 
+NOT_CONTEXT = department_data.NOT_CONTEXT  # dahili veri bağlamı satırları (done/SYSTEM) araç testlerine dahil değildir
+
+
 def calls_of(engine, goal=None):
     with Session(engine) as db:
-        query = select(ToolCall).order_by(ToolCall.id)
+        query = select(ToolCall).where(NOT_CONTEXT).order_by(ToolCall.id)
         if goal is not None:
             query = query.where(ToolCall.goal_id == goal)
         return [(row.tool, row.status, row.error_code) for row in db.scalars(query)]
@@ -82,7 +85,7 @@ def calls_of(engine, goal=None):
 
 def one_call(engine, goal):
     with Session(engine) as db:
-        rows = list(db.scalars(select(ToolCall).where(ToolCall.goal_id == goal).order_by(ToolCall.id)))
+        rows = list(db.scalars(select(ToolCall).where(ToolCall.goal_id == goal, NOT_CONTEXT).order_by(ToolCall.id)))
         assert len(rows) == 1, [(row.tool, row.status) for row in rows]
         db.expunge_all()
         return rows[0]
@@ -177,7 +180,7 @@ def test_employee_without_tool_is_denied_with_fixed_reason(env):
     provider = ask(("email.send", {"to": "a@example.com", "subject": "s", "body": "b"}), ("no.such_tool", {}))
     goal = start(client, engine, provider)
     with Session(engine) as db:
-        rows = list(db.scalars(select(ToolCall).where(ToolCall.goal_id == goal).order_by(ToolCall.id)))
+        rows = list(db.scalars(select(ToolCall).where(ToolCall.goal_id == goal, NOT_CONTEXT).order_by(ToolCall.id)))
         assert [(row.tool, row.status, row.error_code) for row in rows] == [
             ("email.send", "denied", "not_permitted"), ("no.such_tool", "denied", "unknown_tool")]
         assert rows[0].result_summary == tools.reason("not_permitted") and rows[0].task_id is None
@@ -193,7 +196,7 @@ def test_invalid_arguments_are_denied_and_args_are_sanitized(env):
     goal = start(client, engine, provider)
     assert calls_of(engine, goal)[0] == ("crm.read_leads", "denied", "invalid_arguments")
     with Session(engine) as db:
-        stored = list(db.scalars(select(ToolCall).where(ToolCall.goal_id == goal).order_by(ToolCall.id)))
+        stored = list(db.scalars(select(ToolCall).where(ToolCall.goal_id == goal, NOT_CONTEXT).order_by(ToolCall.id)))
         assert all(len(json.dumps(row.arguments)) <= 2000 for row in stored)
         assert stored[1].status == "denied" and stored[1].error_code == "invalid_arguments"  # bilinmeyen parametre
     assert "sk-abcdef1234567890xyz" not in dump_text(engine)
@@ -585,13 +588,13 @@ def test_tool_task_runs_in_queue_and_follow_up_waits_for_result(env):
     with Session(engine) as db:
         follow_up = db.scalar(select(WorkItem).where(WorkItem.goal_id == goal, WorkItem.step_key == "research.t1"))
         assert follow_up is not None and follow_up.status == "blocked"  # araç bitmeden başlamaz
-        call = db.scalar(select(ToolCall).where(ToolCall.goal_id == goal))
+        call = db.scalar(select(ToolCall).where(ToolCall.goal_id == goal, NOT_CONTEXT))
         assert call.status == "requested" and call.task_id is not None
         run = db.get_one(GoalRun, goal)
         assert run.status == "running"  # açık araç varken sentez başlamaz
     run_once(engine, agents=provider)  # araç görevi
     with Session(engine) as db:
-        assert db.scalar(select(ToolCall.status).where(ToolCall.goal_id == goal)) == "done"
+        assert db.scalar(select(ToolCall.status).where(ToolCall.goal_id == goal, NOT_CONTEXT)) == "done"
         assert db.scalar(select(WorkItem.status).where(WorkItem.goal_id == goal, WorkItem.step_key == "research.t1")) == "queued"
     drain(engine, provider)
     assert client.get(f"/api/workforce/goals/{goal}").json()["status"] == "awaiting_approval"
@@ -698,3 +701,107 @@ def test_agent_output_schema_and_prompt_include_tools():
     assert {entry["id"] for entry in payload["available_tools"]} <= {"web.search", "email.send", "playwright.read"}
     assert next(entry for entry in entries if entry["id"] == "email.send")["note"].startswith("patron onayı")
     assert "available_tools" not in build_prompt(AgentRequest("A", "r", "d", "s", "p", "g", "i"))[1]
+
+
+# --- Faz 9 denetim düzeltmeleri ---------------------------------------------------------------------------
+
+def test_lease_loss_during_tool_call_does_not_strand_the_follow_up(env, monkeypatch):
+    from sqlalchemy import text
+    engine, client = env
+    serp_env(monkeypatch)
+    hits = []
+
+    def handler(request):  # ağ çağrısı sırasında lease süresi dolar (worker yavaşladı)
+        hits.append(1)
+        with Session(engine) as db, db.begin():
+            db.execute(text("UPDATE tasks SET lease_until = now() - interval '1 second' "
+                            "WHERE kind = 'tool_call' AND status = 'running'"))
+        return httpx.Response(200, json={"local_results": [{"title": "Salon Gül", "place_id": "p1"}]})
+
+    monkeypatch.setattr(tools, "TRANSPORT", httpx.MockTransport(handler))
+    provider = ask(("discovery.save_results", {"city": "Kadıköy", "category": "Salon"}))
+    goal = client.post("/api/workforce/goals", json={"instruction": RESEARCH}).json()["id"]
+    drain(engine, provider)
+    assert len(hits) == 1  # çift çağrı yok
+    with Session(engine) as db:
+        assert db.scalar(select(IntegrationUsage.calls)) == 1  # kota bir kez sayıldı
+        row = db.scalar(select(ToolCall).where(ToolCall.goal_id == goal, NOT_CONTEXT))
+        assert row.status == "failed" and row.error_code == "discarded"
+        assert db.scalar(select(func.count()).select_from(Business).where(Business.source == "serpapi")) == 0
+        assert db.scalar(select(WorkItem.status).where(WorkItem.goal_id == goal, WorkItem.step_key == "research.t1")) == "done"
+    assert client.get(f"/api/workforce/goals/{goal}").json()["status"] == "awaiting_approval"
+
+
+def test_sweep_releases_follow_up_whose_tool_calls_are_all_terminal(env):
+    from sqlalchemy import text
+
+    from backend import workforce
+    from backend.worker import run_once
+    engine, client = env
+    provider = ask(("crm.read_leads", {}))
+    goal = client.post("/api/workforce/goals", json={"instruction": RESEARCH}).json()["id"]
+    for _ in range(3):  # plan, araştırma, araç görevi
+        run_once(engine, agents=provider)
+    with Session(engine) as db, db.begin():  # takılı kalma durumunu yeniden kur: alt iş engelli, aracı bitmiş
+        item = db.scalar(select(WorkItem).where(WorkItem.goal_id == goal, WorkItem.step_key == "research.t1"))
+        db.execute(text("UPDATE tasks SET status = 'cancelled' WHERE id = :id"), {"id": item.task_id})
+        item.status, item.task_id = "blocked", None
+    workforce.sweep(engine)
+    with Session(engine) as db:
+        assert db.scalar(select(WorkItem.status).where(WorkItem.goal_id == goal, WorkItem.step_key == "research.t1")) == "queued"
+    drain(engine, provider)
+    assert client.get(f"/api/workforce/goals/{goal}").json()["status"] == "awaiting_approval"
+
+
+def test_patron_can_deny_a_role_tool_per_employee(env):
+    engine, client = env
+    arda = next(row["employee_id"] for row in client.get("/api/workforce/agents").json() if row["name"] == "Arda")
+    before = client.get(f"/api/workforce/agents/{arda}").json()
+    assert "crm.read_leads" in before["tools"] and before["denied_tools"] == []
+    response = client.put(f"/api/workforce/agents/{arda}/tools", json={"denied": ["crm.read_leads", "web.search"]})
+    assert response.status_code == 200 and response.json()["denied_tools"] == ["crm.read_leads", "web.search"]
+    after = client.get(f"/api/workforce/agents/{arda}").json()
+    assert "crm.read_leads" not in after["tools"] and "web.search" not in after["tools"]
+    assert "discovery.read_businesses" in after["tools"] and "crm.read_leads" in after["forbidden"]
+    with Session(engine) as db:
+        assert "crm.read_leads" not in effective_tools(db, db.get_one(AgentProfile, arda))
+    # Reddedilen araç istenirse yetkisizdir.
+    provider = ask(("crm.read_leads", {}))
+    goal = start(client, engine, provider)
+    assert ("crm.read_leads", "denied", "not_permitted") in calls_of(engine, goal)
+    # Bilinmeyen araç 422; araç dışı yasaklar korunur; boş liste yasağı kaldırır.
+    assert client.put(f"/api/workforce/agents/{arda}/tools", json={"denied": ["uydurma.arac"]}).status_code == 422
+    assert client.put(f"/api/workforce/agents/{arda}/tools", json={}).status_code == 422
+    restored = client.put(f"/api/workforce/agents/{arda}/tools", json={"denied": []}).json()
+    assert restored["denied_tools"] == [] and "crm.read_leads" in restored["tools"]
+    with Session(engine) as db:
+        assert set(HUMAN_ONLY) <= set(db.get_one(AgentProfile, arda).forbidden) | set(HUMAN_ONLY)
+        with pytest.raises(PermissionDenied):
+            from backend import workforce
+            workforce.set_tool_denials(db, "atlas", db.get_one(AgentProfile, arda), ["crm.read_leads"])
+
+
+def test_tool_deny_api_is_tenant_isolated_and_authenticated(env, database):
+    engine, client = env
+    arda = next(row["employee_id"] for row in client.get("/api/workforce/agents").json() if row["name"] == "Arda")
+    with Session(engine) as db, db.begin():
+        partner = Company(name="Başka Şirket")
+        db.add(partner)
+        db.flush()
+        db.add(User(company_id=partner.id, username="other", password_hash=hash_password("other test password")))
+    with TestClient(create_app(database, KEY), base_url="https://testserver") as other:
+        assert other.put(f"/api/workforce/agents/{arda}/tools", json={"denied": []}).status_code == 401
+        other.post("/api/session", json={"username": "other", "password": "other test password"}).raise_for_status()
+        assert other.put(f"/api/workforce/agents/{arda}/tools", json={"denied": ["crm.read_leads"]}).status_code == 404
+    client.delete("/api/session")
+    assert client.put(f"/api/workforce/agents/{arda}/tools", json={"denied": []}).status_code == 401
+
+
+def test_secret_named_argument_values_are_redacted_regardless_of_content():
+    clean = tools.sanitize_args({"api_key": "düz-metin", "Authorization": "Basic abc", "password": "p", "secret_value": 5,
+                                 "refresh_token": True, "X-Api-Key": "k", "client_secret": None, "query": "normal değer",
+                                 "limit": 3})
+    for name in ("api_key", "Authorization", "password", "secret_value", "refresh_token", "XApiKey", "client_secret"):
+        assert clean[name] == "[gizlendi]", name
+    assert clean["query"] == "normal değer" and clean["limit"] == 3
+    assert "düz-metin" not in json.dumps(clean) and "abc" not in json.dumps(clean)
