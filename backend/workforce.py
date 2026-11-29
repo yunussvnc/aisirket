@@ -16,14 +16,15 @@ from sqlalchemy import func, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from backend import tools
 from backend.agent_provider import (
     AgentProvider, AgentRequest, AgentResult, HelpRequest, JsonProvider, JsonResult, PlannedStep, Reservation,
-    ReservingProvider, mock_atlas_plan,
+    ReservingProvider, ToolRequest, mock_atlas_plan,
 )
-from backend.agents import ensure_profiles, known_skills, require_human
+from backend.agents import effective_tools, ensure_profiles, known_skills, require_human
 from backend.models import (
     AgentMessage, AgentProfile, AgentRun, AuditEvent, Department, Employee, Goal, GoalRun, ProviderUsage, Task,
-    WorkDependency, WorkItem,
+    ToolCall, WorkDependency, WorkItem,
 )
 from backend.llm_gateway import parse_preference
 from backend.memory import apply_decision, atlas_rules, relevant_memories, store_task_summary
@@ -31,11 +32,13 @@ from backend.workflow import finish, lock_operations
 
 logger = logging.getLogger("aisirket.workforce")
 
-ORCHESTRATE, WORK, SYNTHESIZE = "atlas_orchestrate", "agent_work", "atlas_synthesize"
-KINDS = frozenset({ORCHESTRATE, WORK, SYNTHESIZE})
+ORCHESTRATE, WORK, SYNTHESIZE, TOOL = "atlas_orchestrate", "agent_work", "atlas_synthesize", "tool_call"
+KINDS = frozenset({ORCHESTRATE, WORK, SYNTHESIZE, TOOL})
 ACTIVE_RUN = ("running", "needs_staffing")
 TERMINAL_ITEM = ("done", "failed", "cancelled")
 MAX_HELP_PER_ITEM = 2
+MAX_TOOLS_PER_ITEM = 2
+OPEN_TOOL = ("requested", "running")
 
 
 def log_event(event: str, **fields: int | str | None) -> None:
@@ -45,13 +48,14 @@ def log_event(event: str, **fields: int | str | None) -> None:
 # --- yardımcılar ----------------------------------------------------------------
 
 def create_goal(db: Session, company_id: int, instruction: str, *, max_agent_calls: int = 12,
-                max_messages: int = 40, token_budget: int = 60000, max_depth: int = 2) -> Goal:
+                max_messages: int = 40, token_budget: int = 60000, max_depth: int = 2,
+                max_tool_calls: int = 6) -> Goal:
     goal = Goal(company_id=company_id, instruction=instruction)
     db.add(goal)
     db.flush()
     db.add(GoalRun(goal_id=goal.id, company_id=company_id, status="planning", max_agent_calls=max_agent_calls,
                    max_messages=max_messages, token_budget=token_budget, max_depth=max_depth,
-                   agent_calls=0, message_count=0, tokens_reserved=0, tokens_used=0))
+                   max_tool_calls=max_tool_calls, agent_calls=0, message_count=0, tokens_reserved=0, tokens_used=0))
     db.add(Task(goal_id=goal.id, kind=ORCHESTRATE))
     db.add(AuditEvent(goal_id=goal.id, event="workforce_goal_created"))
     db.flush()
@@ -134,6 +138,9 @@ def enqueue_ready(db: Session, run: GoalRun) -> None:
         for item in db.scalars(select(WorkItem).where(WorkItem.goal_id == run.goal_id, WorkItem.status.in_(
             ("blocked", "unstaffed")
         )).order_by(WorkItem.id).with_for_update()):
+            if item.status == "blocked" and db.scalar(select(func.count()).select_from(ToolCall).where(
+                    ToolCall.follow_up_item_id == item.id, ToolCall.status.in_(OPEN_TOOL))):
+                continue  # araç sonucu bekleniyor
             deps = dependencies(db, item.id)
             # Yardım yanıtları (parent_id dolu) isteğe bağlıdır: başarısız olurlarsa ana işi iptal etmez.
             core = [dep for dep in deps if dep.parent_id is None]
@@ -206,11 +213,17 @@ def reconcile(db: Session, goal_id: int) -> None:
             run.status = "stopped" if dead == "cancelled" else "failed"
             log_event("goal_run_ended", goal_id=goal_id, status=run.status)
             _settle_atlas_unknown(db, run)
+    tools_changed, tools_cancelled = _reconcile_tools(db, run)
+    if tools_cancelled and run.status in ACTIVE_RUN:
+        stop_run(db, run)  # iptal/acil durdurma insan kararıdır: hedef durdurulur
     rows = db.execute(select(WorkItem, Task.status).join(Task, Task.id == WorkItem.task_id).where(
         WorkItem.goal_id == goal_id, WorkItem.status.in_(("queued", "running")),
         Task.status.in_(("cancelled", "failed")),
     ).with_for_update(of=WorkItem)).all()
     if not rows:
+        if tools_changed and run.status in ACTIVE_RUN:
+            enqueue_ready(db, run)
+            maybe_synthesize(db, run)
         db.flush()
         return
     for item, task_status in rows:
@@ -232,6 +245,18 @@ def reconcile(db: Session, goal_id: int) -> None:
     db.flush()
 
 
+def _reconcile_tools(db: Session, run: GoalRun) -> tuple[bool, bool]:
+    """Görevi iptal edilen veya deneme sınırında biten araç çağrılarını kapatır. (değişti, iptal var) döner."""
+    rows = db.execute(select(ToolCall, Task.status).join(Task, Task.id == ToolCall.task_id).where(
+        ToolCall.goal_id == run.goal_id, ToolCall.status.in_(OPEN_TOOL), Task.status.in_(("cancelled", "failed")),
+    ).with_for_update(of=ToolCall)).all()
+    for call, task_status in rows:
+        code = "cancelled" if task_status == "cancelled" else "task_failed"
+        call.status, call.error_code, call.result_summary = "failed", code, tools.reason(code)
+        call.finished_at = datetime.now(UTC)
+    return bool(rows), any(task_status == "cancelled" for _, task_status in rows)
+
+
 def settle_unknown(run: GoalRun, attempt: AgentRun) -> None:
     run.tokens_reserved = max(0, run.tokens_reserved - attempt.reserved_tokens)
     run.tokens_used += attempt.reserved_tokens
@@ -240,6 +265,12 @@ def settle_unknown(run: GoalRun, attempt: AgentRun) -> None:
 
 def stop_run(db: Session, run: GoalRun) -> None:
     run.status = "stopped"
+    open_calls = select(ToolCall.task_id).where(ToolCall.goal_id == run.goal_id, ToolCall.status.in_(OPEN_TOOL),
+                                                ToolCall.task_id.is_not(None))
+    db.execute(update(Task).where(Task.id.in_(open_calls), Task.status == "queued").values(status="cancelled"))
+    db.execute(update(ToolCall).where(ToolCall.goal_id == run.goal_id, ToolCall.status.in_(OPEN_TOOL)).values(
+        status="failed", error_code="cancelled", result_summary=tools.reason("cancelled"),
+        finished_at=datetime.now(UTC)))
     for item in db.scalars(select(WorkItem).where(WorkItem.goal_id == run.goal_id, WorkItem.status.in_(
         ("blocked", "unstaffed", "queued")
     )).with_for_update()):
@@ -260,7 +291,10 @@ def sweep(engine: Engine, limit: int = 20) -> None:
         ((GoalRun.status == "planning") & (Task.kind == ORCHESTRATE))
         | ((GoalRun.status == "synthesizing") & (Task.kind == SYNTHESIZE)),
         Task.status.in_(dead))
-    stuck = select(GoalRun.goal_id).where(GoalRun.goal_id.in_(stuck_items.union(stuck_steps).subquery().select()))
+    stuck_tools = select(ToolCall.goal_id).join(Task, Task.id == ToolCall.task_id).where(
+        ToolCall.status.in_(OPEN_TOOL), Task.status.in_(dead), ToolCall.goal_id.is_not(None))
+    stuck = select(GoalRun.goal_id).where(
+        GoalRun.goal_id.in_(stuck_items.union(stuck_steps, stuck_tools).subquery().select()))
     try:
         with Session(engine) as db:  # kilitsiz ön kontrol: yapılacak iş yoksa danışma kilidi alınmaz
             pending = db.scalar(stuck.limit(1)) is not None
@@ -431,6 +465,8 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
         department = db.get_one(Department, item.department_id)
         goal = db.get_one(Goal, item.goal_id)
         inputs = []
+        for call in db.scalars(select(ToolCall).where(ToolCall.follow_up_item_id == item.id).order_by(ToolCall.id)):
+            inputs.append(f"[ARAÇ {call.tool} · {call.status}] {call.result_summary or tools.reason('request_failed')}")
         for dep in dependencies(db, item.id):
             owner = db.get(Employee, dep.employee_id) if dep.employee_id else None
             inputs.append(f"[{dep.output_source or '?'}] {owner.name if owner else '?'} / {dep.title}: {dep.output or ''}")
@@ -438,7 +474,8 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
             inputs.append(f"[{child.output_source or '?'}] Yardım yanıtı / {child.title}: {child.output or ''}")
         request = AgentRequest(employee.name, employee.role, department.name, item.skill, profile.system_prompt,
                                goal.instruction, item.instruction, tuple(inputs), profile.model_preference,
-                               relevant_memories(db, employee.id, item.instruction))
+                               relevant_memories(db, employee.id, item.instruction),
+                               _available_tools(db, run, item, profile))
         reservation, reason = _reserve(db, run, item, profile, provider, request, task_id, attempt)
         if reason or reservation is None:
             _fail_item(db, run, item, task, attempt, reason or "Rezervasyon yapılamadı.")
@@ -499,6 +536,7 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
             send_message(db, run, "report", f"[{result.source}] {item.title} tamamlandı.",
                          sender=employee.id, recipient=employee.manager_id, item_id=item.id)
             request_help(db, run, item, result.help_requests)
+            request_tools(db, run, item, result.tool_requests)
             store_task_summary(db, item)
         else:
             send_message(db, run, "escalation", f"'{item.title}' başarısız oldu.", sender=employee.id,
@@ -507,6 +545,105 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
         maybe_synthesize(db, run)
         log_event("agent_finished", goal_id=item.goal_id, item_id=item.id, status=item.status,
                   source=result.source)
+
+
+# --- araç kullanımı (Faz 9) -----------------------------------------------------------------------
+
+def _tool_calls_used(db: Session, goal_id: int) -> int:
+    """Hedefin sınırına sayılan araç çağrıları; reddedilenler (yetkisiz/geçersiz/sınır) sayılmaz."""
+    return int(db.scalar(select(func.count()).select_from(ToolCall).where(
+        ToolCall.goal_id == goal_id, ToolCall.status != "denied")) or 0)
+
+
+def _available_tools(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile) -> tuple[dict[str, str], ...]:
+    """Modele gösterilecek araçlar: çalışanın yetkili olduğu kayıtlı araçlar; sınır dolduysa boş."""
+    if run.max_tool_calls <= 0 or _tool_calls_used(db, run.goal_id) >= run.max_tool_calls:
+        return ()
+    can_follow_up = item.depth + 1 <= run.max_depth
+    allowed = {tool_id for tool_id in effective_tools(db, profile) if tool_id in tools.REGISTRY
+               and (can_follow_up or tools.REGISTRY[tool_id].access == "external")}
+    return tools.prompt_entries(allowed)
+
+
+def _follow_up_item(db: Session, run: GoalRun, item: WorkItem) -> WorkItem:
+    """Araç sonuçlarıyla görevi yeniden yürütecek, aynı çalışana ait alt iş (derinlik+1, `<anahtar>.t1`)."""
+    note = ("\n\nBu görevi, girdilerdeki [ARAÇ ...] araç sonuçlarını kullanarak tamamla; araç verisi yoksa eksik "
+            "entegrasyonu açıkça belirt, veri uydurma.")
+    child = WorkItem(goal_id=run.goal_id, company_id=run.company_id, step_key=f"{item.step_key}.t1"[:40], skill=item.skill,
+                     department_id=item.department_id, employee_id=item.employee_id, parent_id=item.id,
+                     title=f"Araç sonucu: {item.title}"[:200], instruction=(item.instruction[:1000 - len(note)] + note),
+                     status="blocked", depth=item.depth + 1, verified=False, review_status="pending")
+    db.add(child)
+    db.flush()
+    # Bağımlı işler nihai (araç sonuçlu) çıktıyı da bekler; ilk taslak girdi olarak aktarılır.
+    dependents = [row for row in db.scalars(select(WorkDependency.work_item_id).where(
+        WorkDependency.depends_on_id == item.id, WorkDependency.work_item_id != child.id)).all()]
+    db.add(WorkDependency(work_item_id=child.id, depends_on_id=item.id))
+    for dependent_id in dependents:
+        db.add(WorkDependency(work_item_id=dependent_id, depends_on_id=child.id))
+    db.flush()
+    return child
+
+
+def request_tools(db: Session, run: GoalRun, item: WorkItem, requests: tuple[ToolRequest, ...]) -> None:
+    """Ajanın araç isteklerini denetler: yetki, parametre, hedef sınırı, derinlik, onay ve entegrasyon durumu.
+
+    Reddedilenler sabit nedenle `denied` olarak kaydedilir. `external` araçlar yalnız onay isteği oluşturur
+    ve asla çalıştırılmaz. Okuma/yazma araçları `tool_call` görevi olarak kuyruğa girer; sonuç, aynı
+    çalışanın alt işine girdi olur."""
+    if not requests or item.employee_id is None:
+        return
+    employee = db.get_one(Employee, item.employee_id)
+    profile = db.get_one(AgentProfile, item.employee_id)
+    allowed = set(effective_tools(db, profile))
+    used = _tool_calls_used(db, run.goal_id)
+    follow_up: WorkItem | None = None
+    now = datetime.now(UTC)
+    for request in requests[:MAX_TOOLS_PER_ITEM]:
+        tool = tools.REGISTRY.get(request.tool)
+        call = ToolCall(company_id=run.company_id, goal_id=run.goal_id, work_item_id=item.id, employee_id=employee.id,
+                        tool=str(request.tool)[:40], access=tool.access if tool else "read", status="denied",
+                        arguments=tools.sanitize_args(request.arguments), source="SYSTEM")
+        parsed = None
+        code: str | None = None
+        if tool is None:
+            code = "unknown_tool"
+        elif tool.id not in allowed:
+            code = "not_permitted"
+        else:
+            parsed, code = tools.check_args(tool, request.arguments)
+            if parsed is None:
+                pass
+            elif used >= run.max_tool_calls:
+                code = "limit_reached"
+            elif tool.executes and item.depth + 1 > run.max_depth:
+                code = "depth_limit"
+        if code is not None or tool is None:
+            call.error_code, call.result_summary, call.finished_at = code, tools.reason(code or "unknown_tool"), now
+            db.add(call)
+            continue
+        used += 1
+        db.add(call)
+        if tool.access == "external":
+            call.status, call.result_summary = "awaiting_approval", tools.reason("awaiting_approval")
+            db.flush()
+            send_message(db, run, "escalation",
+                         f"Patron onayı gerekiyor: {employee.name}, '{tool.title}' ({tool.id}) aracını kullanmak "
+                         f"istiyor (araç çağrısı #{call.id}). Yürütme entegrasyonu henüz yok; onay yalnız kararı "
+                         "kaydeder, hiçbir dış işlem yapılmaz.", sender=employee.id, item_id=item.id)
+            continue
+        if follow_up is None:
+            follow_up = _follow_up_item(db, run, item)
+        call.follow_up_item_id = follow_up.id
+        if not tool.implemented or not tools.is_ready(tool):
+            call.status, call.error_code, call.finished_at = "not_integrated", "not_integrated", now
+            call.result_summary, call.source = tools.not_integrated_text(tool), tool.provider.upper()[:24]
+            continue
+        task = Task(goal_id=run.goal_id, kind=TOOL)
+        db.add(task)
+        db.flush()
+        call.task_id, call.status = task.id, "requested"
+    db.flush()
 
 
 def request_help(db: Session, run: GoalRun, item: WorkItem, requests: tuple[HelpRequest, ...]) -> None:
@@ -575,8 +712,12 @@ def synthesize(db: Session, task: Task, attempt: int, summary: str | None = None
         lines.append("")
     lines.append("## Eksik veya hatalı işler")
     lines += [f"- {issue}" for issue in issues] or ["- Yok"]
+    pending_tools = db.scalar(select(func.count()).select_from(ToolCall).where(
+        ToolCall.goal_id == goal.id, ToolCall.status == "awaiting_approval")) or 0
     lines += ["", "## Patron onayı gerektirenler",
               "- Müşteriyle iletişim, teklif gönderimi, reklam veya satın alma yapılmadı; hepsi onay bekler.",
+              *([f"- Onay bekleyen harici araç isteği: {pending_tools} (yürütme entegrasyonu yok; yalnız karar kaydedilir)."]
+                if pending_tools else []),
               "- Gerçek veri kaynakları (SerpAPI, CRM, web tarama) bağlandıktan sonra çalışma yeniden yürütülmeli."]
     report = "\n".join(lines)
     if summary:
@@ -853,9 +994,99 @@ def synthesize_task(engine: Engine, provider: AgentProvider, task_id: int, attem
 
 
 
+def _conclude_tool(db: Session, run: GoalRun, task: Task, attempt: int, call: ToolCall, status: str, summary: str,
+                   source: str, error_code: str | None) -> None:
+    """Araç çağrısını sonuçlandırır, görevi kapatır ve araç sonucunu bekleyen alt işi serbest bırakır."""
+    call.status, call.result_summary, call.source = status, summary[:tools.MAX_SUMMARY], source[:24]
+    call.error_code, call.finished_at = error_code, datetime.now(UTC)
+    finish(db, task.id, attempt, f"[ARAÇ {call.tool}] {status}")
+    if run.status in ACTIVE_RUN:
+        enqueue_ready(db, run)
+        maybe_synthesize(db, run)
+    log_event("tool_finished", goal_id=call.goal_id, tool=call.tool, status=status, error=error_code)
+
+
+def tool_task(engine: Engine, task_id: int, attempt: int) -> None:
+    """Okuma/yazma aracı: A kilit+rezervasyon (yetki, kota) / B işlem dışı çağrı / C kilit+kayıt."""
+    with Session(engine) as db, db.begin():
+        lock_operations(db)
+        task = locked_task(db, task_id, attempt)
+        if task is None:
+            return
+        reconcile(db, task.goal_id)
+        call = db.scalar(select(ToolCall).where(ToolCall.task_id == task_id).with_for_update())
+        run = db.scalar(select(GoalRun).where(GoalRun.goal_id == task.goal_id).with_for_update())
+        if call is None or run is None:
+            finish(db, task_id, attempt, "[ARAÇ] Araç kaydı bulunamadı.", terminal_failure=True)
+            return
+        if call.status != "requested":
+            # Çökme sonrası yeniden deneme: sonucu bilinmeyen çağrı tekrar yapılmaz (çift çağrı/çift kota yok).
+            if call.status == "running":
+                _conclude_tool(db, run, task, attempt, call, "failed", tools.reason("unknown_result"), "SYSTEM",
+                               "unknown_result")
+            else:
+                finish(db, task_id, attempt, f"[ARAÇ {call.tool}] {call.status}")
+            return
+        tool = tools.REGISTRY.get(call.tool)
+        employee = db.get(Employee, call.employee_id)
+        profile = db.get(AgentProfile, call.employee_id)
+        if run.status not in ACTIVE_RUN:
+            return _conclude_tool(db, run, task, attempt, call, "failed", tools.reason("goal_inactive"), "SYSTEM",
+                                  "goal_inactive")
+        if employee is None or profile is None or not employee.active:
+            return _conclude_tool(db, run, task, attempt, call, "failed", tools.reason("employee_inactive"), "SYSTEM",
+                                  "employee_inactive")
+        parsed, parse_error = tools.check_args(tool, call.arguments) if tool else (None, "unknown_tool")
+        if tool is None or tool.id not in effective_tools(db, profile) or not tool.executes:
+            return _conclude_tool(db, run, task, attempt, call, "denied", tools.reason("not_permitted"), "SYSTEM",
+                                  "not_permitted")
+        if parsed is None:
+            return _conclude_tool(db, run, task, attempt, call, "denied", tools.reason(parse_error or "invalid_arguments"),
+                                  "SYSTEM", parse_error or "invalid_arguments")
+        if not tools.is_ready(tool):
+            return _conclude_tool(db, run, task, attempt, call, "not_integrated", tools.not_integrated_text(tool),
+                                  tool.provider.upper(), "not_integrated")
+        if tool.provider in tools.ENV_NAMES and not tools.reserve_quota(db, tool.provider):
+            return _conclude_tool(db, run, task, attempt, call, "denied", tools.reason("quota_exhausted"),
+                                  tool.provider.upper(), "quota_exhausted")
+        call.status = "running"
+        ctx = tools.Context(run.company_id, employee.id, call.goal_id, call.work_item_id)
+        goal_id = task.goal_id
+    # B: ağ çağrısı (işlem dışında; yalnız SerpAPI/Firecrawl)
+    fetched = None
+    if tool.provider in tools.ENV_NAMES:
+        try:
+            fetched = tools.fetch(tool, parsed)
+        except Exception:  # ayrıntı (URL/anahtar) loglanmaz
+            fetched = tools.Fetched(False, None, "request_failed")
+    # C: kayıt
+    with Session(engine) as db, db.begin():
+        lock_operations(db)
+        task = locked_task(db, task_id, attempt)
+        call = db.scalar(select(ToolCall).where(ToolCall.task_id == task_id).with_for_update())
+        run = db.scalar(select(GoalRun).where(GoalRun.goal_id == goal_id).with_for_update())
+        assert call is not None and run is not None
+        if task is None or call.status != "running":
+            # Acil durdurma veya lease kaybı: geç gelen sonuç kabul edilmez, hiçbir şey yazılmaz.
+            reconcile(db, goal_id)  # iptal ise çağrı 'cancelled' kapanır ve hedef durdurulur
+            if call.status == "running":
+                call.status, call.error_code = "failed", "discarded"
+                call.result_summary, call.finished_at = tools.reason("discarded"), datetime.now(UTC)
+            log_event("tool_result_discarded", goal_id=goal_id, tool=call.tool)
+            return
+        try:
+            with db.begin_nested():
+                result = tools.apply(db, ctx, tool, parsed, fetched)
+        except Exception:  # ayrıntı loglanmaz
+            result = tools.ToolResult("failed", tools.reason("apply_error"), "SYSTEM", "apply_error")
+        _conclude_tool(db, run, task, attempt, call, result.status, result.summary, result.source, result.error_code)
+
+
 def run_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: int, kind: str) -> None:
     if kind == WORK:
         execute(engine, provider, task_id, attempt)
+    elif kind == TOOL:
+        tool_task(engine, task_id, attempt)
     elif kind == ORCHESTRATE:
         plan_task(engine, provider, task_id, attempt)
     else:

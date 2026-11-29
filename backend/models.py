@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy.types import JSON
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -253,6 +253,7 @@ class GoalRun(Base):
         CheckConstraint("agent_calls >= 0 AND agent_calls <= max_agent_calls"),
         CheckConstraint("message_count >= 0 AND message_count <= max_messages"),
         CheckConstraint("max_depth >= 0 AND max_depth <= 3"),
+        CheckConstraint("max_tool_calls >= 0 AND max_tool_calls <= 20", name="ck_goal_runs_max_tool_calls"),
         CheckConstraint("tokens_reserved >= 0 AND tokens_used >= 0 AND token_budget >= 0"),
     )
     goal_id: Mapped[int] = mapped_column(ForeignKey("goals.id"), primary_key=True)
@@ -263,6 +264,7 @@ class GoalRun(Base):
     max_messages: Mapped[int] = mapped_column(default=40)
     message_count: Mapped[int] = mapped_column(default=0)
     max_depth: Mapped[int] = mapped_column(default=2)
+    max_tool_calls: Mapped[int] = mapped_column(default=6, server_default="6")
     token_budget: Mapped[int] = mapped_column(default=60000)
     tokens_reserved: Mapped[int] = mapped_column(default=0)
     tokens_used: Mapped[int] = mapped_column(default=0)
@@ -514,3 +516,45 @@ class ScheduleRun(Base):
     report: Mapped[str | None] = mapped_column(String(8000))
     note: Mapped[str | None] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# --- Araç yürütme (0019) ------------------------------------------------------
+
+TOOL_CALL_STATUSES = ("requested", "denied", "running", "done", "failed", "awaiting_approval", "approved",
+                      "rejected", "not_integrated")
+
+
+class ToolCall(Base):
+    """Bir çalışanın araç isteği ve sonucu. Parametreler temizlenmiş ve sınırlıdır; anahtar saklanmaz."""
+    __tablename__ = "tool_calls"
+    __table_args__ = (
+        CheckConstraint("status IN ('requested','denied','running','done','failed','awaiting_approval',"
+                        "'approved','rejected','not_integrated')"),
+        CheckConstraint("access IN ('read','write','external')"),
+        Index("ix_tool_calls_employee_created", "employee_id", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"), index=True)
+    work_item_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"))
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"))
+    tool: Mapped[str] = mapped_column(String(40))
+    access: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(20))
+    arguments: Mapped[dict[str, object]] = mapped_column(JSON)
+    result_summary: Mapped[str | None] = mapped_column(String(2000))
+    source: Mapped[str] = mapped_column(String(24))
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"), index=True)
+    follow_up_item_id: Mapped[int | None] = mapped_column(ForeignKey("work_items.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class IntegrationUsage(Base):
+    """SerpAPI/Firecrawl gibi dış entegrasyonların günlük çağrı sayacı (kota)."""
+    __tablename__ = "integration_usage"
+    __table_args__ = (CheckConstraint("calls >= 0"),)
+    provider: Mapped[str] = mapped_column(String(24), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    calls: Mapped[int] = mapped_column(default=0, server_default="0")
