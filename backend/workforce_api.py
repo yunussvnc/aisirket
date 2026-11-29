@@ -458,6 +458,9 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         lock_operations(db)
         row = schedule_or_404(db, user, kind)
         now = datetime.now(UTC)
+        if schedules.manual_cooldown_active(db, row, now):
+            db.rollback()
+            raise HTTPException(409, schedules.COOLDOWN_MESSAGE)
         run = schedules.execute_schedule(db, row, schedules.manual_key(now), now)
         if run is None:
             db.rollback()

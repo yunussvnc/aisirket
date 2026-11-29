@@ -6,14 +6,15 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, event, func, select, text
 from sqlalchemy.orm import Session
 
 from backend import schedules
 from backend.agents import HUMAN_ONLY, PermissionDenied, require_human
 from backend.api import create_app
 from backend.models import (
-    Company, DailyTokenBudget, Employee, Goal, GoalRun, Meeting, Operations, Schedule, ScheduleRun, User, WorkItem,
+    Budget, Company, DailyTokenBudget, Employee, FinanceEntry, Goal, GoalRun, Meeting, Operations, ProviderUsage,
+    Schedule, ScheduleRun, Task, User, WorkItem,
 )
 from backend.security import hash_password
 from backend.seed import seed
@@ -461,3 +462,130 @@ def test_runs_limited_to_latest_30(env):
             db.add(ScheduleRun(schedule_id=row.id, period_key=f"2026-01-{day:02}", status="skipped", note="test"))
     listed = client.get("/api/workforce/schedules/morning_report/runs").json()
     assert len(listed) == 30 and listed[0]["period_key"] == "2026-01-34"
+
+
+# --- Faz 8 denetim düzeltmeleri -----------------------------------------------------------------------------
+
+def test_eod_report_counts_atlas_and_meeting_calls_next_to_agent_runs(env):
+    engine, client = env
+    client.get("/api/workforce/schedules")
+    now = datetime.now(UTC)
+    with Session(engine) as db, db.begin():
+        company = db.scalar(select(Company.id))
+        arda = db.scalar(select(Employee.id).where(Employee.name == "Arda"))
+        atlas = db.scalar(select(Employee.id).where(Employee.name == "Atlas"))
+        goal = Goal(company_id=company, instruction="x")
+        db.add(goal)
+        db.flush()
+        tasks = [Task(goal_id=goal.id, kind="atlas_orchestrate"), Task(goal_id=goal.id, kind="meeting_round")]
+        db.add_all(tasks)
+        db.flush()
+        db.add(ProviderUsage(task_id=tasks[0].id, model="m", status="ok", total_tokens=500, provider="groq",
+                             employee_id=atlas))
+        db.add(ProviderUsage(task_id=tasks[1].id, model="m", status="ok", total_tokens=1234, provider="groq",
+                             employee_id=arda))
+        row = db.scalar(select(Schedule).where(Schedule.kind == "eod_department_reports"))
+        report = schedules.eod_report(db, row, now)
+    sales = next(line for line in report.splitlines() if line.startswith("- Satış:"))
+    assert "1234 token (ajan çağrıları 0 + toplantı/Atlas çağrıları 1234)" in sales
+    assert "- Genel Müdürlük (Atlas): 500 token" in report
+
+
+def test_weekly_finance_goal_carries_recorded_numbers_and_no_live_data_rule(env):
+    engine, client = env
+    with Session(engine) as db, db.begin():
+        company = db.scalar(select(Company.id))
+        db.add(Budget(company_id=company, limit_kurus=1_234_500))
+        db.add(FinanceEntry(company_id=company, reference="gider-1", amount_kurus=25_000, kind="expense"))
+        db.add(DailyTokenBudget(company_id=company, scope=0, limit_tokens=77_777))
+    response = client.post("/api/workforce/schedules/weekly_finance_review/run-now")
+    assert response.status_code == 201 and response.json()["status"] == "created"
+    with Session(engine) as db:
+        instruction = db.scalar(select(Goal.instruction).where(Goal.id == response.json()["goal_id"]))
+    assert "Kayıtlı veriler" in instruction and "limit 12,345.00 TL" in instruction
+    assert "harcanan 250.00 TL" in instruction and "kullanılabilir 12,095.00 TL" in instruction
+    assert "günlük şirket sınırı 77777" in instruction
+    assert schedules.NO_LIVE_DATA in instruction and len(instruction) < 2000
+    assert "rakam uydurma" in instruction.lower() or "başka rakam uydurma" in instruction
+
+
+def test_run_now_cooldown_between_manual_runs_and_disabled_schedule_allowed(env):
+    engine, client = env
+    first = client.post("/api/workforce/schedules/morning_report/run-now")
+    assert first.status_code == 201  # kapalı zamanlamada bile açık patron işlemi
+    again = client.post("/api/workforce/schedules/morning_report/run-now")
+    assert again.status_code == 409 and again.json()["detail"] == schedules.COOLDOWN_MESSAGE
+    with Session(engine) as db, db.begin():  # 11 dakika önce çalışmış gibi
+        db.execute(text("UPDATE schedule_runs SET created_at = now() - interval '11 minutes', period_key = 'manual-eski'"))
+    assert client.post("/api/workforce/schedules/morning_report/run-now").status_code == 201
+    # Soğuma zamanlama başınadır; başka zamanlama etkilenmez.
+    assert client.post("/api/workforce/schedules/eod_department_reports/run-now").status_code == 201
+    with Session(engine) as db:
+        assert db.scalar(select(Schedule.enabled).where(Schedule.kind == "morning_report")) is False
+
+
+def test_legacy_operations_schedule_is_skipped_while_phase8_schedule_is_enabled(env):
+    engine, client = env
+    client.put("/api/operations/schedule", json={"instruction": "Günlük plan", "interval_seconds": 60}).raise_for_status()
+    with Session(engine) as db, db.begin():
+        company = db.scalar(select(Company.id))
+        db.get_one(Operations, company).due_at = datetime.now(UTC) - timedelta(seconds=1)
+    assert enable(client, "morning_report").status_code == 200
+    assert not run_once(engine)
+    assert count(engine, Goal) == 0  # eski zamanlayıcı hedef oluşturmadı
+    with Session(engine) as db:
+        assert db.get_one(Operations, db.scalar(select(Company.id))).due_at > datetime.now(UTC)  # sonraki dönem
+    assert client.put("/api/workforce/schedules/morning_report",
+                      json={"enabled": False, "hour": 8, "minute": 30}).status_code == 200
+    with Session(engine) as db, db.begin():
+        db.get_one(Operations, db.scalar(select(Company.id))).due_at = datetime.now(UTC) - timedelta(seconds=1)
+    assert run_once(engine) and count(engine, Goal) == 1  # Faz 8 kapanınca eski davranış sürer
+
+
+def lock_counter(engine):
+    calls = []
+
+    def listener(conn, cursor, statement, parameters, context, executemany):
+        if "pg_advisory_xact_lock" in statement:
+            calls.append(statement)
+
+    event.listen(engine, "before_cursor_execute", listener)
+    return calls, lambda: event.remove(engine, "before_cursor_execute", listener)
+
+
+def test_idle_worker_loop_takes_no_advisory_lock(env):
+    engine, client = env
+    client.get("/api/workforce/schedules")
+    calls, stop = lock_counter(engine)
+    try:
+        assert not run_once(engine)
+        assert not run_once(engine)
+        assert calls == []
+        # Yapılacak iş varsa kilit alınır: kuyruktaki bir görev ve ölü bir toplantı görevi.
+        client.post("/api/workforce/goals", json={"instruction": "Müşteri araştırması yap"}).raise_for_status()
+        assert run_once(engine)
+        assert calls
+    finally:
+        stop()
+
+
+def test_sweeps_lock_only_when_something_is_stuck(env):
+    from backend import meetings, workforce
+    engine, client = env
+    calls, stop = lock_counter(engine)
+    try:
+        workforce.sweep(engine)
+        meetings.sweep(engine)
+        assert calls == []
+        goal = client.post("/api/workforce/goals", json={"instruction": "Müşteri araştırması yap"}).json()["id"]
+        with Session(engine) as db, db.begin():  # plan görevi kalıcı olarak öldü
+            db.execute(text("UPDATE tasks SET status = 'failed' WHERE kind = 'atlas_orchestrate'"))
+        workforce.sweep(engine)
+        assert calls  # kilit alındı ve mutabakat yapıldı
+        with Session(engine) as db:
+            assert db.get_one(GoalRun, goal).status == "failed"
+        calls.clear()
+        workforce.sweep(engine)  # artık yapılacak iş yok
+        assert calls == []
+    finally:
+        stop()

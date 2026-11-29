@@ -89,13 +89,22 @@ Hepsi yalnız patrondur (`schedules:write`); oturum yoksa 401, bilinmeyen tür 4
 | GET | `/api/workforce/schedules` | `[{kind, label, enabled, hour, minute, weekday, timezone, max_agent_calls, token_budget, last_run_at, next_run_at}]` |
 | PUT | `/api/workforce/schedules/{kind}` | `{enabled, hour (0-23), minute (0-59), weekday? (0=Pazartesi..6), max_agent_calls? (1-30), token_budget? (0-200000)}`; haftalık türlerde `weekday` zorunlu, günlüklerde verilemez; geçersiz değer 422; açılınca `next_run_at` hesaplanır |
 | GET | `/api/workforce/schedules/{kind}/runs` | Son 30 kayıt: `{id, period_key, status (created\|skipped\|failed), goal_id, meeting_id, report, note, created_at}` |
-| POST | `/api/workforce/schedules/{kind}/run-now` | Anında çalıştırır (anahtar `manual-<UTC dakika>`); aynı dakika ikinci çağrı 409; acil durdurmada `skipped` kayıt |
+| POST | `/api/workforce/schedules/{kind}/run-now` | Anında çalıştırır (anahtar `manual-<UTC dakika>`); **kapalı zamanlamada da çalışır** (açık patron işlemi; zamanlamayı etkinleştirmez); aynı zamanlama için iki manuel çalıştırma arasında en az 10 dakika olmalı, aksi halde 409 ("Bu zamanlama için manuel çalıştırmalar arasında en az 10 dakika olmalı"); acil durdurmada `skipped` kayıt |
 
 Dönem anahtarı yerel takvime göredir (`2026-11-29` / `2026-W48`); dönem başına en
 çok bir kayıt vardır ve kaçırılan dönemler doldurulmaz. Rapor türleri LLM
 çağrısı yapmaz; araştırma/finans türleri normal hedef, strateji türü normal
 toplantı oluşturur (bütçe, acil durdurma ve patron onayı geçerlidir). Önceki
 çalışmadan açık hedef/toplantı sürüyorsa yeni dönem `skipped` olur.
+`weekly_finance_review` hedefi, sistem kayıtlarındaki finans ve token rakamlarını "Kayıtlı veriler" bloğu olarak
+talimata ekler ve canlı veri uydurma yasağını taşır; `eod_department_reports` departman token toplamına
+toplantı/Atlas çağrılarını (ProviderUsage) ayrıca gösterir ve "Genel Müdürlük (Atlas)" satırı ekler.
+
+**Eski tek talimatlı zamanlayıcı** (`PUT /api/operations/schedule`) Faz 8 zamanlamalarıyla değiştirilmiştir: şirkette
+herhangi bir Faz 8 zamanlaması etkinken eski zamanlayıcı hedef oluşturmaz (dönem atlanır, `legacy_schedule_skipped`
+olayı loglanır); hepsi kapanınca eski davranış sürer. Boşta worker döngüsü ve mutabakat taramaları, yapılacak iş yoksa
+danışma kilidi almaz.
+
 `GET /api/workforce/office` yanıtına `schedules: [{kind, enabled, next_run_at}]` eklenir.
 
 ## Sanal ofis anlık görüntüsü

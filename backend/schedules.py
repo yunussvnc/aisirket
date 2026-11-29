@@ -18,7 +18,7 @@ from backend import finance, meetings, workforce
 from backend.agents import ensure_profiles, require_human
 from backend.models import (
     AgentMessage, AgentRun, Department, Employee, GoalRun, Meeting, MeetingDecision, Operations, Schedule,
-    ScheduleRun, WorkItem,
+    ProviderUsage, ScheduleRun, WorkItem,
 )
 from backend.token_budget import daily_usage
 from backend.workflow import lock_operations
@@ -49,8 +49,8 @@ INSTRUCTIONS = {
     "daily_opportunity_research": "Günlük iş ve freelance fırsat araştırma planı hazırla: taranacak kaynak türleri, "
                                   "uygunluk ölçütleri ve takip adımları. " + NO_LIVE_DATA,
     "weekly_finance_review": "Finans departmanı için haftalık finans değerlendirmesi hazırla: gelir/gider/rezerv "
-                             "durumu, bütçe uyumu ve riskler. Yalnız sistemde kayıtlı rakamlara dayan; rakam "
-                             "uydurma. Ödeme, tahsilat veya harcama yapma.",
+                             "durumu, bütçe uyumu ve riskler. Yalnız aşağıdaki 'Kayıtlı veriler' bloğundaki sistem "
+                             "rakamlarına dayan; başka rakam uydurma. Ödeme, tahsilat veya harcama yapma.",
 }
 
 
@@ -147,6 +147,18 @@ def _tl(kurus: int) -> str:
     return f"{kurus / 100:,.2f} TL"
 
 
+def finance_block(db: Session, company_id: int) -> str:
+    """Sistem kayıtlarındaki finans ve token rakamları; hedefe açık veri bloğu olarak verilir (en çok 900 karakter)."""
+    money = finance.report(db, company_id)
+    usage = daily_usage(db, company_id)
+    return (f"Kayıtlı veriler (sistem kayıtlarından; değiştirme, başka rakam ekleme): limit {_tl(money['limit_kurus'])}, "
+            f"harcanan {_tl(money['spent_kurus'])}, rezerve {_tl(money['reserved_kurus'])}, kullanılabilir "
+            f"{_tl(money['available_kurus'])}, tahsil edilen {_tl(money['received_kurus'])}, net nakit "
+            f"{_tl(money['net_cash_kurus'])}, potansiyel {_tl(money['potential_kurus'])}; bugünkü token kullanımı "
+            f"{usage['reported_tokens']} bildirilen + {usage['reserved_tokens']} rezerve / günlük şirket sınırı "
+            f"{usage['limit_tokens']}.")[:900]
+
+
 def morning_report(db: Session, schedule: Schedule, now: datetime) -> str:
     company_id = schedule.company_id
     local = now.astimezone(ZoneInfo(schedule.timezone))
@@ -191,6 +203,20 @@ def morning_report(db: Session, schedule: Schedule, now: datetime) -> str:
     return "\n".join(lines)[:8000]
 
 
+def _agent_tokens(db: Session, members: object, start: datetime, end: datetime) -> int:
+    return int(db.scalar(select(func.coalesce(func.sum(func.coalesce(AgentRun.total_tokens, AgentRun.reserved_tokens)), 0))
+                         .where(AgentRun.employee_id.in_(members), AgentRun.created_at >= start,  # type: ignore[arg-type]
+                                AgentRun.created_at < end)) or 0)
+
+
+def _call_tokens(db: Session, members: object, start: datetime, end: datetime) -> int:
+    """AgentRun'sız çağrılar (Atlas planı/özeti, toplantı turları): ProviderUsage.employee_id ile izlenir."""
+    return int(db.scalar(select(func.coalesce(func.sum(func.coalesce(
+        ProviderUsage.total_tokens, ProviderUsage.reserved_tokens, 0)), 0))
+        .where(ProviderUsage.employee_id.in_(members), ProviderUsage.created_at >= start,  # type: ignore[arg-type]
+               ProviderUsage.created_at < end)) or 0)
+
+
 def eod_report(db: Session, schedule: Schedule, now: datetime) -> str:
     company_id = schedule.company_id
     start, end = local_day_window(schedule, now)
@@ -208,13 +234,17 @@ def eod_report(db: Session, schedule: Schedule, now: datetime) -> str:
         messages = db.scalar(select(func.count()).select_from(AgentMessage).where(
             AgentMessage.sender_employee_id.in_(members), AgentMessage.created_at >= start,
             AgentMessage.created_at < end)) or 0
-        tokens = db.scalar(select(func.coalesce(func.sum(func.coalesce(AgentRun.total_tokens, AgentRun.reserved_tokens)), 0))
-                           .where(AgentRun.employee_id.in_(members), AgentRun.created_at >= start,
-                                  AgentRun.created_at < end)) or 0
+        tokens = _agent_tokens(db, members, start, end)
+        extra = _call_tokens(db, members, start, end)
         active = db.scalar(select(func.count()).select_from(Employee).where(
             Employee.department_id == department.id, Employee.active.is_(True))) or 0
         lines.append(f"- {department.name}: {done} tamamlanan, {failed} başarısız iş öğesi; {messages} mesaj; "
-                     f"{int(tokens)} token; etkin çalışan {active}")
+                     f"{int(tokens) + int(extra)} token (ajan çağrıları {int(tokens)} + toplantı/Atlas çağrıları "
+                     f"{int(extra)}); etkin çalışan {active}")
+    chair = _call_tokens(db, select(Employee.id).where(Employee.company_id == company_id, Employee.department_id.is_(None)),
+                         start, end)
+    if chair:  # kullanım yoksa satır eklenmez
+        lines.append(f"- Genel Müdürlük (Atlas): {int(chair)} token (plan, özet ve toplantı başkanlığı çağrıları)")
     return "\n".join(lines)[:8000]
 
 
@@ -239,7 +269,10 @@ def _produce(db: Session, schedule: Schedule, row: ScheduleRun, now: datetime) -
     elif _previous_active(db, schedule):
         row.status, row.note = "skipped", "Önceki çalışmadan açık iş sürüyor; yenisi oluşturulmadı."
     elif kind in RESEARCH:
-        goal = workforce.create_goal(db, schedule.company_id, INSTRUCTIONS[kind],
+        instruction = INSTRUCTIONS[kind]
+        if kind == "weekly_finance_review":  # yalnız kayıtlı rakamlar; canlı veri uydurma yasağı eklenir
+            instruction = f"{instruction} {finance_block(db, schedule.company_id)} {NO_LIVE_DATA}"
+        goal = workforce.create_goal(db, schedule.company_id, instruction,
                                      max_agent_calls=schedule.max_agent_calls, token_budget=schedule.token_budget)
         row.goal_id = goal.id
     else:  # weekly_strategy_meeting
@@ -301,3 +334,14 @@ def run_due_schedules(engine: Engine, now: datetime | None = None, limit: int = 
 
 def manual_key(now: datetime) -> str:
     return "manual-" + now.astimezone(UTC).strftime("%Y%m%d%H%M")
+
+
+MANUAL_COOLDOWN = timedelta(minutes=10)
+COOLDOWN_MESSAGE = "Bu zamanlama için manuel çalıştırmalar arasında en az 10 dakika olmalı"
+
+
+def manual_cooldown_active(db: Session, schedule: Schedule, now: datetime) -> bool:
+    """Aynı zamanlamanın son manuel çalıştırması 10 dakikadan yeni mi? (`run-now` kapalı zamanlamada da serbesttir)"""
+    last = db.scalar(select(func.max(ScheduleRun.created_at)).where(
+        ScheduleRun.schedule_id == schedule.id, ScheduleRun.period_key.like("manual-%")))
+    return last is not None and now - last < MANUAL_COOLDOWN

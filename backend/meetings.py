@@ -215,14 +215,16 @@ def reconcile_meeting(db: Session, meeting_id: int) -> None:
 
 def sweep(engine: Engine, limit: int = 20) -> None:
     """Worker boştayken askıda kalan toplantıları (ölü görev) mutabakata alır."""
+    alive = select(Task.meeting_id).where(Task.meeting_id.is_not(None), Task.status.in_(("queued", "running")))
+    orphans = select(Meeting.id).where(Meeting.status.in_(ACTIVE), Meeting.id.not_in(alive))
     try:
-        with Session(engine) as db, db.begin():
-            lock_operations(db)
-            alive = select(Task.meeting_id).where(Task.meeting_id.is_not(None), Task.status.in_(("queued", "running")))
-            ids = db.scalars(select(Meeting.id).where(Meeting.status.in_(ACTIVE), Meeting.id.not_in(alive))
-                             .order_by(Meeting.id).limit(limit)).all()
-            for meeting_id in ids:
-                reconcile_meeting(db, meeting_id)
+        with Session(engine) as db:  # kilitsiz ön kontrol: yapılacak iş yoksa danışma kilidi alınmaz
+            pending = db.scalar(orphans.limit(1)) is not None
+        if pending:
+            with Session(engine) as db, db.begin():
+                lock_operations(db)
+                for meeting_id in db.scalars(orphans.order_by(Meeting.id).limit(limit)).all():
+                    reconcile_meeting(db, meeting_id)
     except Exception as error:  # tarama hatası worker'ı durdurmaz
         log_event("meeting_sweep_failed", error=type(error).__name__)
 

@@ -254,20 +254,21 @@ def stop_run(db: Session, run: GoalRun) -> None:
 def sweep(engine: Engine, limit: int = 20) -> None:
     """Worker boştayken askıda kalabilecek hedefleri mutabakata alır (deneme sınırı, iptal)."""
     dead = ("failed", "cancelled")
+    stuck_items = select(WorkItem.goal_id).join(Task, Task.id == WorkItem.task_id).where(
+        WorkItem.status.in_(("queued", "running")), Task.status.in_(dead))
+    stuck_steps = select(GoalRun.goal_id).join(Task, Task.goal_id == GoalRun.goal_id).where(
+        ((GoalRun.status == "planning") & (Task.kind == ORCHESTRATE))
+        | ((GoalRun.status == "synthesizing") & (Task.kind == SYNTHESIZE)),
+        Task.status.in_(dead))
+    stuck = select(GoalRun.goal_id).where(GoalRun.goal_id.in_(stuck_items.union(stuck_steps).subquery().select()))
     try:
-        with Session(engine) as db, db.begin():
-            lock_operations(db)
-            stuck_items = select(WorkItem.goal_id).join(Task, Task.id == WorkItem.task_id).where(
-                WorkItem.status.in_(("queued", "running")), Task.status.in_(dead))
-            stuck_steps = select(GoalRun.goal_id).join(Task, Task.goal_id == GoalRun.goal_id).where(
-                ((GoalRun.status == "planning") & (Task.kind == ORCHESTRATE))
-                | ((GoalRun.status == "synthesizing") & (Task.kind == SYNTHESIZE)),
-                Task.status.in_(dead))
-            goals = db.scalars(select(GoalRun.goal_id).where(
-                GoalRun.goal_id.in_(stuck_items.union(stuck_steps).subquery().select())
-            ).order_by(GoalRun.goal_id).limit(limit)).all()
-            for goal_id in goals:
-                reconcile(db, goal_id)
+        with Session(engine) as db:  # kilitsiz ön kontrol: yapılacak iş yoksa danışma kilidi alınmaz
+            pending = db.scalar(stuck.limit(1)) is not None
+        if pending:
+            with Session(engine) as db, db.begin():
+                lock_operations(db)
+                for goal_id in db.scalars(stuck.order_by(GoalRun.goal_id).limit(limit)).all():
+                    reconcile(db, goal_id)
     except Exception as error:  # tarama hatası worker'ı durdurmaz; ayrıntı loglanmaz
         log_event("sweep_failed", error=type(error).__name__)
     from backend import meetings  # döngüsel içe aktarmayı önler; ölü toplantı görevleri de mutabakata alınır
