@@ -135,10 +135,21 @@ toplantı oluşturur (bütçe, acil durdurma ve patron onayı geçerlidir). Önc
 `scheduled`/`running` toplantıları listeler (`round` = devam eden tur);
 `in_meeting`, çalışan bu toplantılardan birinin katılımcısıysa `true` olur.
 
-## Frontend entegrasyon notları
-- Mevcut `web/hq.js` departman düzeyindeki `/api/goals` ve
-  `/api/goals/{id}/assignments` verisini kullanıyor. Kişi düzeyi durum için
-  `employeeState` fonksiyonu `/api/workforce/office` `state` alanıyla
-  değiştirilebilir; profil çekmecesi `/api/workforce/agents/{id}` ile doldurulur.
-- Hedef/komuta ekranı `/api/workforce/goals` + `decision` uç noktalarını kullanır.
-- `output_source == "MOCK"` olan içerik arayüzde açıkça MOCK etiketli gösterilmelidir.
+## Frontend entegrasyon notları (Faz 10 uygulandı)
+- `web/hq.js` ofis durumunu `GET /api/workforce/office` `state` alanından türetir
+  (`working→work`, `queued→queue`, `waiting_dependency→assigned`, `idle→idle`,
+  `inactive→off`, `emergency_stop→halt`; `in_meeting` ayrı "Toplantıda" görseli).
+  Yanıt alınamazsa eski departman düzeyi türetme yedek olarak çalışır.
+- `web/workforce.js`: çalışan çekmecesi (`/agents/{id}`, `/memories`, `active`,
+  `budget`, `model`), otonom hedef paneli (`/goals`, `/goals/{id}`, `/messages`,
+  `decision`, `cancel`), toplantılar (`/meetings*`), planlı işler (`/schedules*`).
+  Hata iletileri yanıtın `detail` alanından gösterilir.
+- Yoklama yükü: 15 sn'de bir office + goals + meetings; en çok 3 etkin hedef ve
+  3 tamamlanmış toplantı için ayrıntı. Hedef ayrıntısı N+1 olarak çekilmez.
+- İsteğe bağlı Faz 9 uç noktaları (`/api/workforce/tools`, `/tool-calls`): arayüz
+  varlıklarını `/openapi.json` şemasından bir kez okur; yoksa bölüm gizlenir.
+  Araç onayı çağrısı `POST /tool-calls/{id}/decision {decision, note}` varsayımıyla
+  yazıldı, Faz 9 sözleşmesi gelince hizalanmalı.
+- `output_source == "MOCK"` içerik her yerde "MOCK · doğrulanmamış" rozetiyle gösterilir.
+- Hiçbir zamanlama, çalışan veya karar arayüz tarafından kendiliğinden açılmaz;
+  her patron işlemi onay penceresinden geçer.
