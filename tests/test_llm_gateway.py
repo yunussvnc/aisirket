@@ -516,22 +516,23 @@ def test_goal_with_mock_groq_end_to_end(env, caplog):
     goal = new_goal(client)
     drain(engine, provider)
     detail = client.get(f"/api/workforce/goals/{goal}").json()
-    assert len(recorder.requests) == 1 and detail["status"] == "awaiting_approval"
+    # Atlas planı ve özeti de LLM çağırır (bu yanıt plan/özet şemasını karşılamadığından MOCK plana düşer).
+    assert len(recorder.requests) == 3 and detail["status"] == "awaiting_approval"
     item = detail["items"][0]
     assert item["status"] == "done" and item["output_source"] == "GROQ" and item["output"].startswith("[GROQ] ")
     assert "Veri boşlukları: Canlı işletme verisi yok" in item["output"] and not item["verified"]
-    assert detail["usage"]["tokens_used"] == 1200 and detail["usage"]["tokens_reserved"] == 0
+    assert detail["usage"]["tokens_used"] == 3600 and detail["usage"]["tokens_reserved"] == 0
     assert "MOCK UYARISI" not in detail["final_report"]
     with Session(engine) as db:
         run = db.scalar(select(AgentRun))
         assert (run.provider, run.model, run.status, run.total_tokens) == ("groq", "llama-3.1-8b-instant", "ok", 1200)
         assert run.reserved_tokens > 1200  # 2000 + istem baytları + 512
-        usage = db.scalar(select(ProviderUsage))
+        task_id = db.scalar(select(WorkItem.task_id))
+        usage = db.get_one(ProviderUsage, task_id)
         assert (usage.status, usage.total_tokens, usage.prompt_tokens, usage.completion_tokens) == ("ok", 1200, 900, 300)
         assert usage.http_status == 200 and db.get_one(ProviderHealth, "groq").consecutive_failures == 0
-        task_id = db.scalar(select(WorkItem.task_id))
-        assert usage.task_id == task_id
-    body = json.loads(recorder.requests[0].content)
+        assert usage.provider == "groq" and usage.reserved_tokens == run.reserved_tokens
+    body = json.loads(recorder.requests[1].content)  # 0: Atlas planı, 1: ajan, 2: özet
     user = json.loads(body["messages"][1]["content"])
     assert set(user) == {"goal", "instruction", "department", "role", "inputs"} and user["department"] == "Satış"
     # Patron onayından önce doğrulanmış sayılmaz; onaydan sonra MOCK olmayan çıktı doğrulanır.
@@ -573,12 +574,13 @@ def test_l4_provider_reporting_more_tokens_than_reserved_is_accounted_but_reject
     detail = client.get(f"/api/workforce/goals/{goal}").json()
     item = detail["items"][0]
     assert item["status"] == "failed" and item["output"] is None
-    assert detail["usage"]["tokens_used"] == 40_100 and detail["usage"]["tokens_reserved"] == 0
+    # Atlas planı, ajan ve özet çağrılarının her biri 40_100 bildirdi; hepsi hesaba yazılır, hiçbiri kabul edilmez.
+    assert detail["usage"]["tokens_used"] == 40_100 * len(recorder.requests) and detail["usage"]["tokens_reserved"] == 0
     with Session(engine) as db:
         run = db.scalar(select(AgentRun))
         assert run.status == "error" and run.total_tokens == 40_100 and run.reserved_tokens < 40_100
-        assert db.scalar(select(ProviderUsage.total_tokens)) == 40_100
-        assert db.scalar(select(ProviderUsage.status)) == "invalid_response"
+        assert set(db.scalars(select(ProviderUsage.total_tokens))) == {40_100}
+        assert set(db.scalars(select(ProviderUsage.status))) == {"invalid_response"}
     request = AgentRequest("A", "r", "Satış", "lead_research", "sistem", "hedef", "görev")
     provider = GatewayAgentProvider(gateway(recorder))
     with Session(engine) as db:
@@ -637,7 +639,7 @@ def test_no_fallback_after_a_call_was_sent(env):
     gate = LlmGateway(parse_ai_config(data), httpx.MockTransport(route))
     new_goal(client)
     drain(engine, GatewayAgentProvider(gate))
-    assert len(groq.requests) == 1 and not nim.requests  # gönderilmiş çağrıdan sonra çifte harcama yok
+    assert groq.requests and not nim.requests  # gönderilmiş çağrıdan sonra çifte harcama yok
     with Session(engine) as db:
         assert db.scalars(select(AgentRun.provider)).all() == ["groq"]
 
@@ -671,7 +673,8 @@ def test_unresolved_real_call_is_not_repeated(env):
                         "WHERE kind = 'agent_work' AND status = 'running'"))
     recorder = Recorder()
     drain(engine, GatewayAgentProvider(gateway(recorder)))
-    assert not recorder.requests
+    prompts = [json.loads(json.loads(request.content)["messages"][1]["content"]) for request in recorder.requests]
+    assert not any("instruction" in prompt for prompt in prompts)  # ajan çağrısı tekrarlanmadı (yalnız Atlas özeti)
     detail = client.get(f"/api/workforce/goals/{goal}").json()
     assert detail["usage"]["tokens_reserved"] == 0 and detail["usage"]["tokens_used"] > 0
     with Session(engine) as db:
@@ -805,7 +808,9 @@ def test_l3_ollama_goal_accounts_full_reservation_when_usage_unknown(env):
     assert detail["items"][0]["status"] == "done" and detail["items"][0]["output_source"] == "OLLAMA"
     with Session(engine) as db:
         run = db.scalar(select(AgentRun))
-        assert run.total_tokens is None and detail["usage"]["tokens_used"] == run.reserved_tokens > 0
+        assert run.total_tokens is None
+        # Kullanımı bilinmeyen (Atlas planı, ajan, özet) her çağrı rezervasyonu kadar hesaba yazılır.
+        assert detail["usage"]["tokens_used"] == sum(db.scalars(select(ProviderUsage.reserved_tokens))) > run.reserved_tokens
 
 
 def test_l4_ollama_ignores_trust_env_and_rejects_localhost_name():

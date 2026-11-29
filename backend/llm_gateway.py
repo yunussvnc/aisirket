@@ -29,12 +29,11 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.agent_provider import AgentRequest, AgentResult, HelpRequest, Reservation
+from backend.agent_provider import AgentRequest, AgentResult, HelpRequest, JsonResult, Reservation
 from backend.evren import (
     BASE_URL as EVREN_BASE_URL, MAX_REPORTED_TOKENS, Diagnostic, EvrenClient, EvrenError, Usage, approved_model,
 )
-from backend.models import AgentRun, ProviderHealth, ProviderUsage, Task
-from backend.token_budget import daily_usage
+from backend.models import AgentRun, DailyTokenBudget, Goal, ProviderHealth, ProviderUsage, Task
 
 logger = logging.getLogger("aisirket.llm_gateway")
 
@@ -51,6 +50,8 @@ BASE_COOLDOWN_SECONDS, MAX_COOLDOWN_SECONDS = 300, 3600
 TRIAL_LEASE_SECONDS = 150
 STALE_ATTEMPT_SECONDS = 600
 LEGACY_EVREN_KINDS = ("mock_plan", "department_execute")
+ATLAS_KINDS = ("atlas_orchestrate", "atlas_synthesize")  # AgentRun'sız Atlas çağrıları ProviderUsage ile izlenir
+PREFERENCE_PATTERN = re.compile(r"[a-z]{2,16}:[A-Za-z0-9][A-Za-z0-9._:/\-]{0,199}")
 MAX_USER_BYTES = 12_000
 FREE_VERIFICATION_MAX_SECONDS = 86400
 MAX_RESULT_CHARS = 3500
@@ -243,6 +244,14 @@ class HealthResult:
     diagnostic: dict[str, int | str | None] | None = None
 
 
+def parse_preference(value: str | None) -> tuple[str, str] | None:
+    """"sağlayıcı:model" biçimini ayrıştırır; geçersizse None."""
+    if not value or not PREFERENCE_PATTERN.fullmatch(value):
+        return None
+    provider, _, model = value.partition(":")
+    return (provider, model) if provider in REGISTRY else None
+
+
 def is_refused(outcome: CallOutcome) -> bool:
     """İstek işlenmeden reddedildi (kota, erişim, 4xx): token harcanmamış sayılır."""
     http_status = outcome.diagnostic.http_status if outcome.diagnostic else None
@@ -399,6 +408,11 @@ class LlmGateway:
         used = int(db.scalar(select(func.coalesce(func.sum(func.coalesce(AgentRun.total_tokens, AgentRun.reserved_tokens)), 0))
                              .where(AgentRun.provider == name, AgentRun.created_at >= start,
                                     AgentRun.created_at < start + timedelta(days=1))) or 0)
+        used += int(db.scalar(select(func.coalesce(func.sum(func.coalesce(
+            ProviderUsage.total_tokens, ProviderUsage.reserved_tokens, MAX_REPORTED_TOKENS)), 0))
+            .join(Task, Task.id == ProviderUsage.task_id)
+            .where(Task.kind.in_(ATLAS_KINDS), ProviderUsage.provider == name, ProviderUsage.created_at >= start,
+                   ProviderUsage.created_at < start + timedelta(days=1))) or 0)
         if name == "evren":  # Atlas planı ve departman çalışması ProviderUsage ile ayrıca kayıtlıdır
             used += int(db.scalar(select(func.coalesce(func.sum(func.coalesce(ProviderUsage.total_tokens, MAX_REPORTED_TOKENS)), 0))
                                   .join(Task, Task.id == ProviderUsage.task_id)
@@ -412,6 +426,9 @@ class LlmGateway:
         fresh = now - timedelta(seconds=STALE_ATTEMPT_SECONDS)
         count = int(db.scalar(select(func.count()).select_from(AgentRun).where(
             AgentRun.provider == name, AgentRun.status == "attempted", AgentRun.created_at > fresh)) or 0)
+        count += int(db.scalar(select(func.count()).select_from(ProviderUsage).join(Task, Task.id == ProviderUsage.task_id)
+                               .where(Task.kind.in_(ATLAS_KINDS), ProviderUsage.provider == name,
+                                      ProviderUsage.status == "attempted", ProviderUsage.created_at > fresh)) or 0)
         if name == "evren":  # eski Atlas planı/departman yolu ProviderUsage ile yürür
             count += int(db.scalar(select(func.count()).select_from(ProviderUsage).join(Task, Task.id == ProviderUsage.task_id)
                                    .where(Task.kind.in_(LEGACY_EVREN_KINDS), ProviderUsage.status == "attempted",
@@ -420,20 +437,36 @@ class LlmGateway:
 
     @staticmethod
     def _company_permits(db: Session, company_id: int, tokens: int) -> bool:
-        """Şirket günlük bütçesi gerçek rezervasyon boyutuyla denetlenir (en az MAX_REPORTED_TOKENS).
+        """Şirket günlük bütçesi gerçek rezervasyon boyutuyla denetlenir.
 
-        Departman kapsamı bu noktada belirlenemediğinden yalnız şirket kapsamı denetlenir.
+        Sonucu bilinmeyen veya uçuştaki geçit çağrıları (ProviderUsage.reserved_tokens) rezervasyonları
+        kadar sayılır; rezervasyonu olmayan eski satırlar MAX_REPORTED_TOKENS sayılır. Böylece
+        `token_budget.daily_usage` anlamı eski kod için değişmez. Departman kapsamı belirlenemediğinden
+        yalnız şirket kapsamı denetlenir.
         """
-        usage = daily_usage(db, company_id)
-        return usage["reported_tokens"] + usage["reserved_tokens"] + max(tokens, MAX_REPORTED_TOKENS) <= usage["limit_tokens"]
+        start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        spent = int(db.scalar(select(func.coalesce(func.sum(func.coalesce(
+            ProviderUsage.total_tokens, ProviderUsage.reserved_tokens, MAX_REPORTED_TOKENS)), 0))
+            .select_from(ProviderUsage).join(Task, Task.id == ProviderUsage.task_id).join(Goal, Goal.id == Task.goal_id)
+            .where(Goal.company_id == company_id, ProviderUsage.created_at >= start,
+                   ProviderUsage.created_at < start + timedelta(days=1))) or 0)
+        budget = db.get(DailyTokenBudget, (company_id, 0))
+        return spent + max(tokens, MAX_REPORTED_TOKENS) <= (budget.limit_tokens if budget else 0)
 
-    def choose(self, db: Session, company_id: int, task_id: int, tokens: int) -> Reservation:
+    def choose(self, db: Session, company_id: int, task_id: int, tokens: int,
+               preference: str | None = None) -> Reservation:
         """Kullanılabilir sağlayıcıyı seçer. Yalnız okur; çağrı öncesi atlama nedeni fallback'e izin verir."""
         now = self.clock()
         usable = self.config.usable_providers(now)
         if not usable:
             return Reservation("none", "", 0, "Kullanılabilir LLM sağlayıcısı yok.")
-        candidates = usable if self.config.fallback else usable[:1]
+        order, forced = list(usable), parse_preference(preference)
+        if forced is not None and forced[0] in usable and forced[1] in self.config.providers[forced[0]].models:
+            # Çalışan tercihi (patron ayarı) geçerliyse ilk sıradadır; aksi halde normal sıra.
+            order = [forced[0], *(name for name in usable if name != forced[0])]
+        else:
+            forced = None
+        candidates = order if self.config.fallback else order[:1]
         reasons: list[str] = []
         for name in candidates:
             settings = self.config.providers[name]
@@ -447,10 +480,11 @@ class LlmGateway:
             elif not self._company_permits(db, company_id, tokens):
                 reasons.append(f"{name}: şirket günlük bütçesi yetersiz")
             else:
-                return Reservation(name, settings.models[0], tokens, trial=state == "half_open")
+                model = forced[1] if forced is not None and forced[0] == name else settings.models[0]
+                return Reservation(name, model, tokens, trial=state == "half_open")
         return Reservation(candidates[0], "", 0, "LLM sağlayıcısı kullanılamadı: " + "; ".join(reasons) + ".")
 
-    def commit(self, db: Session, reservation: Reservation, task_id: int) -> None:
+    def commit(self, db: Session, reservation: Reservation, task_id: int, employee_id: int | None = None) -> None:
         now = self.clock()
         if reservation.trial:
             row = db.get(ProviderHealth, reservation.provider, with_for_update=True)
@@ -459,7 +493,9 @@ class LlmGateway:
         # Sonucu bilinmeyen önceki çağrı `_reserve` içinde zaten engellenir; kayıt varsa birincil anahtar çakışmaz.
         existing = db.get(ProviderUsage, task_id)
         if existing is None:
-            db.add(ProviderUsage(task_id=task_id, model=reservation.model, status="attempted"))
+            db.add(ProviderUsage(task_id=task_id, model=reservation.model, status="attempted",
+                                 provider=reservation.provider, reserved_tokens=reservation.tokens,
+                                 employee_id=employee_id))
 
     def settle(self, db: Session, reservation: Reservation, task_id: int) -> None:
         record = reservation.record if isinstance(reservation.record, CallRecord) else CallRecord()
@@ -552,10 +588,34 @@ class GatewayAgentProvider:
         system, user = build_prompt(request)
         # Bayt sayısı token sayısından küçük olamaz; bu yüzden güvenli üst sınırdır.
         tokens = MAX_OUTPUT_TOKENS + len(system.encode()) + len(user.encode()) + PROMPT_OVERHEAD_TOKENS
-        return self.gateway.choose(db, company_id, task_id, tokens)
+        return self.gateway.choose(db, company_id, task_id, tokens, request.model_preference)
 
-    def commit(self, db: Session, reservation: Reservation, task_id: int) -> None:
-        self.gateway.commit(db, reservation, task_id)
+    def commit(self, db: Session, reservation: Reservation, task_id: int, employee_id: int | None = None) -> None:
+        self.gateway.commit(db, reservation, task_id, employee_id)
+
+    # Atlas planı/özeti: ajan dışı JSON çağrıları -----------------------------------------------
+    def reserve_json(self, db: Session, company_id: int, system: str, user: str, max_output_tokens: int,
+                     preference: str | None) -> Reservation:
+        tokens = max_output_tokens + len(system.encode()) + len(user.encode()) + PROMPT_OVERHEAD_TOKENS
+        return self.gateway.choose(db, company_id, 0, tokens, preference)
+
+    def call_json(self, reservation: Reservation, system: str, user: str, max_output_tokens: int) -> JsonResult:
+        record = CallRecord()
+        reservation.record = record
+        source = reservation.provider.upper()
+        outcome = self.gateway.call(reservation.provider, reservation.model, system, user, max_output_tokens)
+        record.outcome = outcome
+        reported = outcome.usage.total_tokens if outcome.usage else None
+        if outcome.status != "ok" or outcome.text is None:
+            return JsonResult("error", None, reported if reported is not None else (0 if is_refused(outcome) else None), source)
+        if reported is not None and reported > reservation.tokens:
+            record.over_limit = True  # ayrılandan fazla kullanım: tutar hesaba yazılır, çıktı kabul edilmez
+            return JsonResult("error", None, reported, source)
+        return JsonResult("ok", outcome.text, reported, source)
+
+    def mark_invalid(self, reservation: Reservation) -> None:
+        if isinstance(reservation.record, CallRecord):
+            reservation.record.schema_invalid = True
 
     def settle(self, db: Session, reservation: Reservation, task_id: int) -> None:
         self.gateway.settle(db, reservation, task_id)

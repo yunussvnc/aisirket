@@ -191,6 +191,10 @@ class ProviderUsage(Base):
     error_code: Mapped[str | None] = mapped_column(String(64))
     error_message: Mapped[str | None] = mapped_column(String(256))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Ortak LLM geçidi (Faz 7): sağlayıcı, rezerve edilen token ve çağrıyı yapan çalışan.
+    provider: Mapped[str | None] = mapped_column(String(24))
+    reserved_tokens: Mapped[int | None]
+    employee_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id"))
 
 
 class DepartmentAssignment(Base):
@@ -261,6 +265,7 @@ class GoalRun(Base):
     tokens_reserved: Mapped[int] = mapped_column(default=0)
     tokens_used: Mapped[int] = mapped_column(default=0)
     plan_source: Mapped[str | None] = mapped_column(String(16))
+    plan_note: Mapped[str | None] = mapped_column(String(500))
     final_report: Mapped[str | None] = mapped_column(String(8000))
     decision_note: Mapped[str | None] = mapped_column(String(500))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

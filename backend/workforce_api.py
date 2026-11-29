@@ -34,6 +34,10 @@ class ActiveInput(BaseModel):
     active: bool
 
 
+class ModelInput(BaseModel):
+    model_preference: str | None = Field(max_length=220)
+
+
 class BudgetInput(BaseModel):
     daily_token_limit: int = Field(ge=0, le=1_000_000)
 
@@ -123,7 +127,7 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             deps.setdefault(edge.work_item_id, []).append(edge.depends_on_id)
         return {
             "id": goal_id, "instruction": goal.instruction, "status": run.status, "plan_source": run.plan_source,
-            "limits": {"max_agent_calls": run.max_agent_calls, "max_messages": run.max_messages,
+            "plan_note": run.plan_note, "limits": {"max_agent_calls": run.max_agent_calls, "max_messages": run.max_messages,
                        "max_depth": run.max_depth, "token_budget": run.token_budget},
             "usage": {"agent_calls": run.agent_calls, "messages": run.message_count,
                       "tokens_used": run.tokens_used, "tokens_reserved": run.tokens_reserved},
@@ -245,6 +249,19 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             raise HTTPException(403, str(error)) from None
         db.commit()
         return {"active": employee.active}
+
+    @router.put("/agents/{employee_id}/model")
+    def set_model(employee_id: int, payload: ModelInput, db: Db, user: Patron) -> dict[str, str | None]:
+        employee = employee_or_404(db, user, employee_id)
+        ensure_profiles(db, user.company_id)
+        profile = db.scalar(select(AgentProfile).where(AgentProfile.employee_id == employee.id).with_for_update())
+        assert profile is not None
+        try:
+            workforce.set_model_preference(db, "patron", profile, payload.model_preference)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        db.commit()
+        return {"model_preference": profile.model_preference}
 
     @router.put("/agents/{employee_id}/budget")
     def set_budget(employee_id: int, payload: BudgetInput, db: Db, user: Patron) -> dict[str, int]:

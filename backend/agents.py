@@ -15,6 +15,7 @@ from backend.models import AgentProfile, Department, Employee
 # Hiçbir ajan bu işlemleri yapamaz; yalnız patron (insan) yapabilir.
 HUMAN_ONLY = frozenset({
     "budgets:write", "permissions:write", "approvals:decide", "employees:activate", "goals:cancel",
+    "models:write",
     "external:send_message", "external:purchase", "external:publish_ad",
     "external:submit_application", "external:contact_customer",
 })
@@ -123,6 +124,14 @@ MANAGER_SKILLS: dict[str, tuple[str, ...]] = {
     "İş ve Freelance Fırsatları": ("freelance_research", "requirements", "application", "review"),
 }
 DEFAULT_ROLE = Role("Genel görevler", ("Atanan görevi yürütmek",), ("general",))
+
+
+def known_skills() -> frozenset[str]:
+    """Katalogdaki bütün beceri adları; LLM planı yalnız bunları kullanabilir."""
+    from backend.agent_provider import MISSING_INTEGRATIONS  # döngüsel içe aktarmayı önler
+    skills = {skill for role in ROLES.values() for skill in role.skills}
+    skills |= {skill for group in MANAGER_SKILLS.values() for skill in group}
+    return frozenset(skills | set(MISSING_INTEGRATIONS) | {"review"})
 
 
 def role_for(employee: Employee, department: Department | None) -> Role:

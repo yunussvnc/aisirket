@@ -35,6 +35,7 @@ class AgentRequest:
     goal: str
     instruction: str
     inputs: tuple[str, ...] = ()
+    model_preference: str | None = None  # "sağlayıcı:model"; yalnız geçit sağlayıcısı kullanır
 
 
 @dataclass(frozen=True)
@@ -85,9 +86,34 @@ class ReservingProvider(AgentProvider, Protocol):
 
     def select(self, db: "Session", request: AgentRequest, company_id: int, task_id: int) -> Reservation: ...
 
-    def commit(self, db: "Session", reservation: Reservation, task_id: int) -> None: ...
+    def commit(self, db: "Session", reservation: Reservation, task_id: int, employee_id: int | None = None) -> None: ...
 
     def run_reserved(self, request: AgentRequest, reservation: Reservation) -> AgentResult: ...
+
+    def settle(self, db: "Session", reservation: Reservation, task_id: int) -> None: ...
+
+
+@dataclass(frozen=True)
+class JsonResult:
+    """Atlas planı/özeti gibi ajan dışı JSON çağrılarının sonucu."""
+    status: str  # ok | error
+    text: str | None
+    total_tokens: int | None
+    source: str
+
+
+@runtime_checkable
+class JsonProvider(Protocol):
+    """Atlas planlama ve sentez çağrıları için aynı üç aşamalı rezervasyon deseni."""
+
+    def reserve_json(self, db: "Session", company_id: int, system: str, user: str, max_output_tokens: int,
+                     preference: str | None) -> Reservation: ...
+
+    def commit(self, db: "Session", reservation: Reservation, task_id: int, employee_id: int | None = None) -> None: ...
+
+    def call_json(self, reservation: Reservation, system: str, user: str, max_output_tokens: int) -> JsonResult: ...
+
+    def mark_invalid(self, reservation: Reservation) -> None: ...
 
     def settle(self, db: "Session", reservation: Reservation, task_id: int) -> None: ...
 
