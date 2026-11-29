@@ -87,3 +87,27 @@ Karar: **ACCEPT**. pytest 133 test + 155 alt kontrol, Ruff, mypy, alembic check
 temiz. Kalan Düşük: R1 (eşzamanlı belirsiz gateway çağrıları şirket toplamında
 8.000 sayılıyor), R2 (Ollama belirsiz kullanım) — Atlas LLM planlayıcı işinde
 kapatılıyor.
+
+---
+
+# LLM Atlas planlayıcı, Faz 6, 5, 8, 9, 10 — denetim özeti
+
+Geliştirme Sonnet alt ajanlarında (`model=sonnet`), denetim ayrı Opus alt
+ajanında (`model=opus`) yapıldı; servis edilen model sürümü bu oturumdan
+doğrulanamaz. Orkestratör her birleşimde tam testleri bağımsız yeniden çalıştırdı.
+
+| Kapsam | Commit | Karar | Bulgular ve durum |
+| --- | --- | --- | --- |
+| LLM Atlas planlayıcı + özet + model tercihi | 2ed3df0 | ACCEPT | 5 Düşük + 1 öneri → 55d35d4'te kapatıldı (ölen plan rezervasyonu, ayrı mesaj, eski bütçe yolu, geçici red yeniden kuyruğa, özet markdown etkisizleştirme, katı yedekleme testi) |
+| Faz 6 hafıza | e85ddd0 | ACCEPT | M1 sahte "doğrulanmış" etiketi, M2 izinsiz müşteri iletişim verisi, L1–L3 → e7618e7'de kapatıldı |
+| Faz 5 toplantılar + Faz 6 düzeltmeleri | e091e72, e7618e7 | ACCEPT | M1 Türkçe büyük harfle patron onayı atlatma, L1–L4 → 9d8d5c4'te kapatıldı |
+| main birleşimi + Faz 8 zamanlamalar | 2325ad8, c3be6a2 | ACCEPT | Çakışma çözümü main'in sıkı EVREN izin listelerini korudu; 5 Düşük → 1c60db2'de kapatıldı |
+| Faz 8 düzeltmeleri + kilitsiz `claim()` ön kontrolü | 1c60db2 | ACCEPT | Görev kaçırma yok, boşta kilit 0; M1 eski zamanlayıcı sessizce susuyor → Faz 3 işinde düzeltiliyor |
+| Faz 9 araçlar + Faz 10 arayüz | 3cc6db0, 92fa915, ddb5cc7, 0f89b3a | ACCEPT | SSRF matrisi, anahtar sızıntısı, XSS/CSP temiz; M1 araç çağrısında lease kaybı hedefi askıda bırakıyor, L2 rol aracını kaldırma, L3 argüman gizleme → Faz 3 işinde düzeltiliyor |
+
+Orkestratör ek doğrulamaları (0f89b3a): pytest 370 test + 155 alt kontrol,
+Ruff, mypy, `node --check`, taze veritabanında Chromium smoke, araç onayı
+akışının Playwright ile uçtan uca denenmesi (kayıt `approved`, konsol hatası yok).
+Faz 10'un tahmini araç onayı sözleşmesi (`{decision, note}`) gerçek uç noktayla
+uyuşmuyordu; `{status}` olarak düzeltildi ve onay metni dış işlem yapılmadığını
+belirtecek şekilde değiştirildi.
