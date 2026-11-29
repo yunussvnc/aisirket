@@ -151,3 +151,21 @@ Son koşu 28 Kasım 21:20:05–21:20:24 UTC / 29 Kasım 00:20:05–00:20:24
 İstanbul. Test kaynakları temizlendi; üretim kimlik/imaj/config/release
 karşılaştırması ve sağlık kontrolü geçti. Üretim migration/deploy ve yeni
 gerçek çıkarım yok. Önceki 30/54 sonuçları ilk koşunun tarihsel kanıtıdır.
+29 Kasım 2026: INTEGRATE-01 birleşik aday hazırlandı; main birleştirmesi ve dağıtım yapılmadı.
+Frontend 3ba7f2a ve EVREN 92f6851 ayrı incelendi; main 4c9de4e tabanında
+codex/hq-evren-release-candidate dalında bir araya getirildi. Gateway hata
+ve başlık filtreleri daraltıldı. Hassas veri ve thinking opt-in kontrolleri geçti.
+Yerel 39 test / 81 alt kontrol; Ruff, mypy ve JavaScript sözdizimi geçti.
+Native ARM64 yeni imajda 63 test / 81 alt kontrol, Ruff/mypy, HTTPS,
+worker/scheduler, yedek geri yükleme, bozuk imaj geri dönüşü ve native
+Chromium/Playwright geçti. Üretim kimlik/imaj/config/release karşılaştırması
+ve sağlık kontrolü başarılı. Üretim DB'si testlere bağlanmadı; gerçek API
+çağrısı veya ücretli işlem yapılmadı.
+Testli uygulama: 9e1134a3e0b3a6f3d973243d32a6f1f725299db5.
+ARM64 aday paketi SHA256:
+9413f05679aa1bc3f4686ab5ba0c1255c89d10c34372c8d420e275685c731d7d.
+Paket içindeki COMMIT ve SHA256SUMS ayrıca yerelde doğrulandı.
+Bu paket production-approved değildir; main/provenance kapısı korunuyor.
+Otomatik onay incelemesi aday push ve draft PR işlemini ayrı yayınlama
+onayı gerekçesiyle reddetti. Yayınlama, main merge ve deploy yapılmadı.
+Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onayı bekleniyor.
