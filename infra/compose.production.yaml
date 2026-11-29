@@ -19,6 +19,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Set the deployment database URL}
       LOCAL_HTTP: "0"
   worker:
+    # AI_*, EVREN_*, NIM_* ... değişkenleri compose.yaml içindeki worker ortamından devralınır (compose ortam haritalarını birleştirir).
+
     <<: *service-defaults
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set the deployment database URL}

@@ -198,9 +198,16 @@ SerpAPI: 10 sn zaman aşımı, yönlendirme izlenmez, yanıt ≤1 MB. Firecrawl:
     "tokens_today": 0, "reports": 1, "errors": 0,
     "tool_calls_today": 0, "pending_tool_approvals": 0
   }],
+  "company_token_budget_missing": false,
   "pending_tool_approvals": 0
 }
 ```
+
+`company_token_budget_missing=true`: şirket kapsamında günlük token bütçesi tanımlı değil (veya 0). Gerçek sağlayıcı
+etkin olsa bile ajanlar, Atlas ve toplantılar bu durumda MOCK kullanır; Komuta ve Finans panelinde uyarı gösterilir.
+Bütçe tanımlı ama tükenmişse çağrı reddedilir (kapalı başarısız), MOCK'a düşülmez. Uç nokta sorgu sayısı çalışan
+sayısından bağımsızdır (gruplu toplama sorguları; testte ≤40 ifade), eksik profil/zamanlama yalnız ucuz bir sayım eksik
+gösterirse tamamlanır.
 
 `state` eşlemesi (animasyon yalnız bu değerden türetilmeli):
 
@@ -235,3 +242,62 @@ SerpAPI: 10 sn zaman aşımı, yönlendirme izlenmez, yanıt ≤1 MB. Firecrawl:
 - `output_source == "MOCK"` içerik her yerde "MOCK · doğrulanmamış" rozetiyle gösterilir.
 - Hiçbir zamanlama, çalışan veya karar arayüz tarafından kendiliğinden açılmaz;
   her patron işlemi onay penceresinden geçer.
+
+## Yapay zeka sağlayıcı yapılandırması
+
+Geçit (`read_ai_config`) ve EVREN (`read_config`) yapılandırmayı **süreç ortamından (`os.environ`) ve isteğe bağlı
+çalışma dizinindeki `.env` dosyasından** okur. Öncelik: `.env` dosyasında aynı anahtar varsa dosya değeri ortamı geçersiz
+kılar; dosya yoksa yalnız ortam kullanılır. İzinli önekler: `AI_`, `EVREN_`, `NIM_`, `GEMINI_`, `GROQ_`, `OPENROUTER_`,
+`OLLAMA_` ve `PAID_API_ENABLED`; başka anahtar (örn. `DATABASE_URL`) okunmaz. Değerler loglanmaz.
+Docker imajı `.env` içermez (`.dockerignore`); `compose.yaml` worker servisine tüm anahtarları `${DEĞİŞKEN:-varsayılan}`
+ile geçirir (varsayılanlar kapalı/0 → her şey MOCK). Üretim ve Oracle bindirmeleri `environment` haritasını birleştirerek
+bu değerleri devralır. Tam anahtar listesi ve açıklamalar `.env.example` içindedir. Gerçek anahtarlar yalnız sunucudaki
+`.env` veya ortamda tutulur.
+
+Bir sağlayıcının kullanılabilmesi için `*_ENABLED=true`, anahtar, model listesi, ≤24 saat geçerli `*_FREE_VERIFIED_UNTIL`,
+`*_DAILY_TOKEN_LIMIT>0` ve `PAID_API_ENABLED=false` gerekir; ayrıca şirketin günlük token bütçesi tanımlı olmalıdır
+(aksi halde ajanlar `Şirket günlük token bütçesi tanımlı değil; MOCK kullanıldı` notuyla MOCK çalışır).
+
+SerpAPI/Firecrawl `*_DAILY_LIMIT` değerleri **dağıtım geneli** sayaçtır (şirket başına değil; `integration_usage`).
+`SERPAPI_DAILY_LIMIT>0` iken eski `/api/businesses/serpapi` ve pilot keşif uçları da aynı kotayı tüketir (dolunca 429);
+limit 0 ise eski davranış (yalnız `SERPAPI_ENABLED` kapısı) değişmez.
+
+## Planlı işler ve saat dilimi verisi
+
+Zamanlamalar IANA saat dilimi (`Europe/Istanbul`) kullanır. Sunucu/imaj `tzdata` içermiyorsa planlı işler hesaplanamaz;
+API artık 500 yerine okunabilir 422 hata döndürür ve worker açılışta `tzdata_missing` olayını loglar (diğer işler sürer).
+Doğrulama: `python -c "import zoneinfo; zoneinfo.ZoneInfo('Europe/Istanbul')"`. `python:*-slim` imajları sistem tzdata'sını
+genelde içerir; içermiyorsa `requirements.txt` içine PyPI `tzdata` paketi eklenmelidir (imaj burada derlenemediği için
+yalnız belgelenmiştir).
+
+## Migrasyon zinciri ve yeniden numaralandırma
+
+Bu dal `0013_autonomous_workforce` → `0014_llm_provider_gateway` → `0015_llm_atlas_planning` → `0016_agent_memory` →
+`0017_meeting_room` → `0018_scheduled_operations` → `0019_tool_execution` zincirini ekler; `0013` önceki revizyonu
+`0012_evren_http_diagnostics`'tir. `origin/main` bugün yalnız `0001`-`0012` içerir (`git fetch origin main && git ls-tree
+origin/main migrations/versions/` ile doğrulandı), bu yüzden numaralar şimdilik değiştirilmedi.
+
+`main` bu birleştirmeden önce `0013+` revizyonu alırsa (alembic "multiple heads" hatası verir):
+1. `main`'i dala birleştirin/rebase edin; `alembic heads` iki baş göstermelidir.
+2. Bu dalın zincirini yeni `main` başının ardına taşıyın: önce `0013_autonomous_workforce.py` içindeki `down_revision`
+   değerini main'in son revizyonuna çevirin; dosya adlarını ve her dosyadaki `revision` / sonraki dosyanın `down_revision`
+   değerlerini sırayla yeniden numaralandırın (örn. main `0013` eklediyse bizimkiler `0014`-`0020` olur). Revizyon kimliği
+   dosya adı öneki ile aynı tutulur.
+3. Zincir içi referansları (`down_revision`), testlerdeki/dokümandaki revizyon adlarını (`rg "0013|0019"`) güncelleyin.
+4. `alembic heads` tek baş göstermeli; `alembic upgrade head`, `alembic downgrade base`, `alembic upgrade head` ve
+   `alembic check` temiz bir veritabanında geçmelidir (`tests/conftest.py` bunu her testte yapar).
+Dağıtılmış bir veritabanında revizyon kimliği değiştirmeyin; yalnız henüz hiçbir yerde uygulanmamış zincir
+yeniden numaralandırılır.
+
+## Geri alma (rollback)
+
+`alembic downgrade 0012` yeni tabloları (ajan profilleri, iş öğeleri, hafıza, toplantılar, zamanlamalar, araç çağrıları
+vb.) siler. Geri alma sırası:
+1. Web ve worker'ı durdurun; veritabanı yedeği alın (`scripts/backup.sh`).
+2. `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/workforce-rollback-prepare.sql` çalıştırın: zamanlamaları kapatır
+   ve `atlas_orchestrate`, `agent_work`, `atlas_synthesize`, `meeting_round`, `meeting_conclude`, `tool_call` türündeki
+   kuyruktaki/çalışan görevleri `cancelled` yapar (denetim kaydı `rollback_cancelled`). Veri silmez.
+3. `alembic downgrade 0012` ve eski imaj/sürümle web+worker'ı yeniden başlatın.
+Betik yalnız bu bilinçli geri alma için çalıştırılır; hazırlık sonrası eski sürüm worker'ı tanımadığı görev türlerini almaz.
+Yedek geri yüklemesi ayrı bir yoldur (`scripts/restore-check.sh`).
+

@@ -10,6 +10,8 @@ services:
       DATABASE_URL: postgresql+psycopg://aisirket:${ORACLE_POSTGRES_URI_PASSWORD:-${POSTGRES_PASSWORD:?Set database password}}@db/${ORACLE_DATABASE_NAME:-aisirket}
       AISIRKET_DATABASE_NAME: ${ORACLE_DATABASE_NAME:-aisirket}
   worker:
+    # AI_*, EVREN_*, NIM_* ... değişkenleri compose.yaml içindeki worker ortamından devralınır (compose ortam haritalarını birleştirir).
+
     platform: linux/arm64
     image: ${ORACLE_APP_IMAGE:?Set ORACLE_APP_IMAGE to the loaded ARM64 image}
     pull_policy: never

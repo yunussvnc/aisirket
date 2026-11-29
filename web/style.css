@@ -502,3 +502,6 @@ dialog.wf-dialog .row { justify-content: flex-end; }
 }
 .tab-bar { flex-wrap: wrap; }
 .tab { flex: 1 1 auto; }
+
+.budget-notice { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--amber); color: var(--amber); background: rgba(255, 181, 71, .08); font-size: .9rem; }
+.budget-notice[hidden] { display: none; }

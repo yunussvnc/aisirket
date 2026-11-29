@@ -327,8 +327,8 @@ def sanitize_args(raw: Mapping[str, object]) -> dict[str, object]:
     clean: dict[str, object] = {}
     for key, value in list(raw.items())[:10]:
         name = re.sub(r"[^A-Za-z0-9_]", "", str(key))[:40]
-        if not name or not isinstance(value, SCALARS):
-            continue
+        if not name or name == "context" or not isinstance(value, SCALARS):
+            continue  # `context` anahtarı dahili veri bağlamı işaretidir; ajan tarafından verilemez
         if SECRET_KEY_NAME.search(name):  # anahtar/parola adlı parametrelerin değeri içeriğine bakılmadan gizlenir
             clean[name] = "[gizlendi]"
             continue

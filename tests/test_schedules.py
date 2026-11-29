@@ -624,3 +624,19 @@ def test_sweeps_lock_only_when_something_is_stuck(env):
         assert calls == []
     finally:
         stop()
+
+
+def test_missing_tzdata_gives_a_clear_error_not_a_crash(monkeypatch):
+    from datetime import UTC, datetime
+    from backend import schedules
+
+    def broken(name):
+        raise schedules.ZoneInfoNotFoundError(name)
+
+    assert schedules.check_timezone_data() is None
+    monkeypatch.setattr(schedules, "ZoneInfo", broken)
+    assert schedules.check_timezone_data() == schedules.TZDATA_MISSING_MESSAGE
+    with pytest.raises(schedules.TimezoneDataError) as error:
+        schedules.next_run_after(schedules.Schedule(timezone="Europe/Istanbul", hour=9, minute=0, weekday=None,
+                                                    kind="morning_report"), datetime.now(UTC))
+    assert isinstance(error.value, ValueError) and "tzdata" in str(error.value)

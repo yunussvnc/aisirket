@@ -113,6 +113,7 @@
           <article class="glass panel wf-panel" id="wf-goals-panel" aria-labelledby="wf-title">
             <header class="panel-head"><h2 id="wf-title">Otonom hedef (Atlas ekibi)</h2><button id="wf-refresh" class="ghost" type="button">Listeyi yenile</button></header>
             <p class="muted">Atlas hedefi iş öğelerine böler; her iş etkin bir çalışana atanır. Etkin çalışan yoksa iş “Personel bekliyor” durumunda kalır. Çıktılar MOCK ise doğrulanmamıştır; dış iletişim yapılmaz.</p>
+            <p class="budget-notice" id="wf-budget-notice" role="status" hidden>Şirket günlük token bütçesi tanımlı değil; yapay zeka sağlayıcısı etkin olsa bile ajanlar MOCK kullanır. Finans bölümünden günlük token bütçesi belirleyin.</p>
             <form id="wf-goal-form">
               <label>Otonom hedef talimatı<textarea id="wf-instruction" rows="3" maxlength="2000" placeholder="Örnek: Kadıköy’deki kuaförler için müşteri araştırma ve teklif planı hazırla"></textarea></label>
               <div class="row"><button class="primary" id="wf-goal-submit" type="submit">Otonom hedef oluştur</button></div>
@@ -156,6 +157,7 @@
         <!-- FİNANS -->
         <section class="view" data-view="finans" aria-labelledby="fin-title" hidden>
           <div class="view-head"><div><p class="eyebrow">Finans · Token · API · Bütçe</p><h1 id="fin-title">Kontrol merkezi</h1></div></div>
+          <p class="budget-notice" id="fin-budget-notice" role="status" hidden>Şirket günlük token bütçesi tanımlı değil; gerçek sağlayıcı etkin olsa bile ajanlar, Atlas ve toplantılar MOCK kullanır.</p>
           <div class="fin-visual" id="hq-finance-visual"></div>
           <article class="glass panel"><h2>API ve model kullanımı</h2><div id="hq-api"></div></article>
           <article class="glass panel"><h2>Finans</h2><div id="finance"></div></article>

@@ -7,6 +7,7 @@ bütçe kararları `lock_operations` danışma kilidi ve satır kilitleriyle ato
 
 import json
 import logging
+import dataclasses
 import re
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -18,15 +19,15 @@ from sqlalchemy.orm import Session
 
 from backend import department_data, tools
 from backend.agent_provider import (
-    AgentProvider, AgentRequest, AgentResult, HelpRequest, JsonProvider, JsonResult, PlannedStep, Reservation,
-    ReservingProvider, ToolRequest, mock_atlas_plan,
+    AgentProvider, AgentRequest, AgentResult, HelpRequest, JsonProvider, JsonResult, MockAgentProvider, PlannedStep,
+    Reservation, ReservingProvider, ToolRequest, mock_atlas_plan,
 )
 from backend.agents import effective_tools, ensure_profiles, known_skills, require_human
 from backend.models import (
-    AgentMessage, AgentProfile, AgentRun, AuditEvent, Department, Employee, Goal, GoalRun, ProviderUsage, Task,
+    AgentMessage, AgentProfile, AgentRun, AuditEvent, DailyTokenBudget, Department, Employee, Goal, GoalRun, ProviderUsage, Task,
     ToolCall, WorkDependency, WorkItem,
 )
-from backend.llm_gateway import parse_preference
+from backend.llm_gateway import fit_user_json, parse_preference
 from backend.memory import apply_decision, atlas_rules, relevant_memories, store_task_summary
 from backend.workflow import finish, lock_operations
 
@@ -385,6 +386,15 @@ def _employee_used_today(db: Session, employee_id: int) -> int:
     return int(runs or 0) + int(atlas or 0)
 
 
+BUDGET_MISSING_NOTE = "Şirket günlük token bütçesi tanımlı değil; MOCK kullanıldı"
+
+
+def company_token_budget_missing(db: Session, company_id: int) -> bool:
+    """Şirket kapsamında günlük token bütçesi yok veya 0 ise True (Atlas/toplantılarla aynı MOCK davranışı)."""
+    budget = db.get(DailyTokenBudget, (company_id, 0))
+    return budget is None or budget.limit_tokens <= 0
+
+
 class TransientRefusal(str):
     """Çağrı gönderilmeden önceki geçici ret (devre kesici/kota/eşzamanlılık); görev yeniden kuyruğa alınır."""
 
@@ -486,6 +496,11 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
                                goal.instruction, item.instruction, tuple(inputs), profile.model_preference,
                                relevant_memories(db, employee.id, item.instruction),
                                _available_tools(db, run, item, profile), gathered.as_context())
+        mock_note = False
+        if isinstance(provider, ReservingProvider) and company_token_budget_missing(db, run.company_id):
+            # Gerçek sağlayıcı kullanılabilir ama şirket bütçesi yok: Atlas ve toplantılar gibi MOCK'a düşülür.
+            # Bütçe tanımlı ve tükenmişse bu dal çalışmaz; çağrı kapalı başarısız olur (reddedilir).
+            provider, mock_note = MockAgentProvider(), True
         reservation, reason = _reserve(db, run, item, profile, provider, request, task_id, attempt)
         if reason or reservation is None:
             _fail_item(db, run, item, task, attempt, reason or "Rezervasyon yapılamadı.")
@@ -501,6 +516,9 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
                   else provider.run(request))
     except Exception:  # sağlayıcı hatası ayrıntısı loglanmaz
         result = AgentResult("error", "Sağlayıcı çağrısı tamamlanamadı.", reservation.provider.upper())
+    if mock_note and result.status == "ok":
+        head, _, tail = result.text.partition("\n")
+        result = dataclasses.replace(result, text=f"{head}\n{BUDGET_MISSING_NOTE}.\n{tail}" if tail else f"{head}\n{BUDGET_MISSING_NOTE}.")
     # C: sonuç, muhasebe ve bağımlılıklar
     with Session(engine) as db, db.begin():
         lock_operations(db)
@@ -744,6 +762,7 @@ def synthesize(db: Session, task: Task, attempt: int, summary: str | None = None
 
 # --- LLM tabanlı Atlas planı ve özeti (üç aşamalı: rezervasyon / işlem dışı çağrı / sonuç) ------
 
+ATLAS_INACTIVE_NOTE = "Atlas pasif; patron etkinleştirmeli"
 PLAN_OUTPUT_TOKENS, SUMMARY_OUTPUT_TOKENS = 2500, 1200
 MAX_PLAN_STEPS = 8
 REASON_REFUSED = "Sağlayıcı, kota veya hedef sınırları çağrıya izin vermedi; MOCK plan kullanıldı."
@@ -877,7 +896,9 @@ def plan_prompt(db: Session, goal: Goal) -> tuple[str, str]:
     rules = atlas_rules(db, atlas.id) if atlas else []
     if rules:  # yalnız patron tarafından doğrulanmış iş kuralları ve şirket bilgileri
         payload["memories"] = rules
-    user = json.dumps(payload, ensure_ascii=False)
+    # 12.000 bayt sınırı: önce hafıza, sonra çalışan listeleri, en son beceri/departman listesi; hedef metni korunur.
+    user = fit_user_json(payload, (("memories", "tail"), ("departments", "nested:active_employees"),
+                                   ("departments", "tail")), ("goal",))
     return PLAN_RULES, user
 
 
@@ -892,6 +913,15 @@ def plan_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: in
         reconcile(db, task.goal_id)
         goal = db.get_one(Goal, task.goal_id)
         run = db.scalar(select(GoalRun).where(GoalRun.goal_id == goal.id).with_for_update())
+        if run is not None and run.status == "planning":
+            chair = atlas_of(db, goal.company_id)
+            if chair is not None and not chair.active:
+                # Pasif Atlas planlayamaz (toplantılarla tutarlı): sağlayıcı çağrılmaz, hedef başarısız olur.
+                run.status, run.plan_note = "failed", ATLAS_INACTIVE_NOTE
+                send_message(db, run, "escalation", f"Hedef planlanamadı: {ATLAS_INACTIVE_NOTE}.", sender=chair.id)
+                finish(db, task.id, attempt, f"[WORKFORCE] {ATLAS_INACTIVE_NOTE}; plan oluşturulmadı.", terminal_failure=True)
+                log_event("goal_run_ended", goal_id=goal.id, status="failed")
+                return
         if llm is None or run is None or run.status != "planning":
             plan(db, task, attempt)
             return
@@ -932,12 +962,12 @@ def plan_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: in
 def summary_prompt(db: Session, goal: Goal) -> tuple[str, str]:
     names = {row.id: row.name for row in db.scalars(select(Employee).where(Employee.company_id == goal.company_id))}
     items = db.scalars(select(WorkItem).where(WorkItem.goal_id == goal.id).order_by(WorkItem.id))
-    user = json.dumps({
+    user = fit_user_json({
         "goal": goal.instruction[:2000],
         "items": [{"title": item.title, "employee": names.get(item.employee_id or -1, "atanmadı"),
                    "status": item.status, "source": item.output_source, "output": (item.output or "")[:600]}
                   for item in items][:20],
-    }, ensure_ascii=False)
+    }, (("items", "chars:output"), ("items", "tail")), ("goal",))
     return SUMMARY_RULES, user
 
 
@@ -968,10 +998,10 @@ def synthesize_task(engine: Engine, provider: AgentProvider, task_id: int, attem
         reconcile(db, task.goal_id)
         goal = db.get_one(Goal, task.goal_id)
         run = db.scalar(select(GoalRun).where(GoalRun.goal_id == goal.id).with_for_update())
-        if llm is None or run is None or run.status != "synthesizing":
-            synthesize(db, task, attempt)
-            return
         atlas = atlas_of(db, goal.company_id)
+        if llm is None or run is None or run.status != "synthesizing" or (atlas is not None and not atlas.active):
+            synthesize(db, task, attempt)  # pasif Atlas sağlayıcı çağırmaz; yalnız deterministik sentez
+            return
         profile = db.get(AgentProfile, atlas.id) if atlas else None
         system, user = summary_prompt(db, goal)
         reservation, note = _reserve_json(db, run, llm, task_id, atlas, profile, system, user, SUMMARY_OUTPUT_TOKENS,

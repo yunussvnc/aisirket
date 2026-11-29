@@ -613,10 +613,21 @@ def test_transient_pre_call_refusal_requeues_the_task_instead_of_failing(env):
 
 def test_company_budget_refusal_still_fails_immediately(env):
     engine, client = env
-    router = Router()  # bütçe tanımsız
+    set_budget(engine, 100)  # tanımlı ama tükenmiş bütçe: kapalı başarısız (MOCK'a düşülmez)
+    router = Router()
     goal = new_goal(client)
     drain(engine, router.provider())
     assert "şirket günlük bütçesi" in detail(client, goal)["items"][0]["review_note"]
+
+
+def test_missing_company_budget_falls_back_to_mock_for_agents(env):
+    engine, client = env
+    router = Router()  # bütçe tanımsız: Atlas gibi ajanlar da MOCK kullanır
+    goal = new_goal(client)
+    drain(engine, router.provider())
+    item = detail(client, goal)["items"][0]
+    assert item["status"] == "done" and item["output_source"] == "MOCK"
+    assert "Şirket günlük token bütçesi tanımlı değil; MOCK kullanıldı" in item["output"]
 
 
 def test_malicious_summary_cannot_fake_report_sections(env):

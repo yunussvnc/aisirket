@@ -170,6 +170,12 @@ def test_denied_tool_gives_no_data_and_is_recorded(env):
         rows = {(row.tool, row.status, row.error_code) for row in db.scalars(select(ToolCall).where(ToolCall.goal_id == detail["id"]))}
         assert ("discovery.read_businesses", "denied", "not_permitted") in rows and ("crm.read_leads", "done", None) in rows
         assert not any(tool == "discovery.read_businesses" and status == "done" for tool, status, _ in rows)
+        assert all(row.arguments == {"context": True} for row in db.scalars(select(ToolCall).where(ToolCall.goal_id == detail["id"])))
+    # Reddedilen bağlam satırları da işaretle ayrılır: varsayılan listede, sayaçlarda ve hedef kullanımında yoktur.
+    assert client.get("/api/workforce/tool-calls").json() == []
+    assert any(row["status"] == "denied" for row in client.get("/api/workforce/tool-calls?context=true").json())
+    assert detail["tool_usage"] == {"tool_calls": 0, "denied": 0, "pending_approvals": 0}
+    assert all(row["tool_calls_today"] == 0 for row in client.get("/api/workforce/office").json()["employees"])
 
 
 def test_context_is_bounded_and_marks_truncation(env):
@@ -349,3 +355,8 @@ def test_new_read_tools_return_real_internal_data(env):
         assert "2 adayla 2 mesaj" in convo.summary and "Bana yazmayın" not in convo.summary
         assert all(tools.REGISTRY[tool_id].access == "read" and tools.REGISTRY[tool_id].provider == "internal"
                    for tool_id in ("sales.read_catalog", "finance.api_usage", "support.read_conversations"))
+
+
+def test_agents_cannot_forge_the_context_marker():
+    from backend import tools
+    assert tools.sanitize_args({"context": True, "query": "x"}) == {"query": "x"}

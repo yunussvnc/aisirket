@@ -2,7 +2,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import or_, select, text, update
+from sqlalchemy import ColumnElement, Select, or_, select, text, update
 from sqlalchemy.orm import Session, aliased
 
 from backend.models import AuditEvent, DepartmentAssignment, Goal, InternalMessage, Operations, Schedule, Task
@@ -62,15 +62,27 @@ def scheduled_goals(db: Session, now: datetime) -> None:
 
 
 def has_claimable_work(db: Session, now: datetime) -> bool:
-    """Kilitsiz ön kontrol: işlenecek bir şey yoksa boşta worker her saniye danışma kilidi almaz."""
+    """Kilitsiz ön kontrol: işlenecek bir şey yoksa boşta worker her saniye danışma kilidi almaz.
+
+    Acil durdurulmuş şirketlerin kuyruktaki görevleri ve talimatsız/aralıksız eski operasyonlar `claim` tarafından
+    zaten işlenmediği için burada da sayılmaz; aksi halde boşta worker her saniye kilit alırdı.
+    """
     parent = aliased(Task)
+    running = or_(Operations.stopped.is_(None), Operations.stopped.is_(False))  # şirketin operasyon satırı yok = durdurulmamış
+
+    def company_tasks(*conditions: ColumnElement[bool]) -> Select[tuple[int]]:
+        return (select(Task.id).join(Goal, Goal.id == Task.goal_id)
+                .outerjoin(Operations, Operations.company_id == Goal.company_id).where(running, *conditions).limit(1))
+
     return (
-        db.scalar(select(Operations.company_id).where(Operations.stopped.is_(False), Operations.due_at <= now).limit(1))
-        is not None
-        or db.scalar(select(Task.id).where(Task.status == "running", Task.lease_until <= now).limit(1)) is not None
-        or db.scalar(select(Task.id).where(Task.status == "queued", Task.available_at <= now).limit(1)) is not None
-        or db.scalar(select(Task.id).join(parent, Task.depends_on == parent.id).where(
-            Task.status == "queued", parent.status.in_(("failed", "cancelled"))).limit(1)) is not None
+        db.scalar(select(Operations.company_id).where(
+            Operations.stopped.is_(False), Operations.due_at <= now, Operations.instruction.is_not(None),
+            Operations.interval_seconds.is_not(None)).limit(1)) is not None
+        or db.scalar(company_tasks(Task.status == "running", Task.lease_until <= now)) is not None
+        or db.scalar(company_tasks(Task.status == "queued", Task.available_at <= now)) is not None
+        or db.scalar(select(Task.id).join(parent, Task.depends_on == parent.id)
+                     .join(Goal, Goal.id == Task.goal_id).outerjoin(Operations, Operations.company_id == Goal.company_id)
+                     .where(running, Task.status == "queued", parent.status.in_(("failed", "cancelled"))).limit(1)) is not None
     )
 
 

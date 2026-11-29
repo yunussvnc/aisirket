@@ -10,7 +10,6 @@ müşteri iletişimi, yayın ve başvuru içeren her madde deterministik anahtar
 patron onayına bağlanır; toplantı hiçbir iş öğesi veya dış işlem oluşturmaz.
 """
 
-import json
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -22,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from backend.agent_provider import AgentProvider, JsonProvider, JsonResult, Reservation
 from backend.agents import ensure_profiles, require_human
+from backend.llm_gateway import fit_user_json
 from backend.memory import FOLD, relevant_memories
 from backend.models import (
     AgentProfile, AuditEvent, Employee, Goal, GoalRun, Meeting, MeetingDecision, MeetingParticipant, MeetingTurn,
@@ -286,7 +286,10 @@ def turn_prompt(db: Session, meeting: Meeting, employee: Employee, profile: Agen
     memories = relevant_memories(db, employee.id, meeting.topic)
     if memories:
         payload["memories"] = [line.as_object() for line in memories]  # yapılandırılmış: etiket kodun, içerik modelin
-    return f"{profile.system_prompt}\n\n{TURN_RULES}", json.dumps(payload, ensure_ascii=False)
+    # 12.000 bayt sınırı: önce hafıza, sonra önceki turlar (metin kısalır, en eskiler atılır), sonra gündem; konu en son.
+    user = fit_user_json(payload, (("memories", "tail"), ("previous_turns", "chars:text"), ("previous_turns", "head"),
+                                   ("agenda", "tail")), ("topic",))
+    return f"{profile.system_prompt}\n\n{TURN_RULES}", user
 
 
 def conclude_prompt(db: Session, meeting: Meeting) -> tuple[str, str]:
@@ -295,7 +298,9 @@ def conclude_prompt(db: Session, meeting: Meeting) -> tuple[str, str]:
         .where(MeetingParticipant.meeting_id == meeting.id).order_by(Employee.number)).tuples()]
     payload = {"topic": meeting.topic, "agenda": list(meeting.agenda), "participants": people,
                "turns": _turn_lines(db, meeting.id, CONCLUDE_TURNS, CONCLUDE_TURN_CHARS)}
-    return CONCLUDE_RULES, json.dumps(payload, ensure_ascii=False)
+    user = fit_user_json(payload, (("turns", "chars:text"), ("turns", "head"), ("agenda", "tail"),
+                                   ("participants", "tail")), ("topic",))
+    return CONCLUDE_RULES, user
 
 
 def mock_turn(meeting: Meeting, employee: Employee, previous: int) -> str:

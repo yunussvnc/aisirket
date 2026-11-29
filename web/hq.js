@@ -128,6 +128,8 @@
       toolsOn ? safe(api("/api/workforce/tool-calls?status=awaiting_approval"), null) : null,
     ]);
     hq.office = office;
+    const budgetMissing = office?.company_token_budget_missing === true;
+    for (const id of ["#wf-budget-notice", "#fin-budget-notice"]) { const note = $(id); if (note) note.hidden = !budgetMissing; }
     hq.officeById = new Map((office?.employees || []).map((row) => [row.employee_id, row]));
     hq.wfGoals = wfGoals;
     hq.meetings = meetings;

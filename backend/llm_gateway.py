@@ -16,12 +16,13 @@ EVREN, NVIDIA NIM, Google Gemini, Groq, OpenRouter ve Ollama için tek bir güve
 
 import json
 import logging
+import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -91,16 +92,22 @@ REGISTRY: dict[str, ProviderSpec] = {
 
 # --- yapılandırma -------------------------------------------------------------------
 
-def read_ai_config(path: Path = Path(".env")) -> dict[str, str]:
-    """`.env` dosyasından yalnız geçide ait anahtarları okur."""
-    if not path.is_file():
-        return {}
+def read_ai_config(path: Path = Path(".env"), environ: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Geçide ait anahtarları süreç ortamından ve isteğe bağlı `.env` dosyasından okur.
+
+    Öncelik: `.env` dosyasında bulunan değer, süreç ortamındaki (os.environ, örn. compose) değerin
+    üstüne yazar; dosya yoksa yalnız ortam kullanılır. Yalnız izinli önekler alınır. Değerler asla loglanmaz.
+    """
     values: dict[str, str] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        key, separator, value = line.partition("=")
-        key = key.strip()
-        if separator and (key.startswith(CONFIG_PREFIXES) or key == "PAID_API_ENABLED"):
+    for key, value in (os.environ if environ is None else environ).items():
+        if key.startswith(CONFIG_PREFIXES) or key == "PAID_API_ENABLED":
             values[key] = value.strip().strip("\"'")
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            key, separator, value = line.partition("=")
+            key = key.strip()
+            if separator and (key.startswith(CONFIG_PREFIXES) or key == "PAID_API_ENABLED"):
+                values[key] = value.strip().strip("\"'")
     return values
 
 
@@ -263,6 +270,56 @@ def is_refused(outcome: CallOutcome) -> bool:
 
 def _strict_count(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 2_147_483_647 else None
+
+
+def fit_user_json(payload: Mapping[str, object], steps: tuple[tuple[str, str], ...],
+                  floor_keys: tuple[str, ...] = ()) -> str:
+    """Kullanıcı JSON'unu MAX_USER_BYTES içine sığdırır; her adım sırayla uygulanır, talimat/konu en son kısalır.
+
+    Adım kipleri: `tail` son öğeyi, `head` ilk (en eski) öğeyi atar; `chars:<alan>` öğelerdeki en uzun metin alanını
+    yarıya indirir (en az 100 karakter); `nested:<alan>` öğelerdeki iç listenin son elemanını atar.
+    """
+    data: dict[str, Any] = {key: (list(value) if isinstance(value, list) else value) for key, value in payload.items()}
+
+    def size() -> int:
+        return len(json.dumps(data, ensure_ascii=False).encode())
+
+    def reduce(key: str, mode: str) -> bool:
+        items = data.get(key)
+        if not isinstance(items, list) or not items:
+            return False
+        if mode == "tail":
+            items.pop()
+        elif mode == "head":
+            items.pop(0)
+        elif mode.startswith("chars:"):
+            field_name = mode[6:]
+            longest = max((item for item in items if isinstance(item, dict) and isinstance(item.get(field_name), str)
+                           and len(item[field_name]) > 100), key=lambda item: len(item[field_name]), default=None)
+            if longest is None:
+                return False
+            longest[field_name] = longest[field_name][:max(100, len(longest[field_name]) // 2)]
+        elif mode.startswith("nested:"):
+            field_name = mode[7:]
+            nested = max((item[field_name] for item in items if isinstance(item, dict) and isinstance(item.get(field_name), list)
+                          and item[field_name]), key=len, default=None)
+            if nested is None:
+                return False
+            nested.pop()
+        return True
+
+    for key, mode in steps:
+        if isinstance(data.get(key), list):
+            data[key] = [dict(item) if isinstance(item, dict) else item for item in data[key]]
+        while size() > MAX_USER_BYTES and reduce(key, mode):
+            pass
+    for limit in (500, 200, 50):
+        if size() <= MAX_USER_BYTES:
+            break
+        for key in floor_keys:
+            if isinstance(data.get(key), str):
+                data[key] = str(data[key])[:limit]
+    return json.dumps(data, ensure_ascii=False)
 
 
 class LlmGateway:

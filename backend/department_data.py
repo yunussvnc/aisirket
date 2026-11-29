@@ -23,8 +23,12 @@ from backend.models import (
 )
 from backend.sales import SERVICES
 
-# Dahili veri bağlamı kayıtları (done/SYSTEM) araç sayaçlarına ve hedef sınırına sayılmaz.
-NOT_CONTEXT = ~((ToolCall.source == "SYSTEM") & (ToolCall.status == "done"))
+# Dahili veri bağlamı kayıtları (reddedilenler dahil) açık işaretle (`arguments.context = true`) ayrılır; araç
+# sayaçlarına, hedef sınırına ve varsayılan listelemeye sayılmaz. İşaret yalnız `record` tarafından yazılır
+# (`tools.sanitize_args` ajan kaynaklı `context` anahtarını atar).
+CONTEXT_MARK = {"context": True}
+IS_CONTEXT = func.coalesce(ToolCall.arguments["context"].as_string(), "false") == "true"
+NOT_CONTEXT = ~IS_CONTEXT
 MAX_CONTEXT_CHARS = 3000
 TOP_BUSINESSES = 20
 LEAD_LINES, CONVERSATION_LEADS, CONVERSATION_BODY = 10, 8, 80
@@ -268,6 +272,6 @@ def record(db: Session, goal_id: int, item: WorkItem, employee: Employee, gather
     for entry in gathered.entries:
         db.add(ToolCall(
             company_id=employee.company_id, goal_id=goal_id, work_item_id=item.id, employee_id=employee.id,
-            tool=entry.tool, access="read", status="denied" if entry.denied else "done", arguments={"context": True},
+            tool=entry.tool, access="read", status="denied" if entry.denied else "done", arguments=dict(CONTEXT_MARK),
             result_summary=entry.summary[:tools.MAX_SUMMARY], source="SYSTEM",
             error_code="not_permitted" if entry.denied else None, finished_at=now))

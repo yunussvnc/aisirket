@@ -169,6 +169,8 @@ def select_agents(values: dict[str, str], now: datetime) -> AgentProvider:
 
 def main() -> None:
     engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True, hide_parameters=True)
+    if schedules.check_timezone_data() is not None:  # planlı işler çalışmaz; worker diğer işleri sürdürür
+        log_event("tzdata_missing", detail="Planlı işler için tzdata gerekli")
     with httpx.Client(base_url="http://127.0.0.1:11434", timeout=10, trust_env=False) as client:
         model = os.environ.get("OLLAMA_MODEL")
         gateway = Gateway(MockPlanner(), OllamaPlanner(model, client) if model else None)

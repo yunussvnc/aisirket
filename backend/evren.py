@@ -3,7 +3,9 @@
 import argparse
 import asyncio
 import json
+import os
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -240,14 +242,16 @@ class EvrenError(Exception):
         super().__init__(status)
 
 
-def read_config(path: Path = Path(".env")) -> dict[str, str]:
-    if not path.is_file():
-        return {}
-    values = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        key, separator, value = line.partition("=")
-        if separator and (key.strip().startswith("EVREN_") or key.strip() == "PAID_API_ENABLED"):
-            values[key.strip()] = value.strip().strip("\"'")
+def read_config(path: Path = Path(".env"), environ: Mapping[str, str] | None = None) -> dict[str, str]:
+    """EVREN_* ve PAID_API_ENABLED: süreç ortamı + isteğe bağlı `.env`; dosya değeri ortamı geçersiz kılar."""
+    def wanted(key: str) -> bool:
+        return key.startswith("EVREN_") or key == "PAID_API_ENABLED"
+    values = {key: value.strip().strip("\"'") for key, value in (os.environ if environ is None else environ).items() if wanted(key)}
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            key, separator, value = line.partition("=")
+            if separator and wanted(key.strip()):
+                values[key.strip()] = value.strip().strip("\"'")
     return values
 
 

@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
-from backend import schedules
+from backend import schedules, tools
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
@@ -278,6 +278,13 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
         api_key = os.environ.get("SERPAPI_API_KEY")
         if os.environ.get("SERPAPI_ENABLED") != "1" or not api_key:
             raise HTTPException(503, "SerpAPI kapalı")
+        if tools.config("serpapi").limit > 0:
+            # SERPAPI_DAILY_LIMIT yapılandırılmışsa eski yol da aynı (dağıtım genelindeki) günlük kotayı kullanır.
+            lock_operations(db)
+            if not tools.reserve_quota(db, "serpapi"):
+                db.rollback()
+                raise HTTPException(429, "SerpAPI günlük kotası doldu")
+            db.commit()
         try:
             with httpx.Client(timeout=8) as client:
                 listings = search_serpapi(client, api_key, payload.city, payload.category)

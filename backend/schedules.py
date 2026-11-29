@@ -7,7 +7,7 @@ acil durdurmaya, bütçelere ve patron onayına tabidir; dışarıya hiçbir şe
 """
 
 from datetime import UTC, date, datetime, timedelta
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -27,6 +27,29 @@ WEEKLY = frozenset({"weekly_finance_review", "weekly_strategy_meeting"})
 RESEARCH = frozenset({"daily_lead_research", "daily_opportunity_research", "weekly_finance_review"})
 ACTIVE_GOAL = ("running", "needs_staffing", "planning", "synthesizing")
 DEFAULT_TIMEZONE = "Europe/Istanbul"
+TZDATA_MISSING_MESSAGE = ("Saat dilimi verisi (tzdata) bulunamadı; planlı işler hesaplanamıyor. Sunucuda "
+                          "`python -c \"import zoneinfo; zoneinfo.ZoneInfo('Europe/Istanbul')\"` çalışmalı; "
+                          "gerekirse `tzdata` paketi kurulmalı.")
+
+
+class TimezoneDataError(ValueError):
+    """IANA saat dilimi veritabanı yok: 500 yerine okunabilir bir hata olarak yüzeye çıkar."""
+
+
+def zone(name: str) -> ZoneInfo:
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, OSError, ValueError):
+        raise TimezoneDataError(TZDATA_MISSING_MESSAGE) from None
+
+
+def check_timezone_data() -> str | None:
+    """Açılışta çağrılır: saat dilimi verisi yoksa sabit hata iletisini, varsa None döner."""
+    try:
+        zone(DEFAULT_TIMEZONE)
+    except TimezoneDataError as error:
+        return str(error)
+    return None
 # kind -> (saat, dakika, hafta günü)
 DEFAULTS: dict[str, tuple[int, int, int | None]] = {
     "morning_report": (8, 30, None), "daily_lead_research": (9, 30, None),
@@ -66,7 +89,7 @@ def _fits(schedule: Schedule, day: date) -> bool:
 
 
 def next_run_after(schedule: Schedule, now: datetime) -> datetime:
-    tz = ZoneInfo(schedule.timezone)
+    tz = zone(schedule.timezone)
     today = now.astimezone(tz).date()
     for offset in range(0, 16):
         day = today + timedelta(days=offset)
@@ -79,7 +102,7 @@ def next_run_after(schedule: Schedule, now: datetime) -> datetime:
 
 def latest_due(schedule: Schedule, now: datetime) -> datetime:
     """`now` veya öncesindeki en son planlı an (yalnız en güncel dönem çalışır)."""
-    tz = ZoneInfo(schedule.timezone)
+    tz = zone(schedule.timezone)
     today = now.astimezone(tz).date()
     for offset in range(0, 16):
         day = today - timedelta(days=offset)
@@ -91,7 +114,7 @@ def latest_due(schedule: Schedule, now: datetime) -> datetime:
 
 
 def period_key(schedule: Schedule, occurrence: datetime) -> str:
-    local = occurrence.astimezone(ZoneInfo(schedule.timezone))
+    local = occurrence.astimezone(zone(schedule.timezone))
     if schedule.kind in WEEKLY:
         year, week, _ = local.isocalendar()
         return f"{year}-W{week:02d}"
@@ -99,7 +122,7 @@ def period_key(schedule: Schedule, occurrence: datetime) -> str:
 
 
 def local_day_window(schedule: Schedule, now: datetime) -> tuple[datetime, datetime]:
-    tz = ZoneInfo(schedule.timezone)
+    tz = zone(schedule.timezone)
     day = now.astimezone(tz).date()
     return _at(day, 0, 0, tz), _at(day + timedelta(days=1), 0, 0, tz)
 
@@ -161,7 +184,7 @@ def finance_block(db: Session, company_id: int) -> str:
 
 def morning_report(db: Session, schedule: Schedule, now: datetime) -> str:
     company_id = schedule.company_id
-    local = now.astimezone(ZoneInfo(schedule.timezone))
+    local = now.astimezone(zone(schedule.timezone))
     by_status = dict(db.execute(select(GoalRun.status, func.count()).where(GoalRun.company_id == company_id)
                                 .group_by(GoalRun.status)).tuples().all())
     open_goals = sum(by_status.get(status, 0) for status in ACTIVE_GOAL)
@@ -220,7 +243,7 @@ def _call_tokens(db: Session, members: object, start: datetime, end: datetime) -
 def eod_report(db: Session, schedule: Schedule, now: datetime) -> str:
     company_id = schedule.company_id
     start, end = local_day_window(schedule, now)
-    local = now.astimezone(ZoneInfo(schedule.timezone))
+    local = now.astimezone(zone(schedule.timezone))
     lines = [f"GÜN SONU DEPARTMAN RAPORLARI - {local.date().isoformat()} (kaynak: sistem kayıtları; "
              "yapay zekâ çağrısı yok)"]
     for department in db.scalars(select(Department).where(Department.company_id == company_id).order_by(Department.id)):

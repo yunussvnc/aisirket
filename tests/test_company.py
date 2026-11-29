@@ -13,7 +13,7 @@ from backend.api import create_app
 from backend.discovery import Listing
 from backend.evren import EvrenClient
 from backend.gateway import MockPlanner
-from backend.models import AuditEvent, Company, DailyTokenBudget, Employee, InternalMessage, Operations, ProviderUsage, Task
+from backend.models import AuditEvent, Company, DailyTokenBudget, Employee, IntegrationUsage, InternalMessage, Operations, ProviderUsage, Task
 from backend.security import hash_password, verify_password
 from backend.seed import seed
 from backend.token_budget import daily_usage, permits_call
@@ -544,4 +544,72 @@ def test_evren_http_diagnostics_survive_worker_database_and_api(database, caplog
             row = db.scalar(select(ProviderUsage).where(ProviderUsage.request_id == request_id))
             assert row is not None and row.http_status == 422
             assert daily_usage(db, 1)["reserved_tokens"] == 8000
+    engine.dispose()
+
+
+def test_idle_stopped_company_takes_no_advisory_locks(database):
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+        company_id = db.scalar(select(Company.id))
+        create_goal(db, company_id, "Kuyrukta bekleyen hedef")  # queued görevler
+        operation = db.get(Operations, company_id) or Operations(company_id=company_id)
+        db.add(operation)
+        operation.stopped, operation.instruction, operation.interval_seconds = True, None, None
+        operation.due_at = datetime.now(UTC) - timedelta(minutes=5)  # eski, talimatsız operasyon
+    locks = {"n": 0}
+
+    def count(conn, cursor, statement, *args):
+        if "pg_advisory_xact_lock" in statement and conn.engine.url.database == engine.url.database:
+            locks["n"] += 1
+
+    event.listen(Engine, "before_cursor_execute", count)
+    try:
+        for _ in range(3):
+            with Session(engine) as db, db.begin():
+                assert claim(db) is None
+        assert locks["n"] == 0
+        with Session(engine) as db, db.begin():  # durdurma kalkınca iş normal şekilde alınır
+            db.get_one(Operations, company_id).stopped = False
+        with Session(engine) as db, db.begin():
+            assert claim(db) is not None
+        assert locks["n"] == 1
+    finally:
+        event.remove(Engine, "before_cursor_execute", count)
+    engine.dispose()
+
+
+def test_legacy_serpapi_endpoint_shares_the_global_daily_limit(database, monkeypatch):
+    engine = create_engine(database)
+    with Session(engine) as db, db.begin():
+        seed(db, "patron", "local test password")
+    calls = []
+
+    def provider(client, key, city, category):
+        calls.append(city)
+        return [Listing(name=f"Kafe {len(calls)}", city=city, category=category,
+                        source_url="https://example.com/listing/1")]
+
+    monkeypatch.setattr("backend.api.search_serpapi", provider)
+    monkeypatch.setenv("SERPAPI_ENABLED", "1")
+    monkeypatch.setenv("SERPAPI_API_KEY", "test-inactive-credential")
+    query = {"city": "Mersin", "category": "Kafe"}
+    with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
+        client.post("/api/session", json={"username": "patron", "password": "local test password"}).raise_for_status()
+        monkeypatch.setenv("SERPAPI_DAILY_LIMIT", "0")  # sınır yok: eski davranış (yalnız SERPAPI_ENABLED kapısı)
+        for _ in range(3):
+            assert client.post("/api/businesses/serpapi", json=query).status_code == 200
+        with Session(engine) as db:
+            assert db.scalar(select(IntegrationUsage.calls)) is None  # sayaç yazılmadı
+        monkeypatch.setenv("SERPAPI_DAILY_LIMIT", "2")
+        assert client.post("/api/businesses/serpapi", json=query).status_code == 200
+        assert client.post("/api/businesses/serpapi", json=query).status_code == 200
+        before = len(calls)
+        blocked = client.post("/api/businesses/serpapi", json=query)
+        assert blocked.status_code == 429 and len(calls) == before  # sağlayıcı çağrılmadı
+        assert client.post("/api/pilot/discover", json={**query, "source_permitted": True}).status_code == 429
+        with Session(engine) as db:
+            assert db.scalar(select(IntegrationUsage.calls)) == 2
     engine.dispose()

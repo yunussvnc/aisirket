@@ -671,3 +671,51 @@ def test_duplicate_participant_names_leave_decision_owner_empty(env):
     assert rows["Ece sahibi olsun"]["owner_employee_id"] is None  # belirsiz ad: sahip atanmaz
     assert rows["Atlas sahibi olsun"]["owner_employee_id"] == eid(client, "Atlas")
     assert meetings.validate_conclusion(json.dumps(conclusion), {"ece": None, "atlas": 7})[1][0].owner_id is None
+
+
+def test_meeting_and_atlas_prompts_respect_the_12000_byte_cap(env):
+    from backend import workforce
+    from backend.llm_gateway import MAX_USER_BYTES, fit_user_json
+    from backend.models import AgentProfile, Goal, MeetingTurn
+    engine, client = env
+    client.get("/api/workforce/agents").raise_for_status()
+    huge = "ş" * 400  # 2 bayt/karakter
+    with Session(engine) as db, db.begin():
+        company = db.scalar(select(Company.id))
+        employees = list(db.scalars(select(Employee).where(Employee.company_id == company).order_by(Employee.number)))
+        for row in employees:
+            row.active = True
+        meeting = meetings.create_meeting(db, "patron", company, "T" * 300, [f"madde {i} " + "ç" * 150 for i in range(12)],
+                                          [row.id for row in employees[1:5]])
+        for number in range(1, 13):
+            db.add(MeetingTurn(meeting_id=meeting.id, round=number, employee_id=employees[1 + number % 4].id,
+                               content=huge, source="GROQ"))
+        db.flush()
+        _, turn_user = meetings.turn_prompt(db, meeting, employees[1], db.get(AgentProfile, employees[1].id), 2)
+        _, conclude_user = meetings.conclude_prompt(db, meeting)
+        goal = Goal(company_id=company, instruction="Hedef " + "ğ" * 1900)
+        db.add(goal)
+        db.flush()
+        _, plan_user = workforce.plan_prompt(db, goal)
+    for user in (turn_user, conclude_user, plan_user):
+        assert len(user.encode()) <= MAX_USER_BYTES
+        json.loads(user)  # geçerli JSON kalır
+    assert json.loads(turn_user)["topic"].startswith("TTTT")  # konu korunur
+    assert json.loads(plan_user)["goal"].startswith("Hedef")  # talimat korunur
+    # Özet istemi: 20 uzun çıktı
+    items = [{"title": "t" * 100, "employee": "e", "status": "done", "source": "GROQ", "output": "ü" * 600}
+             for _ in range(20)]
+    summary = fit_user_json({"goal": "Hedef " + "ğ" * 1900, "items": items}, (("items", "chars:output"), ("items", "tail")), ("goal",))
+    assert len(summary.encode()) <= MAX_USER_BYTES and json.loads(summary)["goal"].startswith("Hedef")
+    # Gerçek özet istemi yolu
+    with Session(engine) as db, db.begin():
+        company = db.scalar(select(Company.id))
+        goal = db.scalar(select(Goal).where(Goal.company_id == company, Goal.instruction.like("Hedef ğ%")))
+        employee = db.scalar(select(Employee).where(Employee.company_id == company, Employee.department_id.is_not(None)))
+        for number in range(25):
+            db.add(WorkItem(goal_id=goal.id, company_id=company, step_key=f"s{number}", department_id=employee.department_id, employee_id=employee.id,
+                            title="iş " + "t" * 150, instruction="x", skill="lead_research", status="done",
+                            output="ü" * 3000, output_source="GROQ"))
+        db.flush()
+        _, summary_user = workforce.summary_prompt(db, goal)
+    assert len(summary_user.encode()) <= MAX_USER_BYTES and json.loads(summary_user)["goal"].startswith("Hedef")

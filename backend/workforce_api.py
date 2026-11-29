@@ -14,7 +14,7 @@ from backend.agents import HUMAN_ONLY, PermissionDenied, effective_tools, ensure
 from backend.workflow import lock_operations
 from backend.models import (
     AgentMemory, AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Meeting, MeetingDecision,
-    MeetingParticipant, MeetingTurn, Operations, Schedule, ScheduleRun, TOOL_CALL_STATUSES, ToolCall, User,
+    MeetingParticipant, MeetingTurn, Operations, ProviderUsage, Schedule, ScheduleRun, TOOL_CALL_STATUSES, ToolCall, User,
     WorkDependency, WorkItem,
 )
 
@@ -389,34 +389,83 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
 
     @router.get("/office")
     def office(db: Db, user: Patron) -> dict[str, object]:
-        """Sanal ofis sözleşmesi: yalnız kayıtlı durumlar; ilerleme yüzdesi uydurulmaz."""
-        ensure_profiles(db, user.company_id)
-        db.commit()
-        _, departments = lookups(db, user.company_id)
-        stopped = bool(db.scalar(select(Operations.stopped).where(Operations.company_id == user.company_id)))
-        employees = list(db.scalars(select(Employee).where(Employee.company_id == user.company_id).order_by(Employee.number)))
-        result = []
+        """Sanal ofis sözleşmesi: yalnız kayıtlı durumlar; ilerleme yüzdesi uydurulmaz.
+
+        Çalışan başına sorgu yapılmaz: sayaçlar gruplu toplama sorgularıyla, geçerli iş DISTINCT ON ile alınır.
+        Eksik profil/zamanlama yalnız ucuz bir sayım eksik gösterirse tamamlanır.
+        """
+        company_id = user.company_id
+        employee_count = db.scalar(select(func.count()).select_from(Employee).where(Employee.company_id == company_id)) or 0
+        profile_count = db.scalar(select(func.count()).select_from(AgentProfile).where(
+            AgentProfile.company_id == company_id)) or 0
+        schedule_count = db.scalar(select(func.count()).select_from(Schedule).where(Schedule.company_id == company_id)) or 0
+        if profile_count < employee_count:
+            ensure_profiles(db, company_id)
+        if schedule_count < len(schedules.DEFAULTS):
+            schedules.ensure_schedules(db, company_id)
+        if profile_count < employee_count or schedule_count < len(schedules.DEFAULTS):
+            db.commit()
+        _, departments = lookups(db, company_id)
+        stopped = bool(db.scalar(select(Operations.stopped).where(Operations.company_id == company_id)))
+        employees = list(db.scalars(select(Employee).where(Employee.company_id == company_id).order_by(Employee.number)))
+        ids = [employee.id for employee in employees]
+        start, end = _today()
         pending_by_employee = dict(db.execute(
             select(ToolCall.employee_id, func.count()).where(
-                ToolCall.company_id == user.company_id, ToolCall.status == "awaiting_approval")
+                ToolCall.company_id == company_id, ToolCall.status == "awaiting_approval")
             .group_by(ToolCall.employee_id)).tuples().all())
+        status_counts: dict[int, dict[str, int]] = {}
+        for employee_id, status, count in db.execute(
+                select(WorkItem.employee_id, WorkItem.status, func.count()).where(WorkItem.employee_id.in_(ids))
+                .group_by(WorkItem.employee_id, WorkItem.status)).tuples():
+            if employee_id is not None:
+                status_counts.setdefault(employee_id, {})[status] = count
+        current_rows = db.scalars(
+            select(WorkItem).where(WorkItem.employee_id.in_(ids), WorkItem.status.in_(("running", "queued", "blocked")))
+            .distinct(WorkItem.employee_id)
+            .order_by(WorkItem.employee_id, (WorkItem.status == "running").desc(), (WorkItem.status == "queued").desc(),
+                      WorkItem.id))
+        current_by_employee = {row.employee_id: row for row in current_rows}
+        goal_ids = {row.goal_id for row in current_by_employee.values()}
+        goal_totals = {goal_id: (done, total) for goal_id, done, total in db.execute(
+            select(WorkItem.goal_id, func.count().filter(WorkItem.status == "done"), func.count())
+            .where(WorkItem.goal_id.in_(goal_ids)).group_by(WorkItem.goal_id)).tuples()} if goal_ids else {}
+        sent = {eid: (count, last) for eid, count, last in db.execute(
+            select(AgentMessage.sender_employee_id, func.count(), func.max(AgentMessage.created_at))
+            .where(AgentMessage.sender_employee_id.in_(ids)).group_by(AgentMessage.sender_employee_id)).tuples()}
+        received = {eid: (count, last) for eid, count, last in db.execute(
+            select(AgentMessage.recipient_employee_id, func.count(), func.max(AgentMessage.created_at))
+            .where(AgentMessage.recipient_employee_id.in_(ids)).group_by(AgentMessage.recipient_employee_id)).tuples()}
+        tokens_today: dict[int, int] = {}
+        for employee_id, total in db.execute(
+                select(AgentRun.employee_id, func.coalesce(func.sum(func.coalesce(AgentRun.total_tokens, AgentRun.reserved_tokens)), 0))
+                .where(AgentRun.employee_id.in_(ids), AgentRun.created_at >= start, AgentRun.created_at < end)
+                .group_by(AgentRun.employee_id)).tuples():
+            if employee_id is not None:
+                tokens_today[employee_id] = int(total or 0)
+        for employee_id, total in db.execute(  # AgentRun'sız Atlas çağrıları
+                select(ProviderUsage.employee_id,
+                       func.coalesce(func.sum(func.coalesce(ProviderUsage.total_tokens, ProviderUsage.reserved_tokens, 0)), 0))
+                .where(ProviderUsage.employee_id.in_(ids), ProviderUsage.created_at >= start, ProviderUsage.created_at < end)
+                .group_by(ProviderUsage.employee_id)).tuples():
+            if employee_id is not None:
+                tokens_today[employee_id] = tokens_today.get(employee_id, 0) + int(total or 0)
+        tool_counts = dict(db.execute(
+            select(ToolCall.employee_id, func.count()).where(
+                ToolCall.employee_id.in_(ids), ToolCall.created_at >= start, ToolCall.created_at < end,
+                department_data.NOT_CONTEXT).group_by(ToolCall.employee_id)).tuples().all())
+        result = []
         for employee in employees:
-            current = current_item(db, employee.id)
+            current = current_by_employee.get(employee.id)
+            counts = status_counts.get(employee.id, {})
             progress = None
             if current is not None:
-                done, total = db.execute(select(
-                    func.count().filter(WorkItem.status == "done"), func.count()
-                ).where(WorkItem.goal_id == current.goal_id)).one()
+                done, total = goal_totals.get(current.goal_id, (0, 0))
                 progress = {"goal_id": current.goal_id, "items_done": done, "items_total": total}
-            last_message = db.scalar(select(func.max(AgentMessage.created_at)).where(or_(
-                AgentMessage.sender_employee_id == employee.id, AgentMessage.recipient_employee_id == employee.id)))
-            inbound = db.scalar(select(func.count()).select_from(AgentMessage).where(
-                AgentMessage.recipient_employee_id == employee.id))
-            outbound = db.scalar(select(func.count()).select_from(AgentMessage).where(
-                AgentMessage.sender_employee_id == employee.id))
-            errors = db.scalar(select(func.count()).select_from(WorkItem).where(
-                WorkItem.employee_id == employee.id, WorkItem.status == "failed"))
-            metrics = agent_metrics(db, employee.id)
+            out_count, out_last = sent.get(employee.id, (0, None))
+            in_count, in_last = received.get(employee.id, (0, None))
+            stamps = [stamp for stamp in (out_last, in_last) if stamp is not None]
+            last_message = max(stamps) if stamps else None
             result.append({
                 "employee_id": employee.id, "name": employee.name,
                 "department": departments.get(employee.department_id or -1, "Genel Müdürlük"),
@@ -425,9 +474,10 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
                                  "goal_id": current.goal_id} if current else None,
                 "goal_progress": progress,
                 "last_activity_at": last_message.isoformat() if last_message else None,
-                "messages": {"inbound": inbound or 0, "outbound": outbound or 0},
-                "tokens_today": metrics["tokens_today"], "reports": metrics["completed"], "errors": errors or 0,
-                "tool_calls_today": metrics["tool_calls_today"],
+                "messages": {"inbound": in_count, "outbound": out_count},
+                "tokens_today": tokens_today.get(employee.id, 0), "reports": counts.get("done", 0),
+                "errors": counts.get("failed", 0),
+                "tool_calls_today": int(tool_counts.get(employee.id, 0)),
                 "pending_tool_approvals": pending_by_employee.get(employee.id, 0),
             })
         active = list(db.scalars(select(Meeting).where(
@@ -445,14 +495,13 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             {"id": row.id, "topic": row.topic, "status": row.status,
              "round": min(row.max_rounds, row.rounds_done + 1), "participants": members.get(row.id, [])}
             for row in active]
-        schedules.ensure_schedules(db, user.company_id)
-        db.commit()
         schedule_rows = [{"kind": row.kind, "enabled": row.enabled,
                           "next_run_at": row.next_run_at.isoformat() if row.next_run_at else None}
                          for row in db.scalars(select(Schedule).where(Schedule.company_id == user.company_id)
                                                .order_by(Schedule.id))]
         return {"generated_at": datetime.now(UTC).isoformat(), "emergency_stop": stopped,
                 "legacy_suppressed": any(row["enabled"] for row in schedule_rows),
+                "company_token_budget_missing": workforce.company_token_budget_missing(db, company_id),
                 "employees": result, "meetings": meeting_rows, "schedules": schedule_rows,
                 "pending_tool_approvals": sum(pending_by_employee.values())}
 

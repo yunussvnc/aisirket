@@ -2,6 +2,7 @@
 
 import json
 import logging
+from pathlib import Path
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -92,10 +93,34 @@ def test_read_ai_config_reads_only_gateway_keys(tmp_path):
     path = tmp_path / ".env"
     path.write_text("AI_PROVIDER_ORDER=groq,nim\nGROQ_API_KEY='abc'\nPAID_API_ENABLED=false\nDATABASE_URL=secret\n"
                     "SECRET_TOKEN=x\n# NIM_ENABLED=true\nOLLAMA_MODELS=a\nOPENROUTER_ENABLED=true\n", encoding="utf-8")
-    config = read_ai_config(path)
+    config = read_ai_config(path, environ={})
     assert config == {"AI_PROVIDER_ORDER": "groq,nim", "GROQ_API_KEY": "abc", "PAID_API_ENABLED": "false",
                       "OLLAMA_MODELS": "a", "OPENROUTER_ENABLED": "true"}
-    assert read_ai_config(tmp_path / "missing") == {}
+    assert read_ai_config(tmp_path / "missing", environ={}) == {}
+
+
+def test_read_ai_config_merges_environment_and_file_precedence(tmp_path):
+    from backend.evren import read_config
+    env = {"GROQ_ENABLED": "true", "GROQ_API_KEY": "env-key", "DATABASE_URL": "secret", "PAID_API_ENABLED": "false",
+           "EVREN_MODEL": "m-env"}
+    path = tmp_path / ".env"
+    assert read_ai_config(path, environ=env) == {"GROQ_ENABLED": "true", "GROQ_API_KEY": "env-key",
+                                                 "PAID_API_ENABLED": "false", "EVREN_MODEL": "m-env"}
+    path.write_text("GROQ_API_KEY=file-key\n", encoding="utf-8")
+    assert read_ai_config(path, environ=env)["GROQ_API_KEY"] == "file-key"  # .env ortamı geçersiz kılar
+    assert read_config(path, environ=env) == {"PAID_API_ENABLED": "false", "EVREN_MODEL": "m-env"}
+
+
+def test_environment_variables_make_provider_usable_and_defaults_stay_mock():
+    now = datetime.now(UTC)
+    until = (now + timedelta(hours=10)).isoformat()
+    env = {"PAID_API_ENABLED": "false", "GROQ_ENABLED": "true", "GROQ_API_KEY": "k", "GROQ_MODELS": "llama-x",
+           "GROQ_FREE_VERIFIED_UNTIL": until, "GROQ_DAILY_TOKEN_LIMIT": "1000"}
+    assert isinstance(select_agents(read_ai_config(Path("/nonexistent/.env"), environ=env), now), GatewayAgentProvider)
+    assert isinstance(select_agents(read_ai_config(Path("/nonexistent/.env"), environ={}), now), MockAgentProvider)
+    defaults = {"AI_PROVIDER_FALLBACK": "false", "PAID_API_ENABLED": "false", "GROQ_ENABLED": "0", "NIM_ENABLED": "0",
+                "EVREN_ENABLED": "0", "OLLAMA_ENABLED": "0"}
+    assert isinstance(select_agents(read_ai_config(Path("/nonexistent/.env"), environ=defaults), now), MockAgentProvider)
 
 
 @pytest.mark.parametrize("name", sorted(REGISTRY))
@@ -656,16 +681,59 @@ def test_no_fallback_after_a_call_was_sent(env):
         assert db.scalars(select(AgentRun.provider)).all() == ["groq"]
 
 
-def test_company_budget_refusal_prevents_any_call(env):
+def test_missing_company_budget_uses_mock_for_agents_with_fixed_note(env):
     engine, client = env
     recorder = Recorder()
     goal = new_goal(client)
     drain(engine, GatewayAgentProvider(gateway(recorder)))  # şirket bütçesi tanımsız
+    assert not recorder.requests  # gerçek sağlayıcı çağrılmadı
+    items = client.get(f"/api/workforce/goals/{goal}").json()["items"]
+    assert items and all(item["status"] == "done" and item["output_source"] == "MOCK" for item in items)
+    assert all("Şirket günlük token bütçesi tanımlı değil; MOCK kullanıldı" in item["output"] for item in items)
+    assert all(item["output"].startswith("[MOCK]") for item in items)
+    with Session(engine) as db:
+        assert db.scalar(select(ProviderUsage)) is None
+        assert {row.provider for row in db.scalars(select(AgentRun))} == {"mock"}
+    assert client.get("/api/workforce/office").json()["company_token_budget_missing"] is True
+    set_budget(engine)
+    assert client.get("/api/workforce/office").json()["company_token_budget_missing"] is False
+
+
+def test_exhausted_company_budget_still_refuses_agents(env):
+    engine, client = env
+    set_budget(engine, 100)  # tanımlı ama bir çağrıya yetmeyecek kadar küçük: kapalı başarısız
+    recorder = Recorder()
+    goal = new_goal(client)
+    drain(engine, GatewayAgentProvider(gateway(recorder)))
     assert not recorder.requests
     item = client.get(f"/api/workforce/goals/{goal}").json()["items"][0]
     assert item["status"] == "failed" and "şirket günlük bütçesi" in item["review_note"]
+    assert client.get("/api/workforce/office").json()["company_token_budget_missing"] is False
     with Session(engine) as db:
         assert db.scalar(select(AgentRun)) is None and db.scalar(select(ProviderUsage)) is None
+
+
+def test_office_statement_count_is_bounded(env):
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+    engine, client = env
+    set_budget(engine)
+    new_goal(client)
+    drain(engine, MockAgentProvider())
+    client.get("/api/workforce/office").raise_for_status()  # ilk çağrı eksik profilleri oluşturur
+    count = {"n": 0}
+
+    def counter(conn, *args):
+        if conn.engine.url.database == engine.url.database:  # uygulamanın kendi motoru da sayılır
+            count["n"] += 1
+
+    event.listen(Engine, "before_cursor_execute", counter)
+    try:
+        response = client.get("/api/workforce/office")
+    finally:
+        event.remove(Engine, "before_cursor_execute", counter)
+    assert response.status_code == 200 and len(response.json()["employees"]) >= 10
+    assert 0 < count["n"] <= 40, count["n"]
 
 
 def test_unresolved_real_call_is_not_repeated(env):
@@ -831,3 +899,46 @@ def test_l4_ollama_ignores_trust_env_and_rejects_localhost_name():
     assert gate._client("ollama").trust_env is False and gate._client("groq").trust_env is True
     assert not parse_ai_config({**provider_values("ollama"), "OLLAMA_BASE_URL": "http://localhost:11434"}).usable(
         "ollama", datetime.now(UTC))
+
+
+def deactivate_atlas(engine):
+    with Session(engine) as db, db.begin():
+        db.execute(text("UPDATE employees SET active = false WHERE department_id IS NULL AND manager_id IS NULL"))
+
+
+def test_inactive_atlas_refuses_planning_without_calling_a_provider(env):
+    engine, client = env
+    set_budget(engine)
+    client.get("/api/workforce/agents").raise_for_status()
+    deactivate_atlas(engine)
+    recorder = Recorder()
+    goal = new_goal(client)
+    drain(engine, GatewayAgentProvider(gateway(recorder)))
+    assert not recorder.requests
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["status"] == "failed" and "Atlas pasif; patron etkinleştirmeli" in detail["plan_note"]
+    assert not detail["items"]
+    messages = client.get(f"/api/workforce/goals/{goal}/messages").json()
+    assert any(row["kind"] == "escalation" and "Atlas pasif" in row["body"] for row in messages)
+    with Session(engine) as db:
+        assert db.scalar(select(ProviderUsage)) is None
+
+
+def test_inactive_atlas_synthesis_is_deterministic_only(env):
+    engine, client = env
+    set_budget(engine)
+    recorder = Recorder()
+    provider = GatewayAgentProvider(gateway(recorder))
+    goal = new_goal(client)
+    for _ in range(60):
+        run_once(engine, agents=provider)
+        if client.get(f"/api/workforce/goals/{goal}").json()["status"] == "synthesizing":
+            break
+    else:
+        raise AssertionError("Hedef sentez aşamasına gelmedi")
+    calls_before = len(recorder.requests)
+    deactivate_atlas(engine)
+    drain(engine, provider)
+    assert len(recorder.requests) == calls_before  # sentez için sağlayıcı çağrılmadı
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["status"] == "awaiting_approval"
