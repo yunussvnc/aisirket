@@ -392,11 +392,11 @@
           button.onclick = async () => {
             const choice = await confirmDialog({
               title: `${title} ${decision === "approved" ? "onaylansın" : "reddedilsin"} mi?`,
-              body: "Araç çağrısı yalnız sizin kararınızla çalışır; reddedilirse hiçbir işlem yapılmaz.",
-              confirm: decision === "approved" ? "Evet, onayla" : "Evet, reddet", danger: decision === "rejected", noteLabel: "Not (isteğe bağlı)",
+              body: "Onay yalnız kararınızı kaydeder. Dış işlem entegrasyonları henüz bağlı olmadığı için hiçbir mesaj, satın alma veya yayın yapılmaz.",
+              confirm: decision === "approved" ? "Evet, onayla" : "Evet, reddet", danger: decision === "rejected",
             });
             if (!choice.ok) return;
-            if (await act(button, () => wf(`/api/workforce/tool-calls/${row.id}/decision`, "POST", {decision, note: choice.note || null}), "Karar kaydedildi.")) await HQ.refresh();
+            if (await act(button, () => wf(`/api/workforce/tool-calls/${row.id}/decision`, "POST", {status: decision}), "Karar kaydedildi.")) await HQ.refresh();
           };
           actions.append(button);
         }
