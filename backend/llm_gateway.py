@@ -34,6 +34,7 @@ from backend.agent_provider import (
 )
 from backend.evren import (
     BASE_URL as EVREN_BASE_URL, MAX_REPORTED_TOKENS, Diagnostic, EvrenClient, EvrenError, Usage, approved_model,
+    thinking_setting,
 )
 from backend.models import AgentRun, DailyTokenBudget, Goal, ProviderHealth, ProviderUsage, Task
 
@@ -348,6 +349,13 @@ class LlmGateway:
             endpoint = "/chat/completions"
             payload = {"model": model, "messages": messages, "max_tokens": max_tokens, "stream": False,
                        "response_format": {"type": "json_object"}}
+            if name == "evren":
+                # EVREN düşünen (reasoning) bir model: açıkça kapatılmazsa çıktı bütçesini düşünmeye harcayıp
+                # boş/kesik JSON döndürebilir. Alan yalnız EVREN'e ve yalnız EVREN_THINKING açıkça true/false
+                # ise gönderilir; diğer sağlayıcılar bilinmeyen alanı reddedebilir.
+                thinking = thinking_setting(self.config.raw)
+                if thinking is not None:
+                    payload["thinking"] = thinking
         client = self._client(name)
         try:
             result = client.request("POST", endpoint, payload)
@@ -361,8 +369,10 @@ class LlmGateway:
         invalid = Diagnostic(diagnostic.http_status, diagnostic.request_id, "invalid_response",
                              f"{label} yanıtı beklenen kullanım veya içerik şemasını karşılamadı.")
 
-        def bad(usage: Usage | None = None) -> CallOutcome:
-            return CallOutcome("invalid_response", usage=usage, diagnostic=invalid, retry_after=retry_after)
+        def bad(usage: Usage | None = None, code: str = "invalid_response", note: str | None = None) -> CallOutcome:
+            detail = invalid if code == "invalid_response" and note is None else Diagnostic(
+                diagnostic.http_status, diagnostic.request_id, code, f"{label} yanıtı: {note or 'geçersiz'}.")
+            return CallOutcome("invalid_response", usage=usage, diagnostic=detail, retry_after=retry_after)
 
         if not isinstance(result, dict):
             return bad()
@@ -395,6 +405,19 @@ class LlmGateway:
             # Tutarsız kullanım güvenilmez: hesapta büyük olan alınır, çıktı kabul edilmez.
             return bad(Usage(prompt_tokens=usage.prompt_tokens, completion_tokens=usage.completion_tokens,
                              total_tokens=max(usage.total_tokens, usage.prompt_tokens + usage.completion_tokens)))
+        if isinstance(message, dict) and not (message.get("tool_calls") or message.get("function_call")):
+            finish = None
+            if kind != "ollama":
+                try:
+                    finish = result["choices"][0].get("finish_reason")
+                except (KeyError, IndexError, TypeError, AttributeError):
+                    finish = None
+            content = message.get("content")
+            # Sabit sözlük: ham sağlayıcı metni saklanmaz. Düşünme çıktı bütçesini tüketince içerik boş/kesik gelir.
+            if finish == "length":
+                return bad(usage, "output_truncated", "çıktı token sınırında kesildi (düşünme bütçeyi tüketmiş olabilir)")
+            if content is None or (isinstance(content, str) and not content.strip()):
+                return bad(usage, "empty_content", "içerik boş geldi")
         if (not isinstance(message, dict) or message.get("tool_calls") or message.get("function_call")
                 or not isinstance(message.get("content"), str)):
             return bad(usage)

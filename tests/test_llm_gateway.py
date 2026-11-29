@@ -954,3 +954,55 @@ def test_inactive_atlas_synthesis_is_deterministic_only(env):
     assert len(recorder.requests) == calls_before  # sentez için sağlayıcı çağrılmadı
     detail = client.get(f"/api/workforce/goals/{goal}").json()
     assert detail["status"] == "awaiting_approval"
+
+
+# --- EVREN düşünme anahtarı ve boş/kesik yanıt teşhisi (canlı kabul testinden) -----------------
+
+def test_evren_gateway_sends_thinking_only_when_configured():
+    for setting, expected in (("false", False), ("true", True)):
+        recorder = Recorder()
+        outcome = gateway(recorder, {"EVREN_THINKING": setting}, name="evren").call("evren", "evren-model", "sistem", "{}")
+        assert outcome.status == "ok"
+        assert json.loads(recorder.requests[0].content)["thinking"] is expected
+    for extra in ({}, {"EVREN_THINKING": "kapat"}, {"EVREN_THINKING": ""}):
+        recorder = Recorder()
+        gateway(recorder, extra, name="evren").call("evren", "evren-model", "sistem", "{}")
+        assert "thinking" not in json.loads(recorder.requests[0].content)
+
+
+def test_thinking_is_never_sent_to_other_providers():
+    for name in ("groq", "nim", "gemini", "openrouter"):
+        recorder = Recorder()
+        gateway(recorder, {"EVREN_THINKING": "false"}, name=name).call(name, f"{name}-model", "sistem", "{}")
+        assert "thinking" not in json.loads(recorder.requests[0].content), name
+
+
+def _bad_body(content, finish="stop", completion_tokens=2000):
+    body = completion(prompt=10, completion_tokens=completion_tokens)
+    body["choices"][0]["message"]["content"] = content
+    body["choices"][0]["finish_reason"] = finish
+    return body
+
+
+def test_truncated_and_empty_outputs_get_readable_codes_and_keep_usage():
+    cases = (
+        (_bad_body('{"steps": [', "length"), "output_truncated"),
+        (_bad_body(None, "length"), "output_truncated"),
+        (_bad_body(None), "empty_content"),
+        (_bad_body("   "), "empty_content"),
+    )
+    for body, code in cases:
+        outcome = gateway(Recorder(body), name="evren").call("evren", "evren-model", "sistem", "{}")
+        assert outcome.status == "invalid_response"
+        assert outcome.diagnostic.error_code == code
+        assert outcome.usage is not None and outcome.usage.total_tokens == 2010  # tüketim yine hesaba girer
+        assert SENTINEL not in repr(outcome)
+        assert len(outcome.diagnostic.error_message) <= 256
+
+
+def test_normal_output_and_schema_errors_are_unchanged():
+    ok = gateway(Recorder(), name="evren").call("evren", "evren-model", "sistem", "{}")
+    assert ok.status == "ok"
+    bad = gateway(Recorder({"choices": [{"message": {"content": 5}}], "usage": completion()["usage"]}),
+                  name="evren").call("evren", "evren-model", "sistem", "{}")
+    assert bad.status == "invalid_response" and bad.diagnostic.error_code == "invalid_response"
