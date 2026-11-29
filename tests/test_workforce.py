@@ -366,3 +366,13 @@ def test_workforce_cancel_endpoint_stops_unstaffed_goal(env):
     detail = client.get(f"/api/workforce/goals/{goal}").json()
     assert detail["status"] == "stopped" and detail["final_report"] is None
     assert {item["status"] for item in detail["items"]} == {"done", "cancelled"}
+
+
+def test_forbidden_list_always_shows_current_human_only_actions(env):
+    engine, client = env
+    client.get("/api/workforce/agents").raise_for_status()
+    with Session(engine) as db, db.begin():  # eski sürümde oluşturulmuş profil
+        for profile in db.scalars(select(AgentProfile)):
+            profile.forbidden = ["budgets:write"]
+    for row in client.get("/api/workforce/agents").json():
+        assert set(HUMAN_ONLY) <= set(row["forbidden"])

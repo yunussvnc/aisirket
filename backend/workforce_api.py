@@ -10,7 +10,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from backend import memory, workforce
-from backend.agents import PermissionDenied, ensure_profiles
+from backend.agents import HUMAN_ONLY, PermissionDenied, ensure_profiles
 from backend.workflow import lock_operations
 from backend.models import (
     AgentMemory, AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Operations, User,
@@ -209,7 +209,7 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             "department": departments.get(employee.department_id or -1, "Genel Müdürlük"),
             "manager_id": employee.manager_id, "active": employee.active, "specialty": profile.specialty,
             "responsibilities": profile.responsibilities, "skills": profile.skills, "tools": profile.tools,
-            "forbidden": profile.forbidden, "model_preference": profile.model_preference,
+            "forbidden": sorted(set(profile.forbidden) | HUMAN_ONLY), "model_preference": profile.model_preference,
             "daily_token_limit": profile.daily_token_limit, "system_prompt": profile.system_prompt,
         }
 
