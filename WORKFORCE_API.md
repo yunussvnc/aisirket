@@ -57,6 +57,26 @@ içeriyorsa 422; başka şirketin çalışanı/kaydı 404; oturum yoksa 401. Gö
 özetleri (`task_summary`) otomatik yazılır, API ile eklenemez. MOCK kaynaklı
 kayıtlar `verified=false` kalır.
 
+### Toplantı odası (Faz 5)
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| POST | `/api/workforce/meetings` | `{topic (1-300), agenda[] (en çok 8 x 200), participant_ids?, goal_id?, max_rounds? (1-3, varsayılan 2), token_budget? (1000-200000, varsayılan 30000)}`; 201 `{id}`. Yalnız patron (`meetings:decide`). Varsayılan katılımcılar: Atlas (başkan) + etkin departman müdürleri. |
+| GET | `/api/workforce/meetings` | Son 50 toplantı: `id, topic, status, goal_id, round, rounds_done, max_rounds, source, created_by, created_at, concluded_at` |
+| GET | `/api/workforce/meetings/{id}` | Özet alanlarına ek: `agenda, summary, note, participants[{employee_id,name,role}], turns[{round, turns[{id,employee_id,employee,content,source,created_at}]}], decisions[{id,kind,content,owner_employee_id,owner,due_hint,requires_patron,status}], usage{agent_calls,max_agent_calls,tokens_used,tokens_reserved,token_budget}` |
+| POST | `/api/workforce/meetings/{id}/cancel` | Çalışan görevleri iptal eder; yalnız patron; bitmiş toplantıda 409 |
+| POST | `/api/workforce/meetings/{id}/decisions/{decision_id}` | `{status: approved\|rejected}`; yalnız `requires_patron` veya `approval_required` maddeler için, `open` iken bir kez; aksi 409 |
+
+`status`: `scheduled, running, concluded, cancelled, failed`. Her tur kaydının
+`source` alanı `MOCK` (model çağrısı yok; metin `[MOCK] ... toplantı görüşü`),
+sağlayıcı etiketi (örn. `GROQ`) veya `SISTEM` (atlanan/başarısız tur) olur.
+`MOCK` kaynaklı tutanakta tek madde vardır: "Patron incelemesi"
+(`approval_required`, `requires_patron=true`).
+
+Hatalar: pasif çalışan 422 (hiçbir zaman eklenmez/etkinleştirilmez); başka
+şirketin çalışanı, hedefi, toplantısı veya kararı 404; oturum yoksa 401.
+Onaylanan karar hiçbir iş öğesi, mesaj veya dış işlem oluşturmaz.
+
 ## Sanal ofis anlık görüntüsü
 
 `GET /api/workforce/office`
@@ -65,10 +85,10 @@ kayıtlar `verified=false` kalır.
 {
   "generated_at": "2026-11-29T10:00:00+00:00",
   "emergency_stop": false,
-  "meetings": [],
+  "meetings": [{"id": 4, "topic": "Kampanya yaklaşımı", "status": "running", "round": 2, "participants": [1, 3, 7]}],
   "employees": [{
     "employee_id": 3, "name": "Arda", "department": "Satış",
-    "state": "working",
+    "state": "working", "in_meeting": true,
     "current_item": {"id": 12, "title": "Müşteri araştırma planı", "status": "running", "goal_id": 9},
     "goal_progress": {"goal_id": 9, "items_done": 2, "items_total": 4},
     "last_activity_at": "2026-11-29T09:59:40+00:00",
@@ -89,8 +109,9 @@ kayıtlar `verified=false` kalır.
 | `waiting_dependency` | bağımlılık bekleyen iş öğesi | bekleme |
 | `idle` | açık iş yok | sakin |
 
-`goal_progress` gerçek iş öğesi sayısıdır, yüzde değildir. `meetings` Faz 5
-uygulanana kadar boş listedir.
+`goal_progress` gerçek iş öğesi sayısıdır, yüzde değildir. `meetings` yalnız
+`scheduled`/`running` toplantıları listeler (`round` = devam eden tur);
+`in_meeting`, çalışan bu toplantılardan birinin katılımcısıysa `true` olur.
 
 ## Frontend entegrasyon notları
 - Mevcut `web/hq.js` departman düzeyindeki `/api/goals` ve

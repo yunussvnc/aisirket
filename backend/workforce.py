@@ -270,6 +270,8 @@ def sweep(engine: Engine, limit: int = 20) -> None:
                 reconcile(db, goal_id)
     except Exception as error:  # tarama hatası worker'ı durdurmaz; ayrıntı loglanmaz
         log_event("sweep_failed", error=type(error).__name__)
+    from backend import meetings  # döngüsel içe aktarmayı önler; ölü toplantı görevleri de mutabakata alınır
+    meetings.sweep(engine, limit)
 
 
 def locked_task(db: Session, task_id: int, attempt: int) -> Task | None:
