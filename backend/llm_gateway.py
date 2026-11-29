@@ -16,7 +16,6 @@ EVREN, NVIDIA NIM, Google Gemini, Groq, OpenRouter ve Ollama için tek bir güve
 
 import json
 import logging
-import os
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -92,22 +91,20 @@ REGISTRY: dict[str, ProviderSpec] = {
 
 # --- yapılandırma -------------------------------------------------------------------
 
-def read_ai_config(path: Path = Path(".env"), environ: Mapping[str, str] | None = None) -> dict[str, str]:
-    """Geçide ait anahtarları süreç ortamından ve isteğe bağlı `.env` dosyasından okur.
+def read_ai_config(path: Path = Path(".env")) -> dict[str, str]:
+    """Yalnız ayrılmış yapılandırma dosyasından (kapsayıcıda `/app/.env`, yerelde proje `.env`) geçide ait anahtarları okur.
 
-    Öncelik: `.env` dosyasında bulunan değer, süreç ortamındaki (os.environ, örn. compose) değerin
-    üstüne yazar; dosya yoksa yalnız ortam kullanılır. Yalnız izinli önekler alınır. Değerler asla loglanmaz.
+    Süreç ortamı (os.environ, compose `environment:`, production.env) bilerek OKUNMAZ: sağlayıcı anahtarları yalnız
+    salt okunur bağlanan 0640 dosyada durur; dosya yoksa her şey kapalıdır (MOCK).
     """
+    if not path.is_file():
+        return {}
     values: dict[str, str] = {}
-    for key, value in (os.environ if environ is None else environ).items():
-        if key.startswith(CONFIG_PREFIXES) or key == "PAID_API_ENABLED":
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, separator, value = line.partition("=")
+        key = key.strip()
+        if separator and (key.startswith(CONFIG_PREFIXES) or key == "PAID_API_ENABLED"):
             values[key] = value.strip().strip("\"'")
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            key, separator, value = line.partition("=")
-            key = key.strip()
-            if separator and (key.startswith(CONFIG_PREFIXES) or key == "PAID_API_ENABLED"):
-                values[key] = value.strip().strip("\"'")
     return values
 
 

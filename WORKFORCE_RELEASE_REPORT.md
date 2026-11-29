@@ -84,9 +84,10 @@ Ayrıntılı bulgu geçmişi: [REVIEW_REPORT.md](REVIEW_REPORT.md).
 - **Güvenli varsayılanlar:** tüm planlı işler kapalı; dış işlem yürütülmez;
   sağlayıcı yapılandırılmazsa MOCK; `AI_TRUST_ENV` kapalı; Ollama yalnız loopback;
   `PAID_API_ENABLED=false` zorunlu.
-- **Yapılandırma:** sağlayıcı anahtarları ortam değişkeni veya worker'ın `.env`
-  dosyasıyla verilir (`.env` önceliklidir). Mevcut Oracle kurulumunda worker'a
-  bağlanan ayrı `evren.env` dosyası `EVREN_ENABLED=false` olduğu sürece EVREN kapalı
+- **Yapılandırma:** sağlayıcı ayarları yalnız ayrılmış yapılandırma dosyasındadır (worker'a salt okunur
+  bağlanan `evren.env`, root:1000 0640, kapsayıcıda `/app/.env`; yerelde proje `.env`). Compose
+  `environment:`, `production.env` ve süreç ortamı okunmaz; dosyaya `GROQ_*` gibi satırlar eklenerek yeni sağlayıcı
+  açılır. `evren.env` içinde `EVREN_ENABLED=false` olduğu sürece EVREN kapalı
   kalır. Gerçek sağlayıcı açmadan önce şirket günlük token bütçesi
   (`PUT /api/token-budgets/0`) tanımlanmalıdır; tanımsızsa ajanlar MOCK kullanır.
 - **Saat dilimi:** `python -c "import zoneinfo; zoneinfo.ZoneInfo('Europe/Istanbul')"`

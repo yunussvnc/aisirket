@@ -2,7 +2,6 @@
 
 import json
 import logging
-from pathlib import Path
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -93,34 +92,47 @@ def test_read_ai_config_reads_only_gateway_keys(tmp_path):
     path = tmp_path / ".env"
     path.write_text("AI_PROVIDER_ORDER=groq,nim\nGROQ_API_KEY='abc'\nPAID_API_ENABLED=false\nDATABASE_URL=secret\n"
                     "SECRET_TOKEN=x\n# NIM_ENABLED=true\nOLLAMA_MODELS=a\nOPENROUTER_ENABLED=true\n", encoding="utf-8")
-    config = read_ai_config(path, environ={})
+    config = read_ai_config(path)
     assert config == {"AI_PROVIDER_ORDER": "groq,nim", "GROQ_API_KEY": "abc", "PAID_API_ENABLED": "false",
                       "OLLAMA_MODELS": "a", "OPENROUTER_ENABLED": "true"}
-    assert read_ai_config(tmp_path / "missing", environ={}) == {}
+    assert read_ai_config(tmp_path / "missing") == {}
 
 
-def test_read_ai_config_merges_environment_and_file_precedence(tmp_path):
-    from backend.evren import read_config
-    env = {"GROQ_ENABLED": "true", "GROQ_API_KEY": "env-key", "DATABASE_URL": "secret", "PAID_API_ENABLED": "false",
-           "EVREN_MODEL": "m-env"}
-    path = tmp_path / ".env"
-    assert read_ai_config(path, environ=env) == {"GROQ_ENABLED": "true", "GROQ_API_KEY": "env-key",
-                                                 "PAID_API_ENABLED": "false", "EVREN_MODEL": "m-env"}
-    path.write_text("GROQ_API_KEY=file-key\n", encoding="utf-8")
-    assert read_ai_config(path, environ=env)["GROQ_API_KEY"] == "file-key"  # .env ortamı geçersiz kılar
-    assert read_config(path, environ=env) == {"PAID_API_ENABLED": "false", "EVREN_MODEL": "m-env"}
-
-
-def test_environment_variables_make_provider_usable_and_defaults_stay_mock():
+def test_provider_config_is_read_only_from_the_dedicated_file(tmp_path, monkeypatch):
+    from backend.agent_provider import MockAgentProvider
+    from backend.evren import approved_model, read_config
+    from backend.worker import select_agents
     now = datetime.now(UTC)
-    until = (now + timedelta(hours=10)).isoformat()
-    env = {"PAID_API_ENABLED": "false", "GROQ_ENABLED": "true", "GROQ_API_KEY": "k", "GROQ_MODELS": "llama-x",
-           "GROQ_FREE_VERIFIED_UNTIL": until, "GROQ_DAILY_TOKEN_LIMIT": "1000"}
-    assert isinstance(select_agents(read_ai_config(Path("/nonexistent/.env"), environ=env), now), GatewayAgentProvider)
-    assert isinstance(select_agents(read_ai_config(Path("/nonexistent/.env"), environ={}), now), MockAgentProvider)
-    defaults = {"AI_PROVIDER_FALLBACK": "false", "PAID_API_ENABLED": "false", "GROQ_ENABLED": "0", "NIM_ENABLED": "0",
-                "EVREN_ENABLED": "0", "OLLAMA_ENABLED": "0"}
-    assert isinstance(select_agents(read_ai_config(Path("/nonexistent/.env"), environ=defaults), now), MockAgentProvider)
+    env = {**values(), **provider_values("evren"), "AI_PROVIDER_ORDER": "groq", "EVREN_API_KEY": KEY}
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    missing = tmp_path / "yok.env"
+    # (a) yalnız os.environ: yok sayılır
+    assert read_ai_config(missing) == {} and read_config(missing) == {}
+    assert approved_model(read_config(missing), now) is None
+    assert isinstance(select_agents(read_ai_config(missing), now), MockAgentProvider)
+    # (b) dosya EVREN_ENABLED=false, ortam true: kapalı
+    path = tmp_path / ".env"
+    path.write_text("EVREN_ENABLED=false\nPAID_API_ENABLED=false\n", encoding="utf-8")
+    assert read_config(path) == {"EVREN_ENABLED": "false", "PAID_API_ENABLED": "false"}
+    assert approved_model(read_config(path), now) is None
+    assert isinstance(select_agents(read_ai_config(path), now), MockAgentProvider)
+    # (c) dosya yok + ortam etkin: kapalı (yukarıda); (d) Groq ayarlı dosya: kullanılabilir
+    path.write_text("\n".join(f"{k}={v}" for k, v in values().items()) + "\n", encoding="utf-8")
+    assert isinstance(select_agents(read_ai_config(path), now), GatewayAgentProvider)
+    assert read_ai_config(path)["GROQ_API_KEY"] == SENTINEL
+
+
+def test_compose_files_pass_no_provider_variables_to_services():
+    import re
+    from pathlib import Path as P
+    root = P(__file__).resolve().parent.parent
+    forbidden = re.compile(r"^\s*(EVREN_|AI_|NIM_|GEMINI_|GROQ_|OPENROUTER_|OLLAMA_|PAID_API_ENABLED)\w*\s*[:=]", re.M)
+    for name in ("compose.yaml", *(f"infra/{n}" for n in ("compose.cloud.yaml", "compose.oracle.yaml",
+                                                         "compose.production.yaml", "compose.evren.yaml"))):
+        text = (root / name).read_text(encoding="utf-8")
+        assert not forbidden.search(text), name
+        assert "${EVREN_" not in text and "${GROQ_" not in text and "${AI_" not in text, name
 
 
 @pytest.mark.parametrize("name", sorted(REGISTRY))

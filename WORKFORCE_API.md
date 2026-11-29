@@ -245,14 +245,15 @@ gösterirse tamamlanır.
 
 ## Yapay zeka sağlayıcı yapılandırması
 
-Geçit (`read_ai_config`) ve EVREN (`read_config`) yapılandırmayı **süreç ortamından (`os.environ`) ve isteğe bağlı
-çalışma dizinindeki `.env` dosyasından** okur. Öncelik: `.env` dosyasında aynı anahtar varsa dosya değeri ortamı geçersiz
-kılar; dosya yoksa yalnız ortam kullanılır. İzinli önekler: `AI_`, `EVREN_`, `NIM_`, `GEMINI_`, `GROQ_`, `OPENROUTER_`,
-`OLLAMA_` ve `PAID_API_ENABLED`; başka anahtar (örn. `DATABASE_URL`) okunmaz. Değerler loglanmaz.
-Docker imajı `.env` içermez (`.dockerignore`); `compose.yaml` worker servisine tüm anahtarları `${DEĞİŞKEN:-varsayılan}`
-ile geçirir (varsayılanlar kapalı/0 → her şey MOCK). Üretim ve Oracle bindirmeleri `environment` haritasını birleştirerek
-bu değerleri devralır. Tam anahtar listesi ve açıklamalar `.env.example` içindedir. Gerçek anahtarlar yalnız sunucudaki
-`.env` veya ortamda tutulur.
+Geçit (`read_ai_config`) ve EVREN (`read_config`) yapılandırmayı **yalnız ayrılmış sağlayıcı yapılandırma dosyasından**
+okur: kapsayıcıda `/app/.env` (Oracle'da worker'a salt okunur bağlanan `evren.env`, root:1000 0640), yerelde proje `.env`.
+**Süreç ortamı (`os.environ`), compose `environment:` ve `production.env` bilerek okunmaz**; böylece anahtarlar
+`docker inspect` / `/proc/1/environ` içinde görünmez ve production.env tek başına sağlayıcı açamaz. Dosya yoksa her şey
+kapalıdır (MOCK). İzinli önekler: `AI_`, `EVREN_`, `NIM_`, `GEMINI_`, `GROQ_`, `OPENROUTER_`, `OLLAMA_` ve
+`PAID_API_ENABLED`; başka anahtar okunmaz. Değerler loglanmaz. `compose.yaml` bu değişkenleri geçirmez.
+Yeni sağlayıcı eklemek için o dosyaya satır ekleyin (örn. `GROQ_ENABLED=true`, `GROQ_API_KEY=...`, `GROQ_MODELS=...`,
+`GROQ_FREE_VERIFIED_UNTIL=...`, `GROQ_DAILY_TOKEN_LIMIT=...`, `PAID_API_ENABLED=false`) ve worker'ı yeniden başlatmadan
+bir sonraki döngüde okunur. Tam anahtar listesi `.env.example` içindedir.
 
 Bir sağlayıcının kullanılabilmesi için `*_ENABLED=true`, anahtar, model listesi, ≤24 saat geçerli `*_FREE_VERIFIED_UNTIL`,
 `*_DAILY_TOKEN_LIMIT>0` ve `PAID_API_ENABLED=false` gerekir; ayrıca şirketin günlük token bütçesi tanımlı olmalıdır
