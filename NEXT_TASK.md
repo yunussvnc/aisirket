@@ -1,23 +1,28 @@
-# Sıradaki iş — feature/autonomous-workforce
+# Sıradaki iş
 
-Yeni oturumda önce bunu, sonra `AUTONOMOUS_WORKFORCE_ROADMAP.md`, `REVIEW_REPORT.md`
-ve `WORKFORCE_API.md` dosyalarını oku. Tamamlanan işleri tekrar yapma.
+Yeni oturumda önce bunu, sonra `WORKFORCE_RELEASE_REPORT.md`,
+`AUTONOMOUS_WORKFORCE_ROADMAP.md`, `REVIEW_REPORT.md` ve `WORKFORCE_API.md` oku.
 
 ## Durum (29 Kasım 2026)
-- Dal `feature/autonomous-workforce`, güncel main (3b15959) ile birleşik.
-- Kabul edilen (testli + bağımsız denetimli): Faz 1, 2, 4, 5, 6, 7, 8, 9, 10
-  ve LLM tabanlı Atlas planlayıcı.
-- Sürmekte: Faz 3 (departmanların gerçek şirket verisiyle çalışması), eski
-  zamanlayıcının görünür bastırılması (M1), Faz 9 lease kaybı düzeltmesi (M1),
-  rol aracı kaldırma (L2), argüman gizleme (L3) — `/tmp/claude-0/integ`
-  worktree'sinde (`integrate/p9p10`), sonra feature dalına birleştirilecek.
+- Otonom iş gücü fazları 1-10 ve LLM Atlas planlayıcı tamamlandı, bağımsız
+  denetimden geçti ve `main` dalına birleştirildi. pytest 398 test + 155 alt kontrol.
+- Üretim (Oracle) hâlâ `d7adefc` sürümünde: **dağıtım yapılmadı.** Eksik: Oracle
+  SSH anahtarı yalnız patronun Windows bilgisayarında, onaylı paket iş akışı yalnız
+  patronun GitHub hesabıyla tetiklenir (`approve_oracle`).
+- Gerçek EVREN çıkarımı hâlâ başarısız/doğrulanmadı; sunucudaki `evren.env`
+  erişimi ve her test için ayrı patron onayı gerekir.
 
-## Sonra
-1. Faz 3 sonucunu birleştir, tam test + Chromium smoke, bağımsız denetim.
-2. Son kapsamlı mimari/güvenlik denetimi, gerçek / MOCK / uygulanmamış
-   özellik tablosu, Oracle dağıtım uygunluk raporu, PR açıklaması.
+## Sıradaki işlemler
+1. GitHub Actions'ın main üzerindeki test + native ARM64 koşusunu doğrula
+   (`oracle-arm64-tested` artifact).
+2. Patron onayıyla Oracle dağıtımı: yedek al, `alembic upgrade head` (0013→0019),
+   sağlık kontrolü; geri alma için `scripts/workforce-rollback-prepare.sql`.
+   Sonrasında şirket günlük token bütçesini (`PUT /api/token-budgets/0`) tanımla.
+3. Gerçek sağlayıcı: ayarlar yalnız worker'a bağlı yapılandırma dosyasında
+   (`evren.env`); ücretsiz doğrulama 24 saatte bir yenilenir. Ayrı patron onayıyla
+   tek kontrollü EVREN denemesi (EVREN_CLAUDE_REVIEW.md'deki minimal istek).
+4. Gerçek veri kaynakları (SerpAPI/Firecrawl) ve dış işlem adaptörleri ayrı onayla.
 
-## Kurallar (patron kararı)
-Main birleştirmesi, Oracle dağıtımı ve gerçek EVREN testini Codex yapar.
-Bu dalda gerçek API çağrısı, ücretli işlem, üretim müdahalesi ve main merge yok.
-Her faz: test → bağımsız denetim → düzeltme → yeniden denetim → commit.
+## Kurallar
+Ücret, canlı dağıtım ve dış iletişim patron onayı ister. Force push yok.
+Üretim verisi silinmez; eski veritabanı ve yedekler saklanır.

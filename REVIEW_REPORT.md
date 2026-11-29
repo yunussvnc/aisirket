@@ -111,3 +111,21 @@ akışının Playwright ile uçtan uca denenmesi (kayıt `approved`, konsol hata
 Faz 10'un tahmini araç onayı sözleşmesi (`{decision, note}`) gerçek uç noktayla
 uyuşmuyordu; `{status}` olarak düzeltildi ve onay metni dış işlem yapılmadığını
 belirtecek şekilde değiştirildi.
+
+---
+
+# Son kapsamlı denetim ve N1
+
+Bağımsız Opus denetçisi f0db590'ı inceledi: **ACCEPT** (Kritik/Yüksek 0, Orta 3,
+Düşük 8). Bulgular 549fe4b'de kapatıldı; yeniden doğrulamada M1 düzeltmesi yeni
+bir **Yüksek** bulgu (N1) getirdi ve karar REJECT oldu: compose üzerinden
+aktarılan EVREN/AI değişkenleri Oracle'da `production.env` içindeki eski EVREN
+anahtarını worker ortamına taşıyordu.
+
+N1 düzeltmesi (323103b): sağlayıcı ayarları yalnız bağlanan yapılandırma
+dosyasından okunur, süreç ortamı bilerek yok sayılır; compose ve Oracle/üretim
+üst bindirmelerinden tüm sağlayıcı değişkenleri kaldırıldı. Denetçi `docker
+compose config` ile dört birleşimde sızıntı olmadığını, dosya yok/EVREN kapalı/
+geçerli yapılandırma durumlarını ve SERPAPI/FIRECRAWL'ın main'in mevcut desenine
+uyduğunu doğruladı. Karar: **ACCEPT**, yeni bulgu yok.
+Son doğrulama: pytest 398 test + 155 alt kontrol, Ruff, mypy, 17 bağımsız denetim testi.

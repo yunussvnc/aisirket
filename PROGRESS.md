@@ -223,3 +223,12 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
   denetim turu 1 ACCEPT (Kritik/Yüksek 0); Orta bulgular düzeltildi.
   Ayrıntı: AUTONOMOUS_WORKFORCE_ROADMAP.md, REVIEW_REPORT.md, NEXT_TASK.md.
   Gerçek API çağrısı, ücretli işlem, merge ve üretim dağıtımı yok.
+
+- 29 Kasım 2026 (Claude): Otonom iş gücü Faz 1-10 ve LLM tabanlı Atlas
+  planlayıcı tamamlandı. Her faz Sonnet geliştirme + bağımsız Opus denetimi +
+  düzeltme + yeniden denetim döngüsünden geçti (REVIEW_REPORT.md). Son kapsamlı
+  denetim ve N1 düzeltmesi (sağlayıcı ayarları yalnız yapılandırma dosyasından)
+  kabul edildi. pytest 398 test + 155 alt kontrol, Ruff, mypy, Chromium smoke,
+  alembic check geçti. Codex devre dışı kaldığı için main birleştirmesi bu
+  oturumda yapıldı; Oracle dağıtımı ve gerçek EVREN testi yapılmadı (bkz.
+  NEXT_TASK.md). Ayrıntı: WORKFORCE_RELEASE_REPORT.md.
