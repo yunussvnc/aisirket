@@ -6,7 +6,10 @@ kota denetiminden geçecek (Faz 7).
 """
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 # Departmanların bağlı olmayan veri kaynakları; MOCK çıktıda açıkça yazılır.
 MISSING_INTEGRATIONS: dict[str, str] = {
@@ -55,6 +58,38 @@ class AgentProvider(Protocol):
     reserve_tokens: int
 
     def run(self, request: AgentRequest) -> AgentResult: ...
+
+
+@dataclass
+class Reservation:
+    """Bir ajan çağrısı için atomik rezervasyonun sonucu.
+
+    `refusal` doluysa çağrı yapılmaz. `record` yalnız çağrıyı yapan sağlayıcıya aittir
+    ve B aşamasında doldurulup C aşamasında muhasebeye aktarılır.
+    """
+    provider: str
+    model: str
+    tokens: int
+    refusal: str | None = None
+    trial: bool = False
+    record: object | None = None
+
+
+@runtime_checkable
+class ReservingProvider(AgentProvider, Protocol):
+    """Seçim, kota ve devre kesici denetimini rezervasyon işleminde yapan sağlayıcı.
+
+    `select` yalnız okur; `commit` bütün sınır denetimleri geçildikten sonra yazar;
+    `run_reserved` işlem dışında çağrı yapar; `settle` sonucu aynı kilit altında işler.
+    """
+
+    def select(self, db: "Session", request: AgentRequest, company_id: int, task_id: int) -> Reservation: ...
+
+    def commit(self, db: "Session", reservation: Reservation, task_id: int) -> None: ...
+
+    def run_reserved(self, request: AgentRequest, reservation: Reservation) -> AgentResult: ...
+
+    def settle(self, db: "Session", reservation: Reservation, task_id: int) -> None: ...
 
 
 class MockAgentProvider:

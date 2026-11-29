@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from backend.department_work import department_evidence
 from backend.evren import Outcome, EvrenClient, approved_model, read_config, thinking_setting
 from backend.gateway import AtlasPlan, Gateway, MockPlanner, OllamaPlanner
+from backend.llm_gateway import GatewayAgentProvider, LlmGateway, parse_ai_config, read_ai_config
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
@@ -151,6 +152,14 @@ def run_once(
     return True
 
 
+def select_agents(values: dict[str, str], now: datetime) -> AgentProvider:
+    """Kullanılabilir en az bir sağlayıcı varsa ortak geçit, yoksa MOCK ajan sağlayıcısı."""
+    config = parse_ai_config(values)
+    if config.usable_providers(now):
+        return GatewayAgentProvider(LlmGateway(config))
+    return MockAgentProvider()
+
+
 def main() -> None:
     engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True, hide_parameters=True)
     with httpx.Client(base_url="http://127.0.0.1:11434", timeout=10, trust_env=False) as client:
@@ -160,7 +169,8 @@ def main() -> None:
             config = read_config()
             evren_model = approved_model(config, datetime.now(UTC))
             active = (EvrenClient(config["EVREN_API_KEY"], thinking=thinking_setting(config)), evren_model) if evren_model else None
-            if not run_once(engine, gateway, active):
+            agents = select_agents(read_ai_config(), datetime.now(UTC))
+            if not run_once(engine, gateway, active, agents):
                 time.sleep(1)
 
 

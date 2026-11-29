@@ -13,7 +13,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from backend.agent_provider import AgentProvider, AgentRequest, AgentResult, HelpRequest, mock_atlas_plan
+from backend.agent_provider import (
+    AgentProvider, AgentRequest, AgentResult, HelpRequest, Reservation, ReservingProvider, mock_atlas_plan,
+)
 from backend.agents import ensure_profiles, require_human
 from backend.models import (
     AgentMessage, AgentProfile, AgentRun, AuditEvent, Department, Employee, Goal, GoalRun, Task,
@@ -304,31 +306,43 @@ def plan(db: Session, task: Task, attempt: int) -> None:
 # --- çalışan yürütmesi ----------------------------------------------------------------
 
 def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, provider: AgentProvider,
-             attempt: int) -> str | None:
-    """Çağrı ve token sınırlarını atomik olarak ayırır. Hata nedeni döner."""
+             request: AgentRequest, task_id: int, attempt: int) -> tuple[Reservation | None, str | None]:
+    """Çağrı ve token sınırlarını atomik olarak ayırır. (rezervasyon, hata nedeni) döner.
+
+    Gerçek sağlayıcılarda seçim, kota, eşzamanlılık, devre kesici ve şirket bütçesi de
+    burada, aynı `lock_operations` işleminde denetlenir.
+    """
     if run.agent_calls >= run.max_agent_calls:
-        return "Hedefin ajan çağrısı sınırı doldu."
-    reserve = provider.reserve_tokens
+        return None, "Hedefin ajan çağrısı sınırı doldu."
+    previous = db.scalar(select(AgentRun).where(AgentRun.work_item_id == item.id, AgentRun.provider != "mock",
+                                                AgentRun.status == "attempted").with_for_update().limit(1))
+    if previous is not None:
+        # Çifte çağrı yapılmaz; rezervasyon tüketilmiş sayılarak serbest bırakılır.
+        settle_unknown(run, previous)
+        return None, "Önceki gerçek çağrının sonucu bilinmiyor; çift çağrı engellendi, patron yeniden deneme kararı vermeli."
+    if isinstance(provider, ReservingProvider):
+        reservation = provider.select(db, request, run.company_id, task_id)
+        if reservation.refusal:
+            return None, reservation.refusal
+    else:
+        reservation = Reservation(provider.name, provider.model, provider.reserve_tokens)
+    reserve = reservation.tokens
     if run.tokens_used + run.tokens_reserved + reserve > run.token_budget:
-        return "Hedefin token bütçesi yetersiz."
+        return None, "Hedefin token bütçesi yetersiz."
     if reserve:
         start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
         used = db.scalar(select(func.coalesce(func.sum(func.coalesce(AgentRun.total_tokens, AgentRun.reserved_tokens)), 0))
                          .where(AgentRun.employee_id == profile.employee_id, AgentRun.created_at >= start,
                                 AgentRun.created_at < start + timedelta(days=1)))
         if int(used or 0) + reserve > profile.daily_token_limit:
-            return "Çalışanın günlük token bütçesi yetersiz."
-    previous = db.scalar(select(AgentRun).where(AgentRun.work_item_id == item.id, AgentRun.provider != "mock",
-                                                AgentRun.status == "attempted").with_for_update().limit(1))
-    if previous is not None:
-        # Çifte çağrı yapılmaz; rezervasyon tüketilmiş sayılarak serbest bırakılır.
-        settle_unknown(run, previous)
-        return "Önceki gerçek çağrının sonucu bilinmiyor; çift çağrı engellendi, patron yeniden deneme kararı vermeli."
+            return None, "Çalışanın günlük token bütçesi yetersiz."
     run.agent_calls += 1
     run.tokens_reserved += reserve
     db.add(AgentRun(work_item_id=item.id, employee_id=profile.employee_id, attempt=attempt,
-                    provider=provider.name, model=provider.model, status="attempted", reserved_tokens=reserve))
-    return None
+                    provider=reservation.provider, model=reservation.model, status="attempted", reserved_tokens=reserve))
+    if isinstance(provider, ReservingProvider):
+        provider.commit(db, reservation, task_id)
+    return reservation, None
 
 
 def _fail_item(db: Session, run: GoalRun, item: WorkItem, task: Task, attempt: int, reason: str) -> None:
@@ -364,11 +378,6 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
         if employee is None or profile is None or not employee.active:
             _fail_item(db, run, item, task, attempt, "Atanan çalışan etkin değil.")
             return
-        reason = _reserve(db, run, item, profile, provider, attempt)
-        if reason:
-            _fail_item(db, run, item, task, attempt, reason)
-            return
-        item.status = "running"
         department = db.get_one(Department, item.department_id)
         goal = db.get_one(Goal, item.goal_id)
         inputs = []
@@ -379,14 +388,20 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
             inputs.append(f"[{child.output_source or '?'}] Yardım yanıtı / {child.title}: {child.output or ''}")
         request = AgentRequest(employee.name, employee.role, department.name, item.skill, profile.system_prompt,
                                goal.instruction, item.instruction, tuple(inputs))
-        reserved = provider.reserve_tokens
+        reservation, reason = _reserve(db, run, item, profile, provider, request, task_id, attempt)
+        if reason or reservation is None:
+            _fail_item(db, run, item, task, attempt, reason or "Rezervasyon yapılamadı.")
+            return
+        item.status = "running"
+        reserved = reservation.tokens
         log_event("agent_started", goal_id=item.goal_id, item_id=item.id, employee_id=employee.id,
-                  provider=provider.name)
+                  provider=reservation.provider)
     # B: model çağrısı (işlem dışında)
     try:
-        result = provider.run(request)
+        result = (provider.run_reserved(request, reservation) if isinstance(provider, ReservingProvider)
+                  else provider.run(request))
     except Exception:  # sağlayıcı hatası ayrıntısı loglanmaz
-        result = AgentResult("error", "Sağlayıcı çağrısı tamamlanamadı.", provider.name.upper())
+        result = AgentResult("error", "Sağlayıcı çağrısı tamamlanamadı.", reservation.provider.upper())
     # C: sonuç, muhasebe ve bağımlılıklar
     with Session(engine) as db, db.begin():
         lock_operations(db)
@@ -397,6 +412,9 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
         record = db.scalar(select(AgentRun).where(AgentRun.work_item_id == item.id, AgentRun.attempt == attempt)
                            .with_for_update())
         ok = result.status == "ok" and bool(result.text.strip())
+        if isinstance(provider, ReservingProvider):
+            # Devre kesici ve ProviderUsage sonucu, çağrı sonucu kabul edilsin edilmesin kaydedilir.
+            provider.settle(db, reservation, task_id)
         # Mutabakat bu denemeyi zaten "unknown" olarak muhasebeleştirdiyse tekrar sayılmaz.
         account = record is not None and record.status == "attempted"
         if not finish(db, task_id, attempt, f"[{result.source}] {result.text}"[:2200], terminal_failure=not ok):

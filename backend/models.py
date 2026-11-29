@@ -349,3 +349,14 @@ class AgentRun(Base):
     reserved_tokens: Mapped[int] = mapped_column(default=0)
     total_tokens: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ProviderHealth(Base):
+    """LLM sağlayıcısının kalıcı devre kesici durumu (Faz 7)."""
+    __tablename__ = "provider_health"
+    provider: Mapped[str] = mapped_column(String(24), primary_key=True)
+    consecutive_failures: Mapped[int] = mapped_column(default=0, server_default="0")
+    opened_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_status: Mapped[str | None] = mapped_column(String(24))
+    last_http_status: Mapped[int | None]
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

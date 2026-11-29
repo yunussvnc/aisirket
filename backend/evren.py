@@ -164,6 +164,7 @@ def gateway_context(headers: httpx.Headers, key: str, private_values: tuple[str,
 
 def http_diagnostic(
     code: int, headers: httpx.Headers, body: bytes, key: str, private_values: tuple[str, ...] = (),
+    label: str = "EVREN",
 ) -> Diagnostic:
     """Keep bounded, allowlisted correlation and classification, never raw text."""
     parsed: object = None
@@ -200,7 +201,7 @@ def http_diagnostic(
             if parameter is not None:
                 safe_code = safe_code or "validation_error"
                 break
-    message = f"EVREN HTTP {code}: {http_failure_status(code)}."
+    message = f"{label} HTTP {code}: {http_failure_status(code)}."
     if safe_code:
         message += f" Kod: {safe_code}."
     if parameter:
@@ -271,9 +272,15 @@ def approved_model(config: dict[str, str], now: datetime) -> str | None:
 class EvrenClient:
     def __init__(
         self, key: str, transport: httpx.AsyncBaseTransport | None = None, *, trust_env: bool = True,
-        thinking: bool | None = None,
+        thinking: bool | None = None, base_url: str = BASE_URL, label: str = "EVREN", send_auth: bool = True,
     ) -> None:
         self.key = key
+        # Ortak LLM geçidi aynı güvenli taşımayı diğer sağlayıcılar için yeniden kullanır;
+        # varsayılanlar EVREN davranışını değiştirmez.
+        self.base_url = base_url
+        self.label = label
+        self.send_auth = send_auth
+        self.last_retry_after: int | None = None
         # None keeps the historical payload. The model registry advertises a
         # `thinking` switch; reasoning traces share the max_tokens budget.
         self.thinking = thinking
@@ -283,6 +290,7 @@ class EvrenClient:
 
     def request(self, method: str, endpoint: str, payload: dict[str, object] | None = None) -> object:
         self._last_diagnostic = None
+        self.last_retry_after = None
         return asyncio.run(self._request(method, endpoint, payload))
 
     async def _request(self, method: str, endpoint: str, payload: dict[str, object] | None) -> object:
@@ -300,8 +308,8 @@ class EvrenClient:
         private_values = tuple(private_content)
         try:
             openapi = endpoint == "/openapi.json"
-            url = (BASE_URL.removesuffix("/v1") if openapi else BASE_URL) + endpoint
-            headers = {} if openapi else {"Authorization": f"Bearer {self.key}"}
+            url = (self.base_url.removesuffix("/v1") if openapi else self.base_url) + endpoint
+            headers = {} if openapi or not self.send_auth else {"Authorization": f"Bearer {self.key}"}
             # HTTPX inactivity limits are per phase. The outer deadline also
             # bounds the combined connection, response headers and streamed body.
             async with asyncio.timeout(deadline), httpx.AsyncClient(
@@ -309,6 +317,8 @@ class EvrenClient:
                 timeout=httpx.Timeout(deadline, connect=min(8, deadline)),
             ) as client, client.stream(method, url, json=payload, headers=headers, follow_redirects=False) as response:
                 http_status = response.status_code
+                retry_value = response.headers.get("retry-after", "")
+                self.last_retry_after = min(int(retry_value), 3600) if retry_value.isdigit() and len(retry_value) < 10 else None
                 request_id = response_request_id(response.headers, self.key, private_values=private_values)
                 self._last_diagnostic = Diagnostic(http_status, request_id)
                 failure = http_failure_status(http_status) if not 200 <= http_status < 300 else None
@@ -318,13 +328,13 @@ class EvrenClient:
                     if len(body) + len(chunk) > limit:
                         diagnostic = Diagnostic(
                             http_status, request_id, "error_body_too_large" if failure else "response_too_large",
-                            "EVREN hata gövdesi güvenli sınırı aştı." if failure else "EVREN yanıtı güvenli sınırı aştı.",
+                            f"{self.label} hata gövdesi güvenli sınırı aştı." if failure else f"{self.label} yanıtı güvenli sınırı aştı.",
                         )
                         raise EvrenError(failure or "invalid_response", diagnostic)
                     body.extend(chunk)
                 if failure:
                     raise EvrenError(failure, http_diagnostic(
-                        http_status, response.headers, bytes(body), self.key, private_values,
+                        http_status, response.headers, bytes(body), self.key, private_values, self.label,
                     ))
                 if endpoint == "/terms/text" and response.headers.get("content-type", "").startswith("text/plain"):
                     return body.decode("utf-8")
@@ -332,22 +342,22 @@ class EvrenClient:
         except (TimeoutError, httpx.TimeoutException):
             diagnostic = Diagnostic(
                 http_status, request_id, "error_body_timeout" if failure else "timeout",
-                "EVREN HTTP hata gövdesi zaman sınırında tamamlanmadı." if failure else "EVREN isteği zaman sınırını aştı.",
+                f"{self.label} HTTP hata gövdesi zaman sınırında tamamlanmadı." if failure else f"{self.label} isteği zaman sınırını aştı.",
             )
             raise EvrenError(failure or "timeout", diagnostic) from None
         except httpx.HTTPStatusError as error:
             code = error.response.status_code
             raise EvrenError(http_failure_status(code), http_diagnostic(
-                code, error.response.headers, b"", self.key, private_values,
+                code, error.response.headers, b"", self.key, private_values, self.label,
             )) from None
         except httpx.HTTPError:
             raise EvrenError(failure or "transport_error", Diagnostic(
                 http_status, request_id, "error_body_transport" if failure else "transport_error",
-                "EVREN HTTP hata gövdesi tamamlanamadı." if failure else "EVREN bağlantısı tamamlanamadı.",
+                f"{self.label} HTTP hata gövdesi tamamlanamadı." if failure else f"{self.label} bağlantısı tamamlanamadı.",
             )) from None
         except (ValueError, TypeError, RecursionError):
             raise EvrenError("invalid_response", Diagnostic(
-                http_status, request_id, "invalid_json", "EVREN yanıtı geçerli JSON değil.",
+                http_status, request_id, "invalid_json", f"{self.label} yanıtı geçerli JSON değil.",
             )) from None
 
     def metadata(self) -> dict[str, dict[str, object]]:
