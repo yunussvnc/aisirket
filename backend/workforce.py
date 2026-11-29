@@ -342,6 +342,8 @@ def _employee_used_today(db: Session, employee_id: int) -> int:
 class TransientRefusal(str):
     """Çağrı gönderilmeden önceki geçici ret (devre kesici/kota/eşzamanlılık); görev yeniden kuyruğa alınır."""
 
+    retry_at: datetime | None = None
+
 
 def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, provider: AgentProvider,
              request: AgentRequest, task_id: int, attempt: int) -> tuple[Reservation | None, str | None]:
@@ -361,7 +363,11 @@ def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, p
     if isinstance(provider, ReservingProvider):
         reservation = provider.select(db, request, run.company_id, task_id)
         if reservation.refusal:
-            return None, TransientRefusal(reservation.refusal) if reservation.transient else reservation.refusal
+            if reservation.transient:
+                refusal = TransientRefusal(reservation.refusal)
+                refusal.retry_at = reservation.retry_at
+                return None, refusal
+            return None, reservation.refusal
     else:
         reservation = Reservation(provider.name, provider.model, provider.reserve_tokens)
     reserve = reservation.tokens
@@ -382,7 +388,10 @@ def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, p
 def _fail_item(db: Session, run: GoalRun, item: WorkItem, task: Task, attempt: int, reason: str) -> None:
     if isinstance(reason, TransientRefusal) and attempt < 3:
         # Çağrı gönderilmedi: öğeyi başarısız saymadan normal geri çekilmeyle yeniden dene (en çok 3 deneme).
-        finish(db, task.id, attempt, None)
+        if finish(db, task.id, attempt, None) and reason.retry_at is not None:
+            # Devre kesici açıksa 2/4 sn geri çekilme yerine kesicinin açılma anı beklenir (en çok 1 saat).
+            now = datetime.now(UTC)
+            task.available_at = max(task.available_at, min(reason.retry_at, now + timedelta(seconds=3600)))
         return
     if finish(db, task.id, attempt, f"[WORKFORCE] {reason}", terminal_failure=True):
         item.status = "failed"

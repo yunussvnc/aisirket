@@ -6,6 +6,7 @@ kota denetiminden geçecek (Faz 7).
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
@@ -25,6 +26,23 @@ MISSING_INTEGRATIONS: dict[str, str] = {
 }
 
 
+class MemoryLine(str):
+    """Etiketli hafıza satırı. Metin olarak "etiket içerik" görünür; sağlayıcılar yapılandırılmış alanları kullanır,
+    böylece model çıktısı içindeki sahte etiketler gerçek etiketten ayrı kalır."""
+
+    label: str
+    kind: str
+    content: str
+
+    def __new__(cls, label: str, kind: str, content: str) -> "MemoryLine":
+        line = super().__new__(cls, f"{label} {content}")
+        line.label, line.kind, line.content = label, kind, content
+        return line
+
+    def as_object(self) -> dict[str, str]:
+        return {"label": self.label, "kind": self.kind, "content": self.content}
+
+
 @dataclass(frozen=True)
 class AgentRequest:
     employee_name: str
@@ -36,7 +54,7 @@ class AgentRequest:
     instruction: str
     inputs: tuple[str, ...] = ()
     model_preference: str | None = None  # "sağlayıcı:model"; yalnız geçit sağlayıcısı kullanır
-    memories: tuple[str, ...] = ()  # Faz 6: etiketli çalışan hafızası satırları
+    memories: tuple[str, ...] = ()  # Faz 6: etiketli çalışan hafızası satırları (MemoryLine)
 
 
 @dataclass(frozen=True)
@@ -74,6 +92,7 @@ class Reservation:
     tokens: int
     refusal: str | None = None
     trial: bool = False
+    retry_at: datetime | None = None  # devre kesici açıksa yeniden denemenin en erken zamanı
     transient: bool = False  # çağrı öncesi geçici ret (devre kesici/kota/eşzamanlılık): yeniden denenebilir
     record: object | None = None
 
