@@ -80,6 +80,15 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(disabled[0]["max_tokens"], 800)
         self.assertEqual(disabled[0]["response_format"], {"type": "json_object"})
 
+    def test_shape_only_private_codes_and_headers_are_not_retained(self):
+        self.assertIsNone(safe_error_code("patient_john", KEY))
+        result, _ = self.run_plan(503, {"error": {"code": "patient_john"}}, {
+            "X-Evren-Routed-Model": "patient-john", "X-Evren-Routing-Reason": "patient_john",
+            "Retry-After": "9" * 5000,
+        })
+        self.assertNotIn("patient", repr(result))
+        self.assertNotIn("Gateway:", result.diagnostic.error_message)
+
     def test_thinking_setting_parsing(self):
         self.assertIs(thinking_setting({"EVREN_THINKING": "false"}), False)
         self.assertIs(thinking_setting({"EVREN_THINKING": " TRUE "}), True)

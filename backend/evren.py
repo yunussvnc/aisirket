@@ -136,9 +136,9 @@ def reflects_private(value: str, key: str, private_values: tuple[str, ...] = ())
 def safe_error_code(value: object, key: str, private_values: tuple[str, ...] = ()) -> str | None:
     if not isinstance(value, str):
         return None
-    if value in SAFE_ERROR_CODES:
+    if value in SAFE_ERROR_CODES or value in {"unauthorized", "model_overloaded"}:
         return value
-    if len(value) > 64 or not SAFE_CODE_PATTERN.fullmatch(value) or reflects_private(value, key, private_values):
+    if not re.fullmatch(r"http_[1-5][0-9]{2}", value) or reflects_private(value, key, private_values):
         return None
     return value
 
@@ -147,17 +147,17 @@ def gateway_context(headers: httpx.Headers, key: str, private_values: tuple[str,
     """Short, shape-checked summary of EVREN routing, retry and credit headers."""
     parts = []
     retry = headers.get("retry-after", "")
-    if re.fullmatch(r"[0-9]{1,9}", retry) and int(retry) <= 86400:
+    if re.fullmatch(r"[0-9]{1,5}", retry) and int(retry) <= 86400 and not reflects_private(retry, key, private_values):
         parts.append(f"Retry-After {int(retry)} sn")
     model = headers.get("x-evren-routed-model", "")
-    if MODEL_ID_PATTERN.fullmatch(model) and not reflects_private(model, key, private_values):
+    if model in {"deepseek-v4.1-flash", "glm-5.3", "qwen3.8-flash-next", "gemma-4-31b", "qwen3-vl-30b", "auto"} and not reflects_private(model, key, private_values):
         parts.append(f"model {model}")
     reason = headers.get("x-evren-routing-reason", "")
-    if ROUTING_REASON_PATTERN.fullmatch(reason) and not reflects_private(reason, key, private_values):
+    if reason in {"fair_share", "load_balance", "fallback", "explicit", "auto", "capacity"} and not reflects_private(reason, key, private_values):
         parts.append(f"yönlendirme {reason}")
     for name, title in (("x-evren-credits-remaining", "kalan CR"), ("x-evren-credits-held", "bekleyen CR")):
         value = headers.get(name, "")
-        if CREDIT_PATTERN.fullmatch(value):
+        if CREDIT_PATTERN.fullmatch(value) and (not value.strip("0.") or not reflects_private(value, key, private_values)):
             parts.append(f"{title} {value}")
     return "; ".join(parts)
 
