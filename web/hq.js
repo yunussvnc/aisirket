@@ -25,7 +25,13 @@
   const OFFICE_STATE = {working: "work", queued: "queue", waiting_dependency: "assigned", idle: "idle", inactive: "off", emergency_stop: "halt"};
   const OFFICE_LABEL = {work: "Görev yürütüyor", queue: "Sırada işi var", assigned: "Bağımlılık bekliyor", idle: "Hazır · iş bekliyor", off: "Pasif · etkin değil", halt: "Acil durdurma"};
   const WF_ACTIVE = ["planning", "running", "needs_staffing", "synthesizing", "awaiting_approval"];
-  const TASK_KIND = {mock_plan: "Atlas planı", mock_review: "Plan incelemesi", department_execute: "Departman yürütmesi"};
+  const TASK_KIND = {mock_plan: "Atlas planı", mock_review: "Plan incelemesi", department_execute: "Departman yürütmesi",
+    atlas_orchestrate: "Atlas ekip planı", agent_work: "Çalışan görevi", atlas_synthesize: "Atlas sentezi",
+    meeting_round: "Toplantı turu", meeting_conclude: "Toplantı kararı", tool_call: "Araç çağrısı"};
+  const TASK_ACTOR = {atlas_orchestrate: "Atlas", atlas_synthesize: "Atlas", mock_plan: "Atlas", mock_review: "Atlas",
+    agent_work: "Çalışan", meeting_round: "Toplantı", meeting_conclude: "Toplantı", tool_call: "Araç", department_execute: "Departman"};
+  // agent_work sonucu "[MOCK] Arda (rol, departman) ..." ile başlar; ad bilinirse aktör olarak kullanılır.
+  const workerName = (task) => (task.kind === "agent_work" && /^(?:\[[A-Z]+\]\s*)+(\S+) \(/.exec(task.result || "")?.[1]) || null;
   const TASK_STATUS = {queued: "kuyrukta", running: "çalışıyor", done: "tamamlandı", failed: "başarısız", cancelled: "iptal edildi"};
   const ASSIGN_STATUS = {assigned: "Atandı", completed: "Tamamlandı", failed: "Başarısız", cancelled: "İptal edildi"};
   const LEAD_STATUS = {discovered: "yeni aday", awaiting_approval: "teklif onay bekliyor", qualified: "nitelikli", opted_out: "iletişim kapalı"};
@@ -34,7 +40,7 @@
     org: null, goals: [], assignments: new Map(), usage: new Map(), ops: null, finance: null,
     tokens: null, leads: [], businesses: [], opportunities: [], timer: null, zoom: 1, loaded: false,
     office: null, officeById: new Map(), wfGoals: [], wfDetails: new Map(), meetings: [], pendingDecisions: 0,
-    toolCalls: null,
+    toolCalls: null, wfMessages: new Map(),
   };
 
   const $ = (selector) => document.querySelector(selector);
@@ -129,6 +135,9 @@
     const active = wfGoals.filter((goal) => WF_ACTIVE.includes(goal.status)).slice(0, 3);
     const details = await Promise.all(active.map(async (goal) => [goal.id, await safe(api(`/api/workforce/goals/${goal.id}`), null)]));
     hq.wfDetails = new Map(details.filter(([, detail]) => detail));
+    // Zengin faaliyet akışı için aynı ≤3 hedefin şirket içi mesajları.
+    const messages = await Promise.all(active.map(async (goal) => [goal.id, await safe(api(`/api/workforce/goals/${goal.id}/messages`), [])]));
+    hq.wfMessages = new Map(messages);
     // Patron kararı bekleyen toplantı maddeleri: en çok 3 son tamamlanmış toplantının ayrıntısı.
     const concluded = meetings.filter((row) => row.status === "concluded").slice(0, 3);
     const decisions = await Promise.all(concluded.map((row) => safe(api(`/api/workforce/meetings/${row.id}`), null)));
@@ -673,13 +682,20 @@
         items.push({tone: usage.status === "ok" ? "cyan" : "amber", title: `EVREN · ${usage.model}`,
           body: usage.status === "ok" ? `Gerçek yanıt · ${usage.total_tokens ?? "?"} token` : `Durum: ${usage.status}`, tag: "#" + goal.id});
       }
+      const messages = hq.wfMessages.get(goal.id) || [];
+      for (const message of [...messages].reverse().slice(0, 10)) {
+        const text = message.body.length > 140 ? message.body.slice(0, 139) + "…" : message.body;
+        items.push({tone: message.kind === "escalation" ? "amber" : message.kind === "result" || message.kind === "report" ? "green" : "violet",
+          title: `${message.sender} → ${message.recipient}`, body: text, tag: "#" + goal.id});
+      }
       for (const task of [...goal.tasks].reverse()) {
+        if (messages.length && ["atlas_orchestrate", "agent_work", "atlas_synthesize"].includes(task.kind)) continue;
         const plan = task.kind === "mock_plan" ? parsePlan(task.result) : null;
-        const actor = task.kind === "department_execute" ? "Departman" : "Atlas";
-        let body = TASK_KIND[task.kind] || task.kind;
-        if (plan) body += ` · ${plan.source} · ${plan.steps.map((step) => step.department).join(" → ")}`;
+        const actor = workerName(task) || TASK_ACTOR[task.kind] || "Atlas";
+        let body = goal.instruction;
+        if (plan) body = (TASK_KIND[task.kind] || task.kind) + ` · ${plan.source} · ${plan.steps.map((step) => step.department).join(" → ")}`;
         items.push({tone: task.status === "done" ? "green" : task.status === "running" ? "cyan" : task.status === "queued" ? "amber" : task.status === "failed" ? "red" : "muted",
-          title: `${actor} · ${TASK_KIND[task.kind] || task.kind} ${TASK_STATUS[task.status] || task.status}`, body: body === TASK_KIND[task.kind] ? goal.instruction : body, tag: "#" + goal.id});
+          title: `${actor} · ${TASK_KIND[task.kind] || task.kind} ${TASK_STATUS[task.status] || task.status}`, body, tag: "#" + goal.id});
       }
       items.push({tone: "gold", title: "Patron yeni hedef verdi", body: goal.instruction, tag: "#" + goal.id});
     }

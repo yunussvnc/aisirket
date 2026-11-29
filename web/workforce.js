@@ -89,11 +89,19 @@
     return h("div", "pre " + className, text || "");
   }
   // Rapor: satırlar textContent ile yazılır; '#' ile başlayanlar başlık gibi vurgulanır.
+  // **kalın** aralıkları DOM ile <strong> olur (innerHTML yok).
+  function inlineBold(node, text) {
+    text.split(/(\*\*[^*\n]+\*\*)/).forEach((part) => {
+      if (/^\*\*[^*\n]+\*\*$/.test(part)) node.append(h("strong", "", part.slice(2, -2)));
+      else if (part) node.append(document.createTextNode(part));
+    });
+    return node;
+  }
   function reportBlock(text) {
     const box = h("div", "pre report");
     for (const line of String(text || "").split("\n")) {
-      if (/^\s*#+\s/.test(line)) box.append(h("div", "rep-h", line.replace(/^\s*#+\s*/, "")));
-      else box.append(h("div", "rep-l", line));
+      if (/^\s*#+\s/.test(line)) box.append(inlineBold(h("div", "rep-h"), line.replace(/^\s*#+\s*/, "")));
+      else box.append(inlineBold(h("div", "rep-l"), line));
     }
     return box;
   }
