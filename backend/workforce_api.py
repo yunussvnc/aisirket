@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import meetings, memory, schedules, tools, workforce
+from backend import department_data, meetings, memory, schedules, tools, workforce
 from backend.agents import HUMAN_ONLY, PermissionDenied, effective_tools, ensure_profiles, require_human
 from backend.workflow import lock_operations
 from backend.models import (
@@ -63,6 +63,7 @@ class ScheduleInput(BaseModel):
     weekday: int | None = Field(default=None, ge=0, le=6)
     max_agent_calls: int | None = Field(default=None, ge=1, le=30)
     token_budget: int | None = Field(default=None, ge=0, le=200000)
+    replace_legacy: bool = False  # etkinleştirirken eski tek talimatlı zamanlayıcıyı açıkça kaldırır
 
 
 class ActiveInput(BaseModel):
@@ -71,6 +72,10 @@ class ActiveInput(BaseModel):
 
 class ModelInput(BaseModel):
     model_preference: str | None = Field(max_length=220)
+
+
+class ToolDenyInput(BaseModel):
+    denied: list[str] = Field(max_length=40)
 
 
 class BudgetInput(BaseModel):
@@ -202,7 +207,8 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         return {"status": run.status}
 
     def tool_usage(db: Session, goal_id: int) -> dict[str, int]:
-        counts = dict(db.execute(select(ToolCall.status, func.count()).where(ToolCall.goal_id == goal_id)
+        counts = dict(db.execute(select(ToolCall.status, func.count()).where(ToolCall.goal_id == goal_id,
+                                                                            department_data.NOT_CONTEXT)
                                  .group_by(ToolCall.status)).tuples().all())
         return {"tool_calls": sum(count for status, count in counts.items() if status != "denied"),
                 "denied": counts.get("denied", 0), "pending_approvals": counts.get("awaiting_approval", 0)}
@@ -219,7 +225,8 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             AgentRun.employee_id == employee_id, AgentRun.created_at >= start, AgentRun.created_at < end))
         finished = counts.get("done", 0) + counts.get("failed", 0)
         tool_calls = db.scalar(select(func.count()).select_from(ToolCall).where(
-            ToolCall.employee_id == employee_id, ToolCall.created_at >= start, ToolCall.created_at < end))
+            ToolCall.employee_id == employee_id, ToolCall.created_at >= start, ToolCall.created_at < end,
+            department_data.NOT_CONTEXT))
         return {
             "tool_calls_today": int(tool_calls or 0),
             "completed": counts.get("done", 0), "failed": counts.get("failed", 0),
@@ -252,6 +259,7 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             "responsibilities": profile.responsibilities, "skills": profile.skills,
             "tools": tool_ids if tool_ids is not None else profile.tools,
             "forbidden": sorted(set(profile.forbidden) | HUMAN_ONLY), "model_preference": profile.model_preference,
+            "denied_tools": sorted(tool_id for tool_id in profile.forbidden if tool_id in tools.REGISTRY),
             "daily_token_limit": profile.daily_token_limit, "system_prompt": profile.system_prompt,
         }
 
@@ -342,6 +350,20 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         db.commit()
         return {"active": employee.active}
 
+    @router.put("/agents/{employee_id}/tools")
+    def set_tools(employee_id: int, payload: ToolDenyInput, db: Db, user: Patron) -> dict[str, list[str]]:
+        employee = employee_or_404(db, user, employee_id)
+        ensure_profiles(db, user.company_id)
+        profile = db.scalar(select(AgentProfile).where(AgentProfile.employee_id == employee.id).with_for_update())
+        assert profile is not None
+        try:
+            workforce.set_tool_denials(db, "patron", profile, payload.denied)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        db.commit()
+        return {"denied_tools": sorted(tool_id for tool_id in profile.forbidden if tool_id in tools.REGISTRY),
+                "tools": effective_tools(db, profile)}
+
     @router.put("/agents/{employee_id}/model")
     def set_model(employee_id: int, payload: ModelInput, db: Db, user: Patron) -> dict[str, str | None]:
         employee = employee_or_404(db, user, employee_id)
@@ -430,6 +452,7 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
                          for row in db.scalars(select(Schedule).where(Schedule.company_id == user.company_id)
                                                .order_by(Schedule.id))]
         return {"generated_at": datetime.now(UTC).isoformat(), "emergency_stop": stopped,
+                "legacy_suppressed": any(row["enabled"] for row in schedule_rows),
                 "employees": result, "meetings": meeting_rows, "schedules": schedule_rows,
                 "pending_tool_approvals": sum(pending_by_employee.values())}
 
@@ -462,12 +485,14 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
 
     @router.get("/tool-calls")
     def list_tool_calls(db: Db, user: Patron, goal_id: int | None = None,
-                        status: str | None = None) -> list[dict[str, object]]:
+                        status: str | None = None, context: bool = False) -> list[dict[str, object]]:
         if goal_id is not None:
             run_or_404(db, user, goal_id)
         if status is not None and status not in TOOL_CALL_STATUSES:
             raise HTTPException(422, "Geçersiz durum")
         query = select(ToolCall).where(ToolCall.company_id == user.company_id)
+        if not context:  # dahili veri bağlamı satırları yalnız `context=true` ile listelenir
+            query = query.where(department_data.NOT_CONTEXT)
         if goal_id is not None:
             query = query.where(ToolCall.goal_id == goal_id)
         if status is not None:
@@ -527,12 +552,19 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
     def update_schedule(kind: str, payload: ScheduleInput, db: Db, user: Patron) -> dict[str, object]:
         lock_operations(db)
         row = schedule_or_404(db, user, kind)
+        legacy = db.get(Operations, user.company_id)
+        if payload.enabled and legacy is not None and legacy.instruction is not None:
+            if not payload.replace_legacy:
+                raise HTTPException(409, schedules.LEGACY_EXISTS_MESSAGE)
         try:
             schedules.configure(db, "patron", row, enabled=payload.enabled, hour=payload.hour,
                                 minute=payload.minute, weekday=payload.weekday,
                                 max_agent_calls=payload.max_agent_calls, token_budget=payload.token_budget)
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
+        if payload.enabled and payload.replace_legacy and legacy is not None and legacy.instruction is not None:
+            legacy.instruction, legacy.interval_seconds, legacy.due_at = None, None, None
+            workforce.log_event("legacy_schedule_replaced", company_id=user.company_id, schedule=kind)
         db.commit()
         return schedule_view(row)
 

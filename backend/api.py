@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
+from backend import schedules
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
@@ -564,15 +565,21 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
     @app.get("/api/operations")
     def operations_status(db: Db, user: Patron) -> dict[str, object]:
         row = db.get(Operations, user.company_id)
+        suppressed_by = schedules.enabled_kinds(db, user.company_id)
         return {
             "stopped": row.stopped if row else False,
             "due_at": row.due_at.isoformat() if row and row.due_at else None,
             "interval_seconds": row.interval_seconds if row else None,
+            # Faz 8 zamanlamaları etkinken eski tek talimatlı zamanlayıcı hedef oluşturmaz.
+            "legacy_configured": bool(row and row.instruction is not None),
+            "legacy_suppressed": bool(suppressed_by), "suppressed_by": suppressed_by,
         }
 
     @app.put("/api/operations/schedule")
     def set_schedule(payload: ScheduleInput, db: Db, user: Patron) -> dict[str, str]:
         lock_operations(db)
+        if schedules.enabled_kinds(db, user.company_id):
+            raise HTTPException(409, schedules.LEGACY_BLOCKED_MESSAGE)
         row = db.get(Operations, user.company_id)
         if row is None:
             row = Operations(company_id=user.company_id, stopped=False)

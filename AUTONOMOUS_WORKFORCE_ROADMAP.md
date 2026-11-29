@@ -55,13 +55,20 @@ etkinleştirmeyi `require_human` nedeniyle yapamaz.
 Eksik: LLM tabanlı plan (Faz 7 sonrası), revizyon turunun yeniden yürütülmesi.
 Kabul: `test_end_to_end_mock_scenario`, `test_atlas_cannot_decide_or_change_budgets`.
 
-### Faz 3 — Departmanlar · partial
+### Faz 3 — Departmanlar · implemented, tested (denetim bekliyor)
 Rol kataloğu ve beceri etiketleri altı departmanı kapsar (`backend/agents.py`).
-MOCK planlayıcı satış araştırması, teknik analiz, kampanya, teklif,
-fiyatlandırma, destek ve freelance adımlarını üretir. Gerçek veri kaynağı
-(SerpAPI, CRM verisi, web tarama, ilan kaynakları) bağlı değil; MOCK çıktı
-eksik entegrasyonu açıkça yazar. Sıradaki: mevcut keşif/CRM/fırsat tablolarını
-okuma araçları (Faz 9) ve gerçek sağlayıcı (Faz 7).
+Her ajan çağrısından önce (`backend/department_data.py`) çalışanın becerisine uygun, yalnız **dahili okuma**
+araçlarından (yetki denetimli; ağ yok) şirketin gerçek kayıtları toplanır: Satış → CRM adayları + puana göre ilk 20
+işletme; Teklif → adaylar + hizmet kataloğu; Finans → finans özeti + katalog fiyatları + bugünkü AI/API token kullanımı;
+Yazılım/SEO → web adresli işletmeler ve bulgular; Müşteri Hizmetleri → müşteri görüşmeleri (opt-out hariç, kişisel
+veri gizli); Freelance → iş fırsatları. Bağlam en çok 3000 karakter, her satır `[VERİ · araç]` etiketli ve kayıt
+sayılıdır; kayıt yoksa bu açıkça yazılır ("CRM'de kayıt yok"). Bağlam `tool_calls` tablosuna `done`/`SYSTEM`
+olarak yazılır (kotasız, hedef araç sınırına sayılmaz); yetkisiz kaynaklar `denied` kaydedilir ve veri verilmez.
+MOCK sağlayıcı bu verileri aynen yazar ("Kullanılan kayıtlı veri: N kayıt"); gateway istemine `company_data`
+olarak girer (bayt sınırı: talimat > veri > hafıza). Yeni dahili araçlar: `sales.read_catalog`,
+`finance.api_usage`, `support.read_conversations` (okuma) ve `crm.create_lead_draft` (yalnız mevcut işletmeden
+CRM aday taslağı). Harici işlemler hâlâ yalnız patron onayı isteği oluşturur.
+Kabul: `tests/test_departments.py`.
 
 ### Faz 4 — Çalışanlar arası iletişim · tested (temel)
 `agent_messages` kalıcıdır: assignment, result, report, help_request,

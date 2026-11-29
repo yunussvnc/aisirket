@@ -332,6 +332,18 @@ def run_due_schedules(engine: Engine, now: datetime | None = None, limit: int = 
     return count
 
 
+def enabled_kinds(db: Session, company_id: int) -> list[str]:
+    """Şirkette etkin Faz 8 zamanlama türleri (eski zamanlayıcıyı bastırır)."""
+    return list(db.scalars(select(Schedule.kind).where(
+        Schedule.company_id == company_id, Schedule.enabled.is_(True)).order_by(Schedule.id)))
+
+
+LEGACY_BLOCKED_MESSAGE = ("Faz 8 zamanlamaları etkin olduğu için eski tek talimatlı zamanlayıcı kullanılamaz; "
+                          "önce planlı operasyonları kapatın.")
+LEGACY_EXISTS_MESSAGE = ("Eski tek talimatlı zamanlayıcı tanımlı; Faz 8 zamanlamasını açmak onu devre dışı bırakır. "
+                         "Eski zamanlayıcıyı açıkça kaldırmak için replace_legacy=true gönderin.")
+
+
 def manual_key(now: datetime) -> str:
     return "manual-" + now.astimezone(UTC).strftime("%Y%m%d%H%M")
 

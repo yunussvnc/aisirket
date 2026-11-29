@@ -45,23 +45,25 @@ ROLES: dict[str, Role] = {
         ("Hedef işletme listesini çıkarmak", "Fırsat puanlamak", "Kaynakları belirtmek"),
         ("lead_research", "scoring"),
         ("crm:read", "discovery:read", "web.search", "web.fetch", "discovery.read_businesses",
-         "discovery.save_results", "crm.read_leads"),
+         "discovery.save_results", "crm.read_leads", "crm.create_lead_draft"),
     ),
     "Satış temsilcisi": Role(
         "Satış stratejisi ve müşteri takip planı",
         ("Satış stratejisi önermek", "Takip planı hazırlamak", "CRM kaydı taslağı"),
         ("sales_strategy", "lead_research", "follow_up"),
         ("crm:read", "crm:draft", "crm.read_leads", "discovery.read_businesses", "email.send", "whatsapp.send",
-         "crm.contact_customer"),
+         "crm.contact_customer", "sales.read_catalog", "crm.create_lead_draft"),
     ),
     "Teklif uzmanı": Role(
         "Teklif taslakları", ("Kapsam ve teklif metni taslağı", "Teklifi fiyatla eşleştirmek"),
         ("proposal",),
-        ("crm:read", "proposals:draft", "crm.read_leads", "crm.draft_proposal", "discovery.read_businesses"),
+        ("crm:read", "proposals:draft", "crm.read_leads", "crm.draft_proposal", "discovery.read_businesses",
+         "sales.read_catalog"),
     ),
     "İçerik üreticisi": Role(
         "İçerik planı ve reklam metinleri", ("İçerik planı", "Reklam/teklif metni taslağı"),
-        ("content", "proposal"), ("content:draft", "ads.publish"),
+        ("content", "proposal"),
+        ("content:draft", "ads.publish", "discovery.read_businesses", "sales.read_catalog", "crm.read_leads"),
     ),
     "SEO uzmanı": Role(
         "Arama görünürlüğü ve web varlığı analizi", ("SEO analizi", "Web sitesi görünürlük önerileri"),
@@ -70,45 +72,52 @@ ROLES: dict[str, Role] = {
     "Pazar araştırmacısı": Role(
         "Rakip ve pazar analizi", ("Rakip analizi", "Kampanya ve marka önerileri"),
         ("market_research", "campaign"),
-        ("discovery:read", "web.search", "web.fetch", "discovery.read_businesses"),
+        ("discovery:read", "web.search", "web.fetch", "discovery.read_businesses", "sales.read_catalog"),
     ),
     "Full Stack Developer": Role(
         "Teknik ihtiyaç analizi ve proje planı", ("Teknik ihtiyaç analizi", "Otomasyon fırsatları", "Proje planı"),
         ("tech_analysis", "automation", "project_plan"),
-        ("web:analyze", "projects:draft", "web.fetch", "playwright.read", "github.read", "github.write", "n8n.trigger"),
+        ("web:analyze", "projects:draft", "web.fetch", "playwright.read", "github.read", "github.write", "n8n.trigger",
+         "discovery.read_businesses"),
     ),
     "UI/UX Designer": Role(
         "Web sitesi ve kullanıcı deneyimi incelemesi", ("Web sitesi inceleme", "Arayüz önerileri"),
-        ("web_review", "tech_analysis"), ("web:analyze", "web.fetch", "playwright.read"),
+        ("web_review", "tech_analysis"),
+        ("web:analyze", "web.fetch", "playwright.read", "discovery.read_businesses"),
     ),
     "QA ve güvenlik uzmanı": Role(
         "Teknik kalite ve güvenlik kontrolü", ("Kalite kontrolü", "Güvenlik riski değerlendirmesi"),
-        ("quality", "tech_analysis"), ("web:analyze", "web.fetch", "github.read"),
+        ("quality", "tech_analysis"),
+        ("web:analyze", "web.fetch", "github.read", "discovery.read_businesses"),
     ),
     "Maliyet analisti": Role(
         "Maliyet ve kârlılık analizi", ("Maliyet hesabı", "Kârlılık analizi", "API harcama takibi"),
-        ("cost", "pricing"), ("finance:read", "finance.read_summary", "purchase.create"),
+        ("cost", "pricing"),
+        ("finance:read", "finance.read_summary", "purchase.create", "sales.read_catalog", "finance.api_usage"),
     ),
     "Fiyatlandırma uzmanı": Role(
         "Hizmet fiyatlandırma", ("Hizmet fiyatı önermek", "Paket fiyatlandırma", "Gelir tahmini"),
-        ("pricing", "revenue"), ("finance:read", "pricing:draft", "finance.read_summary"),
+        ("pricing", "revenue"),
+        ("finance:read", "pricing:draft", "finance.read_summary", "sales.read_catalog", "finance.api_usage"),
     ),
     "Tahsilat uzmanı": Role(
         "Tahsilat ve bütçe takibi", ("Tahsilat planı", "Bütçe takibi"),
-        ("collections", "budget_tracking"), ("finance:read", "finance.read_summary", "email.send"),
+        ("collections", "budget_tracking"),
+        ("finance:read", "finance.read_summary", "email.send", "sales.read_catalog", "finance.api_usage"),
     ),
     "Destek temsilcisi": Role(
         "Müşteri taleplerinin sınıflandırılması", ("Talep sınıflandırma", "Destek yanıtı taslağı"),
-        ("support",), ("crm:read", "crm.read_leads"),
+        ("support",), ("crm:read", "crm.read_leads", "support.read_conversations"),
     ),
     "CRM uzmanı": Role(
         "CRM kayıtları ve yönlendirme", ("CRM kayıt kalitesi", "Sorunları ilgili çalışana yönlendirme"),
         ("crm", "support"),
-        ("crm:read", "crm:draft", "crm.read_leads", "crm.draft_proposal", "discovery.read_businesses"),
+        ("crm:read", "crm:draft", "crm.read_leads", "crm.draft_proposal", "discovery.read_businesses",
+         "support.read_conversations", "crm.create_lead_draft"),
     ),
     "Müşteri başarı uzmanı": Role(
         "Memnuniyet analizi", ("Memnuniyet analizi", "Müşteri takip önerileri"),
-        ("satisfaction", "follow_up"), ("crm:read", "crm.read_leads"),
+        ("satisfaction", "follow_up"), ("crm:read", "crm.read_leads", "support.read_conversations"),
     ),
     "İş ilanı araştırmacısı": Role(
         "İş ve freelance fırsatı araştırması", ("Fırsat araştırması", "Fırsat değerlendirme"),
@@ -152,7 +161,8 @@ def role_for(employee: Employee, department: Department | None) -> Role:
             f"{department.name} departman yönetimi",
             ("Departman görevlerini koordine etmek", "Ekip raporlarını değerlendirmek", "Atlas'a rapor vermek"),
             MANAGER_SKILLS.get(department.name, ("review",)),
-            ("reports:review", "crm.read_leads", "discovery.read_businesses", "opportunities.read", "finance.read_summary"),
+            ("reports:review", "crm.read_leads", "discovery.read_businesses", "opportunities.read", "finance.read_summary",
+             "sales.read_catalog", "finance.api_usage", "support.read_conversations"),  # yalnız dahili okuma
         )
     return ROLES.get(employee.role, DEFAULT_ROLE)
 
