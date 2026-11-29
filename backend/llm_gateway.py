@@ -8,6 +8,8 @@ EVREN, NVIDIA NIM, Google Gemini, Groq, OpenRouter ve Ollama için tek bir güve
 * Sağlayıcı metni asla saklanmaz; tanılar `backend.evren` içindeki sabit sözlükle üretilir.
 * Sağlayıcı yalnız ücretsiz doğrulaması güncel (<=24 saat), günlük limiti ve anahtarı olan
   ve `PAID_API_ENABLED=false` iken kullanılabilir. API anahtarı hiçbir yere yazılmaz.
+* Eski EVREN yolu (Atlas planı/departman çalışması) devre kesiciyi güncellemez; yalnız kota ve
+  eşzamanlılık sayımına girer.
 * Seçim, kota, eşzamanlılık, devre kesici ve şirket bütçesi denetimleri çağrıdan önce,
   `lock_operations` altındaki rezervasyon işleminde atomik yapılır. HTTP çağrısı işlem dışındadır.
 """
@@ -32,7 +34,7 @@ from backend.evren import (
     BASE_URL as EVREN_BASE_URL, MAX_REPORTED_TOKENS, Diagnostic, EvrenClient, EvrenError, Usage, approved_model,
 )
 from backend.models import AgentRun, ProviderHealth, ProviderUsage, Task
-from backend.token_budget import permits_call
+from backend.token_budget import daily_usage
 
 logger = logging.getLogger("aisirket.llm_gateway")
 
@@ -40,7 +42,7 @@ Kind = Literal["evren", "openai", "ollama"]
 CONFIG_PREFIXES = ("AI_", "EVREN_", "NIM_", "GEMINI_", "GROQ_", "OPENROUTER_", "OLLAMA_")
 PLACEHOLDER_KEYS = frozenset({"", "buraya_api_anahtarin"})
 MODEL_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\-]{0,199}")
-LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1"})  # "localhost" ad çözümlemesine bağlı olduğundan yok
 MAX_OUTPUT_TOKENS = 2000
 PROMPT_OVERHEAD_TOKENS = 512
 MAX_INPUTS, MAX_INPUT_CHARS = 8, 1500
@@ -48,6 +50,8 @@ FAILURE_THRESHOLD = 3
 BASE_COOLDOWN_SECONDS, MAX_COOLDOWN_SECONDS = 300, 3600
 TRIAL_LEASE_SECONDS = 150
 STALE_ATTEMPT_SECONDS = 600
+LEGACY_EVREN_KINDS = ("mock_plan", "department_execute")
+MAX_USER_BYTES = 12_000
 FREE_VERIFICATION_MAX_SECONDS = 86400
 MAX_RESULT_CHARS = 3500
 MAX_GAP_LINE_CHARS = 400
@@ -185,9 +189,11 @@ def parse_ai_config(values: dict[str, str]) -> AiConfig:
     for name in REGISTRY:
         prefix = name.upper() + "_"
         models_value = values.get(prefix + "MODELS", "")
-        if name == "evren" and not models_value:
-            models_value = values.get("EVREN_MODEL", "")
         models = tuple(dict.fromkeys(item.strip() for item in models_value.split(",") if item.strip()))
+        if name == "evren":
+            # Çağrılabilir tek model, doğrulanmış EVREN_MODEL'dir; izin listesi onu içermiyorsa kapalı başarısız olur.
+            approved = values.get("EVREN_MODEL", "").strip()
+            models = (approved,) if approved and (not values.get("EVREN_MODELS", "").strip() or approved in models) else ()
         if any(not MODEL_PATTERN.fullmatch(model) for model in models):
             models = ()  # geçersiz izin listesi kapalı başarısız olur
         try:
@@ -237,6 +243,13 @@ class HealthResult:
     diagnostic: dict[str, int | str | None] | None = None
 
 
+def is_refused(outcome: CallOutcome) -> bool:
+    """İstek işlenmeden reddedildi (kota, erişim, 4xx): token harcanmamış sayılır."""
+    http_status = outcome.diagnostic.http_status if outcome.diagnostic else None
+    return outcome.status in ("quota", "access_denied") or (
+        outcome.status == "http_error" and http_status is not None and http_status < 500)
+
+
 def _strict_count(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 2_147_483_647 else None
 
@@ -252,7 +265,9 @@ class LlmGateway:
     def _client(self, name: str) -> EvrenClient:
         settings, spec = self.config.providers[name], REGISTRY[name]
         base = settings.base_url or spec.base_url
-        return EvrenClient(settings.key, self.transport, trust_env=self.config.trust_env, base_url=base,
+        # Ollama her zaman doğrudan bağlanır; AI_TRUST_ENV yalnız uzak sağlayıcılar içindir.
+        return EvrenClient(settings.key, self.transport, trust_env=self.config.trust_env and spec.kind != "ollama",
+                           base_url=base,
                            label=spec.label, send_auth=spec.kind != "ollama")
 
     def call(self, name: str, model: str, system: str, user: str, max_tokens: int = MAX_OUTPUT_TOKENS) -> CallOutcome:
@@ -289,9 +304,17 @@ class LlmGateway:
         usage: Usage | None
         if kind == "ollama":
             prompt, completion = _strict_count(result.get("prompt_eval_count")), _strict_count(result.get("eval_count"))
+            if any(key in result and _strict_count(result[key]) is None for key in ("prompt_eval_count", "eval_count")):
+                return bad()  # var ama geçersiz sayaç reddedilir
+            # Ollama önbellek isabetinde sayaç göndermeyebilir: çıktı kabul edilir, kullanım bilinmez (None).
             usage = Usage(prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion) \
                 if prompt is not None and completion is not None else None
             message = result.get("message")
+            if usage is None:
+                if (not isinstance(message, dict) or message.get("tool_calls") or message.get("function_call")
+                        or not isinstance(message.get("content"), str)):
+                    return bad()
+                return CallOutcome("ok", message["content"], None, diagnostic, retry_after)
         else:
             try:
                 usage = Usage.model_validate(result.get("usage"))
@@ -379,10 +402,30 @@ class LlmGateway:
         if name == "evren":  # Atlas planı ve departman çalışması ProviderUsage ile ayrıca kayıtlıdır
             used += int(db.scalar(select(func.coalesce(func.sum(func.coalesce(ProviderUsage.total_tokens, MAX_REPORTED_TOKENS)), 0))
                                   .join(Task, Task.id == ProviderUsage.task_id)
-                                  .where(Task.kind.in_(("mock_plan", "department_execute")),
+                                  .where(Task.kind.in_(LEGACY_EVREN_KINDS),
                                          ProviderUsage.created_at >= start,
                                          ProviderUsage.created_at < start + timedelta(days=1))) or 0)
         return used
+
+    @staticmethod
+    def _in_flight(db: Session, name: str, now: datetime) -> int:
+        fresh = now - timedelta(seconds=STALE_ATTEMPT_SECONDS)
+        count = int(db.scalar(select(func.count()).select_from(AgentRun).where(
+            AgentRun.provider == name, AgentRun.status == "attempted", AgentRun.created_at > fresh)) or 0)
+        if name == "evren":  # eski Atlas planı/departman yolu ProviderUsage ile yürür
+            count += int(db.scalar(select(func.count()).select_from(ProviderUsage).join(Task, Task.id == ProviderUsage.task_id)
+                                   .where(Task.kind.in_(LEGACY_EVREN_KINDS), ProviderUsage.status == "attempted",
+                                          ProviderUsage.created_at > fresh)) or 0)
+        return count
+
+    @staticmethod
+    def _company_permits(db: Session, company_id: int, tokens: int) -> bool:
+        """Şirket günlük bütçesi gerçek rezervasyon boyutuyla denetlenir (en az MAX_REPORTED_TOKENS).
+
+        Departman kapsamı bu noktada belirlenemediğinden yalnız şirket kapsamı denetlenir.
+        """
+        usage = daily_usage(db, company_id)
+        return usage["reported_tokens"] + usage["reserved_tokens"] + max(tokens, MAX_REPORTED_TOKENS) <= usage["limit_tokens"]
 
     def choose(self, db: Session, company_id: int, task_id: int, tokens: int) -> Reservation:
         """Kullanılabilir sağlayıcıyı seçer. Yalnız okur; çağrı öncesi atlama nedeni fallback'e izin verir."""
@@ -399,11 +442,9 @@ class LlmGateway:
                 reasons.append(f"{name}: devre kesici açık")
             elif self._provider_tokens_today(db, name, now) + tokens > settings.daily_limit:
                 reasons.append(f"{name}: günlük token limiti yetersiz")
-            elif int(db.scalar(select(func.count()).select_from(AgentRun).where(
-                    AgentRun.provider == name, AgentRun.status == "attempted",
-                    AgentRun.created_at > now - timedelta(seconds=STALE_ATTEMPT_SECONDS))) or 0) >= settings.max_concurrency:
+            elif self._in_flight(db, name, now) >= settings.max_concurrency:
                 reasons.append(f"{name}: eşzamanlılık sınırı dolu")
-            elif not permits_call(db, company_id):
+            elif not self._company_permits(db, company_id, tokens):
                 reasons.append(f"{name}: şirket günlük bütçesi yetersiz")
             else:
                 return Reservation(name, settings.models[0], tokens, trial=state == "half_open")
@@ -434,6 +475,8 @@ class LlmGateway:
                     usage_row.prompt_tokens = outcome.usage.prompt_tokens
                     usage_row.completion_tokens = outcome.usage.completion_tokens
                     usage_row.total_tokens = outcome.usage.total_tokens
+                elif is_refused(outcome):
+                    usage_row.prompt_tokens = usage_row.completion_tokens = usage_row.total_tokens = 0
                 if outcome.diagnostic is not None:
                     usage_row.http_status = outcome.diagnostic.http_status
                     usage_row.request_id = outcome.diagnostic.request_id
@@ -468,12 +511,27 @@ RULES = (
 
 
 def build_prompt(request: AgentRequest) -> tuple[str, str]:
+    """İstemi üretir; kullanıcı içeriği en çok MAX_USER_BYTES bayttır (rezervasyon üst sınırı)."""
     system = f"{request.system_prompt}\n\n{RULES}"
-    user = json.dumps({
-        "goal": request.goal, "instruction": request.instruction, "department": request.department,
-        "role": request.role, "inputs": [item[:MAX_INPUT_CHARS] for item in request.inputs[:MAX_INPUTS]],
-    }, ensure_ascii=False)
-    return system, user
+    goal, instruction = request.goal[:1500], request.instruction[:1500]
+    cap, count = MAX_INPUT_CHARS, MAX_INPUTS
+    while True:
+        inputs = [item[:cap] for item in request.inputs[:count]]
+        truncated = len(inputs) < len(request.inputs) or any(len(a) < len(b) for a, b in zip(inputs, request.inputs))
+        payload: dict[str, object] = {"goal": goal, "instruction": instruction, "department": request.department[:120],
+                                      "role": request.role[:120], "inputs": inputs}
+        if truncated:
+            payload["inputs_truncated"] = True  # model girdinin kısaltıldığını bilir
+        user = json.dumps(payload, ensure_ascii=False)
+        if len(user.encode()) <= MAX_USER_BYTES:
+            return system, user
+        if cap > 100:
+            cap //= 2
+        elif count:
+            count -= 1
+        else:
+            goal, instruction = goal[:500], instruction[:500]
+            cap = 0
 
 
 class GatewayAgentProvider:
@@ -511,10 +569,8 @@ class GatewayAgentProvider:
         record.outcome = outcome
         reported = outcome.usage.total_tokens if outcome.usage else None
         if outcome.status != "ok" or outcome.text is None:
-            http_status = outcome.diagnostic.http_status if outcome.diagnostic else None
             # İstek işlenmeden reddedildiyse (kota, erişim, 4xx) token harcanmamış sayılır.
-            refused = outcome.status in ("quota", "access_denied") or (
-                outcome.status == "http_error" and http_status is not None and http_status < 500)
+            refused = is_refused(outcome)
             return AgentResult("error", STATUS_MESSAGES.get(outcome.status, CALL_FAILED_MESSAGE), source,
                                reported if reported is not None else (0 if refused else None))
         if reported is not None and reported > reservation.tokens:

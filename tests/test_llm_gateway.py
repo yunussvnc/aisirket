@@ -142,10 +142,10 @@ def test_ollama_must_be_loopback_http_and_other_urls_are_not_configurable():
     now = datetime.now(UTC)
     good = provider_values("ollama")
     assert parse_ai_config(good).providers["ollama"].base_url == "http://127.0.0.1:11434"
-    for url in ("http://localhost:11500", "http://127.0.0.1:9", "http://[::1]:11434"):
+    for url in ("http://127.0.0.1:9", "http://[::1]:11434"):
         config = parse_ai_config({**good, "OLLAMA_BASE_URL": url})
         assert config.usable("ollama", now) and config.providers["ollama"].base_url
-    for url in ("http://192.168.1.5:11434", "https://127.0.0.1:11434", "http://example.com", "http://127.0.0.1.evil.com",
+    for url in ("http://localhost:11500", "http://192.168.1.5:11434", "https://127.0.0.1:11434", "http://example.com", "http://127.0.0.1.evil.com",
                 "http://user:pw@127.0.0.1:11434", "http://127.0.0.1:11434/v1", "ftp://localhost", "http://[::2]:1"):
         config = parse_ai_config({**good, "OLLAMA_BASE_URL": url})
         assert not config.usable("ollama", now), url
@@ -692,3 +692,125 @@ def test_worker_selects_gateway_only_when_a_provider_is_usable(env):
     assert item["output_source"] == "MOCK" and item["output"].startswith("[MOCK]")
     with Session(engine) as db:
         assert db.scalar(select(ProviderUsage)) is None
+
+
+# --- inceleme düzeltmeleri -------------------------------------------------------------------
+
+def test_h1_evren_only_calls_the_approved_model():
+    now = datetime.now(UTC)
+    good = provider_values("evren")
+    config = parse_ai_config({**good, "EVREN_MODELS": "unverified-paid"})
+    assert not config.usable("evren", now)  # izin listesi onaylı modeli içermiyor
+    config = parse_ai_config({**good, "EVREN_MODELS": "unverified-paid, evren-model"})
+    assert config.usable("evren", now) and config.providers["evren"].models == ("evren-model",)
+    assert parse_ai_config({**good, "EVREN_MODELS": ""}).providers["evren"].models == ("evren-model",)
+    assert not parse_ai_config({**good, "EVREN_MODEL": ""}).usable("evren", now)
+
+
+def test_h1_gateway_never_sends_another_evren_model(env):
+    engine, client = env
+    set_budget(engine)
+    recorder = Recorder()
+    gate = gateway(recorder, {"EVREN_MODELS": "evren-model,unverified-paid"}, name="evren")
+    new_goal(client)
+    drain(engine, GatewayAgentProvider(gate))
+    assert {json.loads(request.content)["model"] for request in recorder.requests} == {"evren-model"}
+
+
+def test_m1_company_budget_uses_real_reservation_size(env):
+    engine, client = env
+    item, employee = planned_item(engine, client)
+    gate = gateway(Recorder(), {"GROQ_DAILY_TOKEN_LIMIT": "1000000"})
+    set_budget(engine, 20_000)
+
+    def choose(tokens):
+        with Session(engine) as db:
+            return gate.choose(db, db.scalar(select(Company.id)), 777_002, tokens)
+
+    assert choose(9_000).refusal is None  # 8000 tabanı yerine gerçek boyut
+    assert "şirket günlük bütçesi" in (choose(25_000).refusal or "")
+    assert choose(100).refusal is None  # küçük rezervasyon en az MAX_REPORTED_TOKENS sayılır
+
+
+def test_m1_prompt_size_is_capped_and_marks_truncation():
+    from backend.llm_gateway import MAX_USER_BYTES, build_prompt
+    request = AgentRequest("A", "r", "Satış", "lead_research", "sistem", "hedef " * 1000, "görev " * 1000,
+                           tuple("ğüşiöç" * 2000 for _ in range(20)))
+    system, user = build_prompt(request)
+    assert len(user.encode()) <= MAX_USER_BYTES
+    assert json.loads(user)["inputs_truncated"] is True
+    small = build_prompt(AgentRequest("A", "r", "Satış", "s", "sistem", "hedef", "görev", ("kısa",)))[1]
+    assert "inputs_truncated" not in json.loads(small)
+
+
+@pytest.mark.parametrize("status,code", [(429, "quota"), (401, "access_denied"), (400, "http_error")])
+def test_m2_refused_calls_record_zero_tokens(env, status, code):
+    engine, client = env
+    set_budget(engine)
+    new_goal(client)
+    drain(engine, GatewayAgentProvider(gateway(Recorder({"error": {"code": "rate_limit_exceeded"}}, status))))
+    with Session(engine) as db:
+        row = db.scalar(select(ProviderUsage))
+        assert row.status == code and row.total_tokens == 0 and row.prompt_tokens == 0 and row.completion_tokens == 0
+        assert db.scalar(select(AgentRun.total_tokens)) == 0
+
+
+def test_l1_non_ascii_digit_retry_after_is_not_a_crash():
+    raw = [(b"retry-after", "²".encode("latin-1"))]
+    transport = httpx.MockTransport(lambda request: httpx.Response(429, json={}, headers=raw))
+    outcome = LlmGateway(parse_ai_config(values()), transport).call("groq", "m", "s", "u")
+    assert outcome.status == "quota" and outcome.retry_after is None
+    from backend.evren import gateway_context
+    assert gateway_context(httpx.Headers(raw), "k") == ""
+    assert "Retry-After 7" in gateway_context(httpx.Headers({"retry-after": "7"}), "k")
+
+
+def test_l2_legacy_evren_in_flight_counts_toward_concurrency(env):
+    engine, client = env
+    set_budget(engine)
+    goal = new_goal(client)
+    with Session(engine) as db, db.begin():
+        task = db.scalar(select(Task).where(Task.goal_id == goal))
+        db.add(ProviderUsage(task_id=task.id, model="evren-model", status="attempted"))
+        task.kind = "mock_plan"
+    gate = gateway(Recorder(), name="evren")
+    with Session(engine) as db:
+        assert "eşzamanlılık" in (gate.choose(db, db.scalar(select(Company.id)), 777_003, 3000).refusal or "")
+    with Session(engine) as db, db.begin():
+        db.execute(text("UPDATE provider_usage SET created_at = now() - interval '1 hour'"))
+    with Session(engine) as db:
+        assert gate.choose(db, db.scalar(select(Company.id)), 777_003, 3000).refusal is None
+
+
+def test_l3_ollama_missing_usage_is_accepted_with_unknown_tokens():
+    content = json.dumps(GOOD)
+    for body in ({"message": {"content": content}, "eval_count": 5}, {"message": {"content": content}}):
+        outcome = gateway(Recorder(body), name="ollama").call("ollama", "m", "s", "u")
+        assert outcome.status == "ok" and outcome.usage is None and outcome.text == content
+    # Geçersiz sayaç ve araç çağrısı yine reddedilir; OpenAI uyumlu sağlayıcılarda eksik kullanım reddedilir.
+    assert gateway(Recorder({"message": {"content": content}, "eval_count": "5"}), name="ollama").call(
+        "ollama", "m", "s", "u").status == "invalid_response"
+    assert gateway(Recorder({"message": {"content": content, "tool_calls": [{}]}}), name="ollama").call(
+        "ollama", "m", "s", "u").status == "invalid_response"
+    assert gateway(Recorder({"choices": completion()["choices"]})).call("groq", "m", "s", "u").status == "invalid_response"
+
+
+def test_l3_ollama_goal_accounts_full_reservation_when_usage_unknown(env):
+    engine, client = env
+    set_budget(engine)
+    recorder = Recorder({"message": {"content": json.dumps(GOOD)}, "done": True})
+    goal = new_goal(client)
+    drain(engine, GatewayAgentProvider(gateway(recorder, name="ollama")))
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert detail["items"][0]["status"] == "done" and detail["items"][0]["output_source"] == "OLLAMA"
+    with Session(engine) as db:
+        run = db.scalar(select(AgentRun))
+        assert run.total_tokens is None and detail["usage"]["tokens_used"] == run.reserved_tokens > 0
+
+
+def test_l4_ollama_ignores_trust_env_and_rejects_localhost_name():
+    config = parse_ai_config({**provider_values("ollama"), "AI_TRUST_ENV": "true", **provider_values("groq")})
+    gate = LlmGateway(config)
+    assert gate._client("ollama").trust_env is False and gate._client("groq").trust_env is True
+    assert not parse_ai_config({**provider_values("ollama"), "OLLAMA_BASE_URL": "http://localhost:11434"}).usable(
+        "ollama", datetime.now(UTC))

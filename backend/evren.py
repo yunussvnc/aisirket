@@ -147,7 +147,7 @@ def gateway_context(headers: httpx.Headers, key: str, private_values: tuple[str,
     """Short, shape-checked summary of EVREN routing, retry and credit headers."""
     parts = []
     retry = headers.get("retry-after", "")
-    if retry.isdigit() and int(retry) <= 86400:
+    if re.fullmatch(r"[0-9]{1,9}", retry) and int(retry) <= 86400:
         parts.append(f"Retry-After {int(retry)} sn")
     model = headers.get("x-evren-routed-model", "")
     if MODEL_ID_PATTERN.fullmatch(model) and not reflects_private(model, key, private_values):
@@ -318,7 +318,7 @@ class EvrenClient:
             ) as client, client.stream(method, url, json=payload, headers=headers, follow_redirects=False) as response:
                 http_status = response.status_code
                 retry_value = response.headers.get("retry-after", "")
-                self.last_retry_after = min(int(retry_value), 3600) if retry_value.isdigit() and len(retry_value) < 10 else None
+                self.last_retry_after = min(int(retry_value), 3600) if re.fullmatch(r"[0-9]{1,9}", retry_value) else None
                 request_id = response_request_id(response.headers, self.key, private_values=private_values)
                 self._last_diagnostic = Diagnostic(http_status, request_id)
                 failure = http_failure_status(http_status) if not 200 <= http_status < 300 else None
