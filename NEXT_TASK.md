@@ -5,7 +5,8 @@ Yeni oturumda önce bunu, sonra `WORKFORCE_RELEASE_REPORT.md`,
 
 ## Durum (29 Kasım 2026)
 - Otonom iş gücü fazları 1-10 ve LLM Atlas planlayıcı tamamlandı, bağımsız
-  denetimden geçti ve `main` dalına birleştirildi. pytest 398 test + 155 alt kontrol.
+  denetimden geçti; `feature/autonomous-workforce` dalında (main'e ileri sarma
+  mümkün, **birleştirme bekliyor**). pytest 398 test + 155 alt kontrol.
 - Üretim (Oracle) hâlâ `d7adefc` sürümünde: **dağıtım yapılmadı.** Eksik: Oracle
   SSH anahtarı yalnız patronun Windows bilgisayarında, onaylı paket iş akışı yalnız
   patronun GitHub hesabıyla tetiklenir (`approve_oracle`).
@@ -13,8 +14,8 @@ Yeni oturumda önce bunu, sonra `WORKFORCE_RELEASE_REPORT.md`,
   erişimi ve her test için ayrı patron onayı gerekir.
 
 ## Sıradaki işlemler
-1. GitHub Actions'ın main üzerindeki test + native ARM64 koşusunu doğrula
-   (`oracle-arm64-tested` artifact).
+1. Dalı main'e birleştir (ileri sarma; patron izniyle) ve GitHub Actions'ın main
+   üzerindeki test + native ARM64 koşusunu doğrula (`oracle-arm64-tested` artifact).
 2. Patron onayıyla Oracle dağıtımı: yedek al, `alembic upgrade head` (0013→0019),
    sağlık kontrolü; geri alma için `scripts/workforce-rollback-prepare.sql`.
    Sonrasında şirket günlük token bütçesini (`PUT /api/token-budgets/0`) tanımla.

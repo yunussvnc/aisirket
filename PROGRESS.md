@@ -229,6 +229,6 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
   düzeltme + yeniden denetim döngüsünden geçti (REVIEW_REPORT.md). Son kapsamlı
   denetim ve N1 düzeltmesi (sağlayıcı ayarları yalnız yapılandırma dosyasından)
   kabul edildi. pytest 398 test + 155 alt kontrol, Ruff, mypy, Chromium smoke,
-  alembic check geçti. Codex devre dışı kaldığı için main birleştirmesi bu
-  oturumda yapıldı; Oracle dağıtımı ve gerçek EVREN testi yapılmadı (bkz.
-  NEXT_TASK.md). Ayrıntı: WORKFORCE_RELEASE_REPORT.md.
+  alembic check geçti. Main birleştirmesi (ileri sarma mümkün), Oracle dağıtımı
+  ve gerçek EVREN testi YAPILMADI; main'e doğrudan push izin denetleyicisince
+  reddedildi (bkz. NEXT_TASK.md). Ayrıntı: WORKFORCE_RELEASE_REPORT.md.
