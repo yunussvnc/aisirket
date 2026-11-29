@@ -464,3 +464,53 @@ class MeetingDecision(Base):
     due_hint: Mapped[str | None] = mapped_column(String(60))
     requires_patron: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     status: Mapped[str] = mapped_column(String(12), default="open", server_default="open")
+
+
+# --- Planlı operasyonlar (0018) ---------------------------------------------
+
+SCHEDULE_KINDS = ("morning_report", "daily_lead_research", "daily_opportunity_research", "eod_department_reports",
+                  "weekly_finance_review", "weekly_strategy_meeting")
+
+
+class Schedule(Base):
+    __tablename__ = "schedules"
+    __table_args__ = (
+        UniqueConstraint("company_id", "kind"),
+        CheckConstraint("kind IN ('morning_report','daily_lead_research','daily_opportunity_research',"
+                        "'eod_department_reports','weekly_finance_review','weekly_strategy_meeting')"),
+        CheckConstraint("hour >= 0 AND hour <= 23"),
+        CheckConstraint("minute >= 0 AND minute <= 59"),
+        CheckConstraint("weekday IS NULL OR (weekday >= 0 AND weekday <= 6)"),
+        CheckConstraint("max_agent_calls >= 1 AND max_agent_calls <= 30"),
+        CheckConstraint("token_budget >= 0 AND token_budget <= 200000"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    hour: Mapped[int] = mapped_column(default=9, server_default="9")
+    minute: Mapped[int] = mapped_column(default=0, server_default="0")
+    weekday: Mapped[int | None]
+    timezone: Mapped[str] = mapped_column(String(40), default="Europe/Istanbul", server_default="Europe/Istanbul")
+    max_agent_calls: Mapped[int] = mapped_column(default=8, server_default="8")
+    token_budget: Mapped[int] = mapped_column(default=30000, server_default="30000")
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ScheduleRun(Base):
+    __tablename__ = "schedule_runs"
+    __table_args__ = (
+        UniqueConstraint("schedule_id", "period_key"),
+        CheckConstraint("status IN ('created','skipped','failed')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    schedule_id: Mapped[int] = mapped_column(ForeignKey("schedules.id"), index=True)
+    period_key: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(12))
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"))
+    meeting_id: Mapped[int | None] = mapped_column(ForeignKey("meetings.id"))
+    report: Mapped[str | None] = mapped_column(String(8000))
+    note: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
