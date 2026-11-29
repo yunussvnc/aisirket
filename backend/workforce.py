@@ -26,6 +26,7 @@ from backend.models import (
     WorkDependency, WorkItem,
 )
 from backend.llm_gateway import parse_preference
+from backend.memory import apply_decision, atlas_rules, relevant_memories, store_task_summary
 from backend.workflow import finish, lock_operations
 
 logger = logging.getLogger("aisirket.workforce")
@@ -424,7 +425,8 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
         for child in db.scalars(select(WorkItem).where(WorkItem.parent_id == item.id, WorkItem.status == "done")):
             inputs.append(f"[{child.output_source or '?'}] Yardım yanıtı / {child.title}: {child.output or ''}")
         request = AgentRequest(employee.name, employee.role, department.name, item.skill, profile.system_prompt,
-                               goal.instruction, item.instruction, tuple(inputs), profile.model_preference)
+                               goal.instruction, item.instruction, tuple(inputs), profile.model_preference,
+                               relevant_memories(db, employee.id, item.instruction))
         reservation, reason = _reserve(db, run, item, profile, provider, request, task_id, attempt)
         if reason or reservation is None:
             _fail_item(db, run, item, task, attempt, reason or "Rezervasyon yapılamadı.")
@@ -485,6 +487,7 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
             send_message(db, run, "report", f"[{result.source}] {item.title} tamamlandı.",
                          sender=employee.id, recipient=employee.manager_id, item_id=item.id)
             request_help(db, run, item, result.help_requests)
+            store_task_summary(db, item)
         else:
             send_message(db, run, "escalation", f"'{item.title}' başarısız oldu.", sender=employee.id,
                          recipient=employee.manager_id, item_id=item.id)
@@ -701,11 +704,16 @@ def plan_prompt(db: Session, goal: Goal) -> tuple[str, str]:
         assert employee.department_id is not None
         staff.setdefault(employee.department_id, []).append(
             {"name": employee.name, "role": employee.role, "skills": list(skills)})
-    user = json.dumps({
+    payload: dict[str, object] = {
         "goal": goal.instruction[:2000],
         "departments": [{"name": row.name, "active_employees": staff.get(row.id, [])} for row in departments],
         "allowed_skills": sorted(known_skills()), "max_steps": MAX_PLAN_STEPS,
-    }, ensure_ascii=False)
+    }
+    atlas = atlas_of(db, goal.company_id)
+    rules = atlas_rules(db, atlas.id) if atlas else []
+    if rules:  # yalnız patron tarafından doğrulanmış iş kuralları ve şirket bilgileri
+        payload["memories"] = rules
+    user = json.dumps(payload, ensure_ascii=False)
     return PLAN_RULES, user
 
 
@@ -892,6 +900,8 @@ def decide(db: Session, actor: str, run: GoalRun, decision: str, note: str | Non
     # Patron onayı yalnız gerçek sağlayıcı çıktılarını doğrulanmış sayar; MOCK asla doğrulanmaz.
     for item in db.scalars(select(WorkItem).where(WorkItem.goal_id == run.goal_id, WorkItem.status == "done")):
         item.verified = decision == "approved" and item.output_source not in (None, "MOCK")
+    atlas = atlas_of(db, run.company_id)
+    apply_decision(db, run, decision, note, atlas.id if atlas else None)
 
 
 def cancel(db: Session, actor: str, run: GoalRun) -> None:
