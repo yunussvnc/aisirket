@@ -60,3 +60,30 @@ Faz 9), L6 (`/office` sorgu sayısı).
 Faz 1, Faz 2 (MOCK planlayıcı) ve Faz 4 (temel) **kabul edildi**: otomatik
 testler geçti ve bağımsız denetim açık Kritik/Yüksek bulgu bildirmedi. Faz 3,
 9, 10 kısmi; Faz 5–8 planlı.
+
+---
+
+# Faz 7 — Çoklu AI sağlayıcı altyapısı
+
+Geliştirme: Sonnet alt ajanı (`model=sonnet` istendi). Denetim: ayrı Opus alt
+ajanı (`model=opus` istendi). Alt ajanların servis edildiği model sürümü bu
+oturumdan doğrulanamaz. Orkestratör her turda testleri bağımsız yeniden çalıştırdı.
+
+## Tur 1 — commit 91da964
+Karar: **REJECT** (1 Yüksek).
+
+| Kod | Önem | Bulgu | Durum |
+| --- | --- | --- | --- |
+| H1 | Yüksek | EVREN yolu ücretsiz doğrulanan `EVREN_MODEL` yerine `EVREN_MODELS` içindeki doğrulanmamış modeli çağırabiliyordu | Düzeltildi (f1ad09f) |
+| M1 | Orta | Şirket bütçesi çağrı başına 8.000 token varsayıyordu; rezervasyon ~35k olabiliyordu | Düzeltildi: gerçek rezervasyonla kontrol, istem 12.000 bayt sınırı |
+| M2 | Orta | Reddedilen çağrılar şirket bütçesinde kalıcı 8.000 "belirsiz" sayılıyordu | Düzeltildi: 0 token yazılır |
+| L1 | Düşük | Unicode rakamlı Retry-After 429'u yanlış sınıflandırıyordu | Düzeltildi |
+| L2 | Düşük | Eski EVREN yolu eşzamanlılık sınırına sayılmıyordu | Düzeltildi; eski yolun breaker güncellemesi yok (belgelendi) |
+| L3 | Düşük | Ollama önbellek yanıtında kullanım eksikse çıktı reddediliyordu | Düzeltildi |
+| L4 | Düşük | Ollama `localhost` ad çözümlemesine ve proxy'ye açıktı | Düzeltildi: yalnız 127.0.0.1/::1, proxy yok |
+
+## Tur 2 — commit f1ad09f
+Karar: **ACCEPT**. pytest 133 test + 155 alt kontrol, Ruff, mypy, alembic check
+temiz. Kalan Düşük: R1 (eşzamanlı belirsiz gateway çağrıları şirket toplamında
+8.000 sayılıyor), R2 (Ollama belirsiz kullanım) — Atlas LLM planlayıcı işinde
+kapatılıyor.
