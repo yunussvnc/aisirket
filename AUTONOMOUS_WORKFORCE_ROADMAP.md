@@ -31,7 +31,7 @@ Durum etiketleri: **tested** (kod + otomatik test), **partial** (çalışan alt 
 | 5 | Dijital toplantı odası | 2, 4 | **tested** (denetim bekliyor) |
 | 6 | Çalışan hafızası | 4 | planned |
 | 7 | Çoklu model gateway | 1 | planned (arabirim hazır) |
-| 8 | Planlı operasyonlar | 2, 7 | planned |
+| 8 | Planlı operasyonlar | 2, 7 | **tested** (denetim bekliyor) |
 | 9 | Araç ve entegrasyon kaydı | 1 | partial (yetki modeli) |
 | 10 | Sanal ofis API sözleşmesi | 1, 4 | partial (`/office` uç noktası) |
 
@@ -171,11 +171,48 @@ her biri için model izin listesi, sağlık kontrolü, timeout, kota, eşzamanl�
 circuit breaker. Otomatik ücretli model geçişi yasak; geçiş yalnız açıkça izinli
 model ve bütçe içinde. Tüm testler MockTransport ile.
 
-### Faz 8 — Planlı operasyonlar · planned
-Mevcut `operations` zamanlayıcısı tek talimat destekler. Tasarım: varsayılan
-kapalı `schedules` tablosu (sabah raporu, günlük müşteri/iş araştırması, gün
-sonu raporları, haftalık finans/strateji); her biri ayrı patron onayıyla açılır
-ve aynı goal_run sınırlarıyla yürür.
+### Faz 8 — Planlı operasyonlar · tested (denetim bekliyor)
+Uygulanan: migration `0018` (yalnız ekleme) ile `schedules` ve `schedule_runs`
+tabloları. Altı zamanlama türü şirket başına vardır (`ensure_schedules`,
+idempotent) ve **varsayılan KAPALIDIR**: `morning_report`, `daily_lead_research`,
+`daily_opportunity_research`, `eod_department_reports`, `weekly_finance_review`,
+`weekly_strategy_meeting`. Yalnız patron açar/değiştirir (`schedules:write`,
+`HUMAN_ONLY`). Mevcut `operations` tek talimat zamanlayıcısı ve acil durdurma
+değiştirilmedi.
+- Zaman: `zoneinfo` ile yerel saat (varsayılan `Europe/Istanbul`), DST güvenli;
+  var olmayan yerel saat aynı gün içinde ileri alınır, belirsiz saat ilk anda
+  çalışır. Haftalık türler yerel hafta gününe (0=Pazartesi) göre planlanır.
+- Tick: `schedules.run_due_schedules(engine, now)` worker boştayken
+  (`run_once`) çağrılır; kilitsiz ön kontrolden sonra `lock_operations` altında
+  vadesi gelen zamanlamaları işler. Dönem anahtarı yerel takvime göre
+  `2026-11-29` (günlük) veya `2026-W48` (haftalık); `UNIQUE(schedule_id,
+  period_key)` + `ON CONFLICT DO NOTHING` iki worker yarışsa bile dönem başına
+  tek kayıt garanti eder. Kaçırılan dönemler **doldurulmaz**: yalnız en güncel
+  vadesi gelmiş dönem bir kez çalışır, `next_run_at` ileri alınır.
+- Acil durdurma: şirket durdurulmuşsa `skipped` kayıt ("Acil durdurma etkin")
+  yazılır, hiçbir iş oluşturulmaz.
+- Türler: `morning_report` ve `eod_department_reports` yalnız veritabanından
+  deterministik rapor üretir (LLM çağrısı yok) ve `schedule_runs.report` alanına
+  yazar (açık/onay bekleyen hedefler, iş öğesi durumları, patron onayı bekleyen
+  toplantı kararları, token kullanımı ve sınırlar, finans toplamları, acil durdurma,
+  etkin çalışanı olmayan departmanlar; gün sonu için departman başına biten/başarısız
+  iş, mesaj ve token). Araştırma türleri ve `weekly_finance_review`, zamanlamanın
+  `max_agent_calls`/`token_budget` sınırlarıyla normal bir `workforce.create_goal`
+  hedefi oluşturur; talimat canlı veri kaynaklarının bağlı olmadığını ve MOCK/plan
+  çıktısı etiketlenmesi gerektiğini açıkça söyler. Önceki hedef hâlâ etkinse
+  (`planning/running/needs_staffing/synthesizing`) yeni dönem `skipped` olur.
+  `weekly_strategy_meeting` Atlas + etkin müdürlerle `max_rounds=1` ve zamanlama
+  token bütçesiyle normal bir toplantı oluşturur (`created_by='schedule'`);
+  önceki toplantı sürüyorsa atlanır, Atlas pasifse `failed` kayıt yazılır.
+- Oluşan hedef/toplantılar normaldir: bütçe, acil durdurma ve patron onayına
+  tabidir; dışarıya hiçbir şey gönderilmez. `/api/workforce/office` `schedules`
+  alanını (`kind, enabled, next_run_at`) döndürür.
+Sapmalar/kararlar: günlük türlerde `weekday` verilirse 422; `run-now` kapalı
+zamanlamada da çalışır (patronun açık isteği) ve zamanlamayı etkinleştirmez,
+aynı dakika içinde ikinci çağrı 409 verir (`manual-<UTC dakika>` anahtarı).
+Rapor "bugün" pencereleri zamanlamanın yerel gününe, token kullanımı satırı
+mevcut `daily_usage` gereği UTC gününe göredir. Sabah raporunun token satırı
+bildirilen + rezerve değerleri gösterir.
 
 ### Faz 9 — Araç ve entegrasyon sistemi · partial
 Uygulanan: profil başına araç listesi, insan-yalnız işlemler

@@ -77,6 +77,27 @@ Hatalar: pasif çalışan 422 (hiçbir zaman eklenmez/etkinleştirilmez); başka
 şirketin çalışanı, hedefi, toplantısı veya kararı 404; oturum yoksa 401.
 Onaylanan karar hiçbir iş öğesi, mesaj veya dış işlem oluşturmaz.
 
+### Planlı operasyonlar (Faz 8)
+
+Zamanlamalar şirket başına altı tür için vardır ve **varsayılan kapalıdır**:
+`morning_report`, `daily_lead_research`, `daily_opportunity_research`,
+`eod_department_reports`, `weekly_finance_review`, `weekly_strategy_meeting`.
+Hepsi yalnız patrondur (`schedules:write`); oturum yoksa 401, bilinmeyen tür 404.
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/api/workforce/schedules` | `[{kind, label, enabled, hour, minute, weekday, timezone, max_agent_calls, token_budget, last_run_at, next_run_at}]` |
+| PUT | `/api/workforce/schedules/{kind}` | `{enabled, hour (0-23), minute (0-59), weekday? (0=Pazartesi..6), max_agent_calls? (1-30), token_budget? (0-200000)}`; haftalık türlerde `weekday` zorunlu, günlüklerde verilemez; geçersiz değer 422; açılınca `next_run_at` hesaplanır |
+| GET | `/api/workforce/schedules/{kind}/runs` | Son 30 kayıt: `{id, period_key, status (created\|skipped\|failed), goal_id, meeting_id, report, note, created_at}` |
+| POST | `/api/workforce/schedules/{kind}/run-now` | Anında çalıştırır (anahtar `manual-<UTC dakika>`); aynı dakika ikinci çağrı 409; acil durdurmada `skipped` kayıt |
+
+Dönem anahtarı yerel takvime göredir (`2026-11-29` / `2026-W48`); dönem başına en
+çok bir kayıt vardır ve kaçırılan dönemler doldurulmaz. Rapor türleri LLM
+çağrısı yapmaz; araştırma/finans türleri normal hedef, strateji türü normal
+toplantı oluşturur (bütçe, acil durdurma ve patron onayı geçerlidir). Önceki
+çalışmadan açık hedef/toplantı sürüyorsa yeni dönem `skipped` olur.
+`GET /api/workforce/office` yanıtına `schedules: [{kind, enabled, next_run_at}]` eklenir.
+
 ## Sanal ofis anlık görüntüsü
 
 `GET /api/workforce/office`
@@ -85,6 +106,7 @@ Onaylanan karar hiçbir iş öğesi, mesaj veya dış işlem oluşturmaz.
 {
   "generated_at": "2026-11-29T10:00:00+00:00",
   "emergency_stop": false,
+  "schedules": [{"kind": "morning_report", "enabled": false, "next_run_at": null}],
   "meetings": [{"id": 4, "topic": "Kampanya yaklaşımı", "status": "running", "round": 2, "participants": [1, 3, 7]}],
   "employees": [{
     "employee_id": 3, "name": "Arda", "department": "Satış",

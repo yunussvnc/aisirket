@@ -9,12 +9,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import meetings, memory, workforce
+from backend import meetings, memory, schedules, workforce
 from backend.agents import HUMAN_ONLY, PermissionDenied, ensure_profiles
 from backend.workflow import lock_operations
 from backend.models import (
     AgentMemory, AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Meeting, MeetingDecision,
-    MeetingParticipant, MeetingTurn, Operations, User, WorkDependency, WorkItem,
+    MeetingParticipant, MeetingTurn, Operations, Schedule, ScheduleRun, User, WorkDependency, WorkItem,
 )
 
 
@@ -48,6 +48,15 @@ class MeetingInput(BaseModel):
 
 class MeetingDecisionInput(BaseModel):
     status: Literal["approved", "rejected"]
+
+
+class ScheduleInput(BaseModel):
+    enabled: bool
+    hour: int = Field(ge=0, le=23)
+    minute: int = Field(ge=0, le=59)
+    weekday: int | None = Field(default=None, ge=0, le=6)
+    max_agent_calls: int | None = Field(default=None, ge=1, le=30)
+    token_budget: int | None = Field(default=None, ge=0, le=200000)
 
 
 class ActiveInput(BaseModel):
@@ -388,8 +397,73 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             {"id": row.id, "topic": row.topic, "status": row.status,
              "round": min(row.max_rounds, row.rounds_done + 1), "participants": members.get(row.id, [])}
             for row in active]
+        schedules.ensure_schedules(db, user.company_id)
+        db.commit()
+        schedule_rows = [{"kind": row.kind, "enabled": row.enabled,
+                          "next_run_at": row.next_run_at.isoformat() if row.next_run_at else None}
+                         for row in db.scalars(select(Schedule).where(Schedule.company_id == user.company_id)
+                                               .order_by(Schedule.id))]
         return {"generated_at": datetime.now(UTC).isoformat(), "emergency_stop": stopped,
-                "employees": result, "meetings": meeting_rows}
+                "employees": result, "meetings": meeting_rows, "schedules": schedule_rows}
+
+    # --- planlı operasyonlar (Faz 8) --------------------------------------------------------------
+
+    def schedule_or_404(db: Session, user: User, kind: str) -> Schedule:
+        schedules.ensure_schedules(db, user.company_id)
+        row = db.scalar(select(Schedule).where(Schedule.company_id == user.company_id, Schedule.kind == kind))
+        if row is None:
+            raise HTTPException(404, "Zamanlama bulunamadı")
+        return row
+
+    def schedule_view(row: Schedule) -> dict[str, object]:
+        return {"kind": row.kind, "label": schedules.LABELS[row.kind], "enabled": row.enabled, "hour": row.hour,
+                "minute": row.minute, "weekday": row.weekday, "timezone": row.timezone,
+                "max_agent_calls": row.max_agent_calls, "token_budget": row.token_budget,
+                "last_run_at": row.last_run_at.isoformat() if row.last_run_at else None,
+                "next_run_at": row.next_run_at.isoformat() if row.next_run_at else None}
+
+    def run_view(row: ScheduleRun) -> dict[str, object]:
+        return {"id": row.id, "period_key": row.period_key, "status": row.status, "goal_id": row.goal_id,
+                "meeting_id": row.meeting_id, "report": row.report, "note": row.note,
+                "created_at": row.created_at.isoformat()}
+
+    @router.get("/schedules")
+    def list_schedules(db: Db, user: Patron) -> list[dict[str, object]]:
+        schedules.ensure_schedules(db, user.company_id)
+        db.commit()
+        return [schedule_view(row) for row in db.scalars(
+            select(Schedule).where(Schedule.company_id == user.company_id).order_by(Schedule.id))]
+
+    @router.put("/schedules/{kind}")
+    def update_schedule(kind: str, payload: ScheduleInput, db: Db, user: Patron) -> dict[str, object]:
+        lock_operations(db)
+        row = schedule_or_404(db, user, kind)
+        try:
+            schedules.configure(db, "patron", row, enabled=payload.enabled, hour=payload.hour,
+                                minute=payload.minute, weekday=payload.weekday,
+                                max_agent_calls=payload.max_agent_calls, token_budget=payload.token_budget)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        db.commit()
+        return schedule_view(row)
+
+    @router.get("/schedules/{kind}/runs")
+    def schedule_runs(kind: str, db: Db, user: Patron) -> list[dict[str, object]]:
+        row = schedule_or_404(db, user, kind)
+        return [run_view(run) for run in db.scalars(select(ScheduleRun).where(ScheduleRun.schedule_id == row.id)
+                                                    .order_by(ScheduleRun.id.desc()).limit(30))]
+
+    @router.post("/schedules/{kind}/run-now", status_code=201)
+    def run_schedule_now(kind: str, db: Db, user: Patron) -> dict[str, object]:
+        lock_operations(db)
+        row = schedule_or_404(db, user, kind)
+        now = datetime.now(UTC)
+        run = schedules.execute_schedule(db, row, schedules.manual_key(now), now)
+        if run is None:
+            db.rollback()
+            raise HTTPException(409, "Bu zamanlama bu dakika içinde zaten çalıştırıldı")
+        db.commit()
+        return run_view(run)
 
     # --- toplantı odası (Faz 5) -------------------------------------------------------------------
 

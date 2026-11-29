@@ -16,7 +16,7 @@ from backend.llm_gateway import GatewayAgentProvider, LlmGateway, parse_ai_confi
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
-from backend import meetings, workforce
+from backend import meetings, schedules, workforce
 from backend.agent_provider import AgentProvider, MockAgentProvider
 
 logger = logging.getLogger("aisirket.worker")
@@ -86,7 +86,11 @@ def run_once(
         kind = db.get_one(Task, work[0]).kind if work else None
     if work is None:
         workforce.sweep(engine)  # toplantı görevlerini de mutabakata alır
-        return False
+        try:  # planlı operasyonlar: yalnız patronun açtığı zamanlamalar; hata worker'ı durdurmaz
+            return schedules.run_due_schedules(engine) > 0
+        except Exception as error:
+            log_event("schedule_tick_failed", error_type=type(error).__name__)
+            return False
     task_id, attempt = work
     log_event("task_claimed", task_id=task_id, attempt=attempt)
     if kind in meetings.KINDS:
