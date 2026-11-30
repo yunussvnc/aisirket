@@ -613,7 +613,7 @@ def test_goal_with_mock_groq_end_to_end(env, caplog):
     with Session(engine) as db:
         run = db.scalar(select(AgentRun))
         assert (run.provider, run.model, run.status, run.total_tokens) == ("groq", "llama-3.1-8b-instant", "ok", 1200)
-        assert run.reserved_tokens > 1200  # 2000 + istem baytları + 512
+        assert run.reserved_tokens > 1200  # MAX_OUTPUT_TOKENS (3500) + istem baytları + 512
         task_id = db.scalar(select(WorkItem.task_id))
         usage = db.get_one(ProviderUsage, task_id)
         assert (usage.status, usage.total_tokens, usage.prompt_tokens, usage.completion_tokens) == ("ok", 1200, 900, 300)
@@ -684,7 +684,7 @@ def test_invalid_model_output_is_a_fixed_error_and_does_not_trip_breaker(env):
     engine, client = env
     set_budget(engine)
     for content in ("düz metin", json.dumps({"result": "x", "extra": 1}), json.dumps({**GOOD, "result": ""}),
-                    json.dumps({**GOOD, "result": "a" * 3501}),
+                    json.dumps({**GOOD, "result": "a" * 20_001}),
                     json.dumps({**GOOD, "help_requests": [{"department": "Satış", "question": "q"}] * 3})):
         recorder = Recorder(completion(content))
         goal = new_goal(client)
@@ -705,7 +705,7 @@ def test_schema_invalid_output_records_safe_field_and_type_only(env):
     cases = (
         ("düz metin GİZLİ", "şema: json:json_invalid"),
         (json.dumps({"result": "x", "GİZLİ_ANAHTAR": 1}), "şema: ek_alan:extra_forbidden"),
-        (json.dumps({**GOOD, "result": "a" * 3501}), "şema: result:string_too_long"),
+        (json.dumps({**GOOD, "result": "a" * 20_001}), "şema: result:string_too_long"),
         (json.dumps({**GOOD, "help_requests": [{"department": "Satış", "question": "q"}] * 3}),
          "şema: help_requests:too_long"),
         (json.dumps({**GOOD, "tool_requests": [{"tool": "x", "arguments": {"GİZLİ": ["liste"]}}]}),
@@ -723,6 +723,34 @@ def test_schema_invalid_output_records_safe_field_and_type_only(env):
             assert diagnostic.error_message.startswith(expected), (content, diagnostic.error_message)
             assert "GİZLİ" not in diagnostic.error_message and "liste" not in diagnostic.error_message
             assert len(diagnostic.error_message) <= 256
+
+
+def test_long_result_is_accepted_and_shortened_with_visible_mark(env):
+    # Canlı hedef 13: model 3000 karakter hedefini aştı; kullanılabilir çıktı reddedilmek yerine kısaltılır.
+    from backend.llm_gateway import CUT_MARK, MAX_RESULT_CHARS
+    engine, _ = env
+    set_budget(engine)
+    request = AgentRequest("A", "r", "Satış", "lead_research", "sistem", "hedef", "görev")
+    with Session(engine) as db:
+        company = db.scalar(select(Company.id))
+        for index, length in enumerate((3000, 5000, 20_000)):
+            content = json.dumps({**GOOD, "result": "kelime " * (length // 7)})
+            provider = GatewayAgentProvider(gateway(Recorder(completion(content))))
+            reservation = provider.select(db, request, company, 999_200 + index)
+            result = provider.run_reserved(request, reservation)
+            assert result.status == "ok", length
+            body = result.text.split("\n")[0]
+            if length == 3000:
+                assert CUT_MARK not in body
+            else:
+                assert body.endswith(CUT_MARK) and len(body) <= len("[GROQ] ") + MAX_RESULT_CHARS
+                assert "kelime" + CUT_MARK in body  # kelime sınırında kesildi
+            assert not reservation.record.schema_invalid
+        # 20000 üstü ve kesik çıktı yine reddedilir
+        content = json.dumps({**GOOD, "result": "a" * 20_001})
+        provider = GatewayAgentProvider(gateway(Recorder(completion(content))))
+        reservation = provider.select(db, request, company, 999_210)
+        assert provider.run_reserved(request, reservation).status == "error"
 
 
 def test_server_failures_open_breaker_and_skip_provider_without_a_call(env):
@@ -1090,6 +1118,21 @@ def test_truncated_and_empty_outputs_get_readable_codes_and_keep_usage():
         assert outcome.usage is not None and outcome.usage.total_tokens == 2010  # tüketim yine hesaba girer
         assert SENTINEL not in repr(outcome)
         assert len(outcome.diagnostic.error_message) <= 256
+
+
+def test_output_token_limit_is_3500_and_truncated_agent_output_is_rejected(env):
+    from backend.llm_gateway import MAX_OUTPUT_TOKENS
+    assert MAX_OUTPUT_TOKENS == 3500
+    engine, _ = env
+    set_budget(engine)
+    request = AgentRequest("A", "r", "Satış", "lead_research", "sistem", "hedef", "görev")
+    recorder = Recorder(_bad_body('{"result": "kesik', "length", completion_tokens=3500))
+    with Session(engine) as db:
+        provider = GatewayAgentProvider(gateway(recorder))
+        reservation = provider.select(db, request, db.scalar(select(Company.id)), 999_300)
+        result = provider.run_reserved(request, reservation)
+    assert result.status == "error" and json.loads(recorder.requests[0].content)["max_tokens"] == 3500
+    assert reservation.record.outcome.diagnostic.error_code == "output_truncated"
 
 
 def test_normal_output_and_schema_errors_are_unchanged():

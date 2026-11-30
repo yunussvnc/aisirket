@@ -27,7 +27,7 @@ from backend.models import (
     AgentMessage, AgentProfile, AgentRun, AuditEvent, DailyTokenBudget, Department, Employee, Goal, GoalRun, ProviderUsage, Task,
     ToolCall, WorkDependency, WorkItem,
 )
-from backend.llm_gateway import fit_user_json, parse_preference
+from backend.llm_gateway import fit_text, fit_user_json, parse_preference
 from backend.memory import apply_decision, atlas_rules, relevant_memories, store_task_summary
 from backend.workflow import finish, lock_operations
 
@@ -42,22 +42,7 @@ MAX_TOOLS_PER_ITEM = 2
 OPEN_TOOL = ("requested", "running")
 
 
-CUT_MARK = " …[kısaltıldı]"
 INTERIM_MARK = "\n[ARA ÇIKTI: araç sonucu bekleniyor; nihai rapor takip öğesindedir]"
-
-
-def fit_text(text: str, limit: int) -> str:
-    """Metni sınıra sığdırır; kesilirse kelime sınırında kesip sona açık işaret koyar (işaret sınıra dahildir)."""
-    if len(text) <= limit:
-        return text
-    if limit < len(CUT_MARK):
-        return text[:max(0, limit)]  # işarete bile yer yok: düz kes
-    room = max(0, limit - len(CUT_MARK))
-    cut = text[:room]
-    space = max(cut.rfind(" "), cut.rfind("\n"))
-    if space > room - 40 and space > 0:
-        cut = cut[:space]
-    return cut.rstrip() + CUT_MARK
 
 
 def log_event(event: str, **fields: int | str | None) -> None:
@@ -811,7 +796,7 @@ PLAN_RULES = (
     '{"steps": [{"key": "küçük_harf_rakam_altçizgi (1-30)", "department": "listedeki tam departman adı", '
     '"skill": "izin verilen beceri adı", "title": "en çok 200 karakter", "instruction": "en çok 1000 karakter", '
     '"depends_on": ["yalnız önceki adımların key değerleri"]}], "notes": "en çok 500 karakter"}. '
-    "En az 1, en çok 8 adım üret. Bilgi uydurma, harici işlem (mesaj, satın alma, reklam, başvuru) önerme; "
+    "En az 1, en çok 8 adım üret (fazlası reddedilir); title ve instruction kısa tutulmalı, sınırı aşan metin kesilir. Bilgi uydurma, harici işlem (mesaj, satın alma, reklam, başvuru) önerme; "
     "araç çağırma. Yalnızca verilen departman ve becerileri kullan."
 )
 SUMMARY_RULES = (
@@ -844,21 +829,80 @@ class SummaryModel(BaseModel):
     approval_items: list[Annotated[str, Field(max_length=300)]] = Field(default_factory=list, max_length=5)
 
 
-def validate_plan(text: str, departments: set[str]) -> list[PlannedStep] | None:
-    """Katı doğrulama: şema, tekil key, mevcut departman, bilinen beceri, yalnız önceki adımlara bağımlılık."""
+PLAN_TEXT_LIMITS = {"title": 200, "instruction": 1000}
+PLAN_NOTES_LIMIT = 500
+PLAN_ERR_JSON = "plan: json geçersiz"
+PLAN_ERR_EXTRA = "plan: bilinmeyen alan"
+PLAN_ERR_TOO_MANY = f"plan: adım sayısı {MAX_PLAN_STEPS}'i aşıyor"
+PLAN_ERR_EMPTY = "plan: adım yok"
+PLAN_ERR_KEY = "plan: adım anahtarı geçersiz"
+PLAN_ERR_DEPS_COUNT = "plan: bağımlılık sayısı aşıyor"
+PLAN_ERR_SCHEMA = "plan: şema geçersiz"
+PLAN_ERR_DUP_KEY = "plan: tekrar eden adım anahtarı"
+PLAN_ERR_DEPARTMENT = "plan: bilinmeyen departman"
+PLAN_ERR_SKILL = "plan: bilinmeyen beceri"
+PLAN_ERR_DEPENDENCY = "plan: bağımlılık döngüsü veya ileri/bilinmeyen adım"
+
+
+def _shorten_plan_texts(data: object) -> None:
+    """Anlamı bozmayan uzunluk aşımlarını (başlık, talimat, not) kelime sınırında kısaltır; yapıya dokunmaz."""
+    if not isinstance(data, dict):
+        return
+    if isinstance(data.get("notes"), str):
+        data["notes"] = fit_text(data["notes"], PLAN_NOTES_LIMIT)
+    steps = data.get("steps")
+    if isinstance(steps, list):
+        for entry in steps:
+            if isinstance(entry, dict):
+                for field, limit in PLAN_TEXT_LIMITS.items():
+                    if isinstance(entry.get(field), str):
+                        entry[field] = fit_text(entry[field], limit)
+
+
+def _plan_schema_code(error: ValidationError) -> str:
+    """Pydantic hatasını sabit, model metni içermeyen bir nedene çevirir (yalnız ilk hata)."""
+    first = error.errors()[0]
+    loc, kind = first.get("loc") or (), str(first.get("type"))
+    if kind == "extra_forbidden":
+        return PLAN_ERR_EXTRA
+    if loc == ("steps",):
+        return PLAN_ERR_TOO_MANY if kind == "too_long" else PLAN_ERR_EMPTY if kind == "too_short" else PLAN_ERR_SCHEMA
+    if len(loc) >= 3 and loc[2] == "key":
+        return PLAN_ERR_KEY
+    if len(loc) >= 3 and loc[2] == "depends_on" and kind == "too_long":
+        return PLAN_ERR_DEPS_COUNT
+    return PLAN_ERR_SCHEMA
+
+
+def validate_plan(text: str, departments: set[str]) -> tuple[list[PlannedStep] | None, str | None]:
+    """Doğrulama: (adımlar, None) veya (None, sabit ret nedeni). Başlık/talimat/not uzunluk aşımı kısaltılarak kabul
+    edilir; adım sayısı, anahtar, departman, beceri ve bağımlılık hataları reddedilir (adım kırpmak iş kapsamını
+    sessizce değiştirirdi)."""
     try:
-        parsed = PlanModel.model_validate_json(text)
-    except ValidationError:
-        return None
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        return None, PLAN_ERR_JSON
+    if not isinstance(data, dict):
+        return None, PLAN_ERR_JSON
+    _shorten_plan_texts(data)
+    try:
+        parsed = PlanModel.model_validate(data)
+    except ValidationError as error:
+        return None, _plan_schema_code(error)
     skills, seen, steps = known_skills(), set[str](), []
     for step in parsed.steps:
-        if (step.key in seen or step.department not in departments or step.skill not in skills
-                or len(set(step.depends_on)) != len(step.depends_on) or not set(step.depends_on) <= seen):
-            return None  # ileri/döngüsel/bilinmeyen bağımlılık da burada reddedilir
+        if step.key in seen:
+            return None, PLAN_ERR_DUP_KEY
+        if step.department not in departments:
+            return None, PLAN_ERR_DEPARTMENT
+        if step.skill not in skills:
+            return None, PLAN_ERR_SKILL
+        if len(set(step.depends_on)) != len(step.depends_on) or not set(step.depends_on) <= seen:
+            return None, PLAN_ERR_DEPENDENCY  # ileri/döngüsel/bilinmeyen bağımlılık
         seen.add(step.key)
         steps.append(PlannedStep(step.key, step.department, step.skill, step.title, step.instruction,
                                  tuple(step.depends_on)))
-    return steps
+    return steps, None
 
 
 def _reserve_json(db: Session, run: GoalRun, provider: JsonProvider, task_id: int, atlas: Employee | None,
@@ -968,9 +1012,10 @@ def plan_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: in
         departments = set(db.scalars(select(Department.name).where(Department.company_id == goal.company_id)))
     # B: model çağrısı (işlem dışında)
     result = _call_json(llm, reservation, system, user, PLAN_OUTPUT_TOKENS)
-    steps = validate_plan(result.text, departments) if result.status == "ok" and result.text else None
+    steps, reject = validate_plan(result.text, departments) if result.status == "ok" and result.text else (None, None)
     if result.status == "ok" and steps is None:
-        llm.mark_invalid(reservation)
+        reject = reject or PLAN_ERR_JSON  # boş metin
+        llm.mark_invalid(reservation, reject)
     # C: sonuç, muhasebe ve öğeler
     with Session(engine) as db, db.begin():
         lock_operations(db)
@@ -986,7 +1031,8 @@ def plan_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: in
         if steps is not None:
             plan(db, task, attempt, steps, result.source, None)
         else:
-            plan(db, task, attempt, note=REASON_FAILED if result.status != "ok" else REASON_INVALID)
+            plan(db, task, attempt, note=REASON_FAILED if result.status != "ok"
+                 else f"{REASON_INVALID} Neden: {reject}.")
 
 
 def summary_prompt(db: Session, goal: Goal) -> tuple[str, str]:

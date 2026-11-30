@@ -13,7 +13,7 @@ from backend import workforce
 from backend.agent_provider import MockAgentProvider
 from backend.agents import PermissionDenied
 from backend.api import create_app
-from backend.llm_gateway import GatewayAgentProvider, LlmGateway, parse_ai_config
+from backend.llm_gateway import CUT_MARK, GatewayAgentProvider, LlmGateway, parse_ai_config
 from backend.models import (
     AgentProfile, AgentRun, Company, GoalRun, ProviderUsage, Task, User, WorkDependency, WorkItem,
 )
@@ -125,37 +125,68 @@ def test_valid_llm_plan_creates_items_and_dependencies(env):
         assert db.scalar(select(WorkDependency.work_item_id).limit(1)) is not None
 
 
-@pytest.mark.parametrize("label,bad", [
-    ("bilinmeyen_departman", {"steps": [step("a", "Uydurma Departman")]}),
-    ("bilinmeyen_beceri", {"steps": [step("a", skill="hack_the_planet")]}),
-    ("ileri_bagimlilik", {"steps": [step("a", depends_on=["b"]), step("b")]}),
-    ("dongusel", {"steps": [step("a", depends_on=["b"]), step("b", depends_on=["a"])]}),
-    ("kendine_bagimli", {"steps": [step("a", depends_on=["a"])]}),
-    ("cok_adim", {"steps": [step(f"s{i}") for i in range(9)]}),
-    ("bos_adim", {"steps": []}),
-    ("kotu_anahtar", {"steps": [step("Büyük-Harf")]}),
-    ("uzun_anahtar", {"steps": [step("a" * 31)]}),
-    ("tekrar_anahtar", {"steps": [step("a"), step("a")]}),
-    ("adim_fazla_alan", {"steps": [step("a", external_execution=True)]}),
-    ("ust_fazla_alan", {"steps": [step("a")], "extra": 1}),
-    ("uzun_baslik", {"steps": [{**step("a"), "title": "x" * 201}]}),
-    ("uzun_not", {"steps": [step("a")], "notes": "x" * 501}),
-    ("json_degil", "bu bir plan değildir"),
+@pytest.mark.parametrize("label,bad,code", [
+    ("bilinmeyen_departman", {"steps": [step("a", "Uydurma Departman")]}, workforce.PLAN_ERR_DEPARTMENT),
+    ("bilinmeyen_beceri", {"steps": [step("a", skill="hack_the_planet")]}, workforce.PLAN_ERR_SKILL),
+    ("ileri_bagimlilik", {"steps": [step("a", depends_on=["b"]), step("b")]}, workforce.PLAN_ERR_DEPENDENCY),
+    ("dongusel", {"steps": [step("a", depends_on=["b"]), step("b", depends_on=["a"])]}, workforce.PLAN_ERR_DEPENDENCY),
+    ("kendine_bagimli", {"steps": [step("a", depends_on=["a"])]}, workforce.PLAN_ERR_DEPENDENCY),
+    ("tekrar_bagimlilik", {"steps": [step("a"), step("b", depends_on=["a", "a"])]}, workforce.PLAN_ERR_DEPENDENCY),
+    ("cok_adim", {"steps": [step(f"s{i}") for i in range(9)]}, workforce.PLAN_ERR_TOO_MANY),
+    ("bos_adim", {"steps": []}, workforce.PLAN_ERR_EMPTY),
+    ("kotu_anahtar", {"steps": [step("Büyük-Harf")]}, workforce.PLAN_ERR_KEY),
+    ("uzun_anahtar", {"steps": [step("a" * 31)]}, workforce.PLAN_ERR_KEY),
+    ("tekrar_anahtar", {"steps": [step("a"), step("a")]}, workforce.PLAN_ERR_DUP_KEY),
+    ("adim_fazla_alan", {"steps": [step("a", external_execution=True)]}, workforce.PLAN_ERR_EXTRA),
+    ("ust_fazla_alan", {"steps": [step("a")], "extra": 1}, workforce.PLAN_ERR_EXTRA),
+    ("json_degil", "bu bir plan değildir", workforce.PLAN_ERR_JSON),
+    ("json_liste", "[1, 2]", workforce.PLAN_ERR_JSON),
+    ("adim_liste_degil", {"steps": "x"}, workforce.PLAN_ERR_SCHEMA),
 ])
-def test_invalid_llm_plans_fall_back_to_mock_with_safe_note(env, label, bad):
+def test_invalid_llm_plans_fall_back_to_mock_with_safe_note(env, label, bad, code):
     engine, client = env
     set_budget(engine)
     router = Router(plan=bad)
     goal = new_goal(client)
     assert run_once(engine, agents=router.provider())
     info = detail(client, goal)
-    assert info["plan_source"] == "MOCK" and info["plan_note"] == workforce.REASON_INVALID
+    assert info["plan_source"] == "MOCK" and info["plan_note"] == f"{workforce.REASON_INVALID} Neden: {code}."
     assert [item["key"] for item in info["items"]] == ["research"]  # deterministik MOCK plan
     assert str(bad)[:20] not in (info["plan_note"] or "")
     with Session(engine) as db:
         usage = db.scalar(select(ProviderUsage).join(Task).where(Task.kind == workforce.ORCHESTRATE))
         assert usage.status == "invalid_response" and usage.total_tokens == 1000
+        assert (usage.error_code, usage.error_message) == ("schema_invalid", code)
     assert info["usage"]["tokens_used"] == 1000  # çağrı yapıldı; tüketim hesaba yazıldı
+
+
+def test_overlong_plan_texts_are_shortened_not_rejected(env):
+    engine, client = env
+    set_budget(engine)
+    long_step = {**step("research"), "title": "başlık " * 60, "instruction": "uzun talimat metni " * 120}
+    router = Router(plan={"steps": [long_step], "notes": "not " * 400})
+    goal = new_goal(client)
+    assert run_once(engine, agents=router.provider())
+    info = detail(client, goal)
+    assert info["plan_source"] == "GROQ" and info["plan_note"] is None
+    (item,) = info["items"]
+    assert len(item["title"]) <= 200 and item["title"].endswith(CUT_MARK)
+    with Session(engine) as db:
+        instruction = db.scalar(select(WorkItem.instruction))
+        assert len(instruction) <= 1000 and instruction.endswith(CUT_MARK)
+        usage = db.scalar(select(ProviderUsage).join(Task).where(Task.kind == workforce.ORCHESTRATE))
+        assert usage.status == "ok" and usage.error_code is None
+
+
+def test_validate_plan_returns_steps_or_reason():
+    departments = {"Satış"}
+    steps, reason = workforce.validate_plan(json.dumps({"steps": [step("a")]}), departments)
+    assert reason is None and [s.key for s in steps] == ["a"]
+    assert workforce.validate_plan("{", departments) == (None, workforce.PLAN_ERR_JSON)
+    assert workforce.validate_plan(json.dumps({"steps": [step("a", "Yok")]}), departments) == (
+        None, workforce.PLAN_ERR_DEPARTMENT)
+    long_steps, _ = workforce.validate_plan(json.dumps({"steps": [{**step("a"), "instruction": "x" * 5000}]}), departments)
+    assert long_steps is not None and len(long_steps[0].instruction) == 1000
 
 
 def test_failed_refused_and_unusable_provider_fall_back_to_mock(env):
