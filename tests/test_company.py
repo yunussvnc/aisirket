@@ -374,7 +374,7 @@ def test_evren_worker_assignment_and_audit(database):
         assert not run_once(engine, evren=mock_evren)
         assert request_count == 1
         usage = client.get(f"/api/goals/{goal}/provider-usage").json()
-        assert usage[0]["status"] == "ok" and usage[0]["total_tokens"] == 250
+        assert usage[0]["status"] == "ok" and usage[0]["total_tokens"] == 250 and usage[0]["provider"] == "EVREN"
         assignments = client.get(f"/api/goals/{goal}/assignments").json()
         assert [row["department"] for row in assignments] == ["Pazarlama", "Finans"]
         budgets = client.get("/api/token-budgets").raise_for_status().json()

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from backend import site_service, site_texts, tools
 from backend.agents import HUMAN_ONLY, PermissionDenied, effective_tools, require_human
 from backend.api import create_app
-from backend.models import AgentProfile, Company, Employee, Lead, OutreachDraft, SiteAudit, SiteRedesign, User
+from backend.models import AgentProfile, Company, Employee, Lead, OutreachDraft, SiteAudit, SiteRedesign, ToolCall, User
 from backend.security import hash_password
 from backend.seed import seed
 from backend.site_fetch import Politeness, SiteFetcher
@@ -341,14 +341,27 @@ def test_audit_tool_respects_goal_tool_limit(env):
     assert statuses.count("done") == 1 and "denied" in statuses
 
 
+def test_no_url_audit_request_is_denied_without_consuming_tool_limit(env):
+    engine, client, _ = env
+    no_url = add_business(client, "Sitesiz Salon", website=None)
+    with_url = add_business(client)
+    provider = ask(("web.audit_site", {"business_id": no_url}), ("web.audit_site", {"business_id": with_url}))
+    goal = start(client, engine, provider, max_tool_calls=1)
+    rows = calls_of(engine, goal)
+    assert ("web.audit_site", "denied", "no_url") in rows and ("web.audit_site", "done", None) in rows
+    with Session(engine) as db:
+        denied = db.scalar(select(ToolCall).where(ToolCall.goal_id == goal, ToolCall.status == "denied"))
+        assert denied.task_id is None and "web adresi yok" in denied.result_summary
+
+
 def test_audit_tool_scope_and_failures(env):
     engine, client, other = env
     foreign = add_business(other, "Başkasının İşletmesi")
     assert calls_of(engine, start(client, engine, ask(("web.audit_site", {"business_id": foreign})))) == [
-        ("web.audit_site", "failed", "not_found")]
+        ("web.audit_site", "denied", "not_found")]  # ön kontrol: iş kuyruğa girmez
     no_url = add_business(client, "Sitesiz Salon", website=None)
     assert calls_of(engine, start(client, engine, ask(("web.audit_site", {"business_id": no_url})))) == [
-        ("web.audit_site", "failed", "no_url")]
+        ("web.audit_site", "denied", "no_url")]
     assert calls_of(engine, start(client, engine, ask(("web.audit_site", {"business_id": "x"})))) == [
         ("web.audit_site", "denied", "invalid_arguments")]
     inner = add_business(client, "İç Ağ Salonu", website="https://ic.example/")

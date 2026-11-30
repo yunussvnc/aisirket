@@ -132,7 +132,7 @@ def local_day_window(schedule: Schedule, now: datetime) -> tuple[datetime, datet
 def ensure_schedules(db: Session, company_id: int) -> None:
     """Eksik zamanlamaları KAPALI olarak oluşturur; var olanlara dokunmaz (idempotent)."""
     rows = [{"company_id": company_id, "kind": kind, "enabled": False, "hour": hour, "minute": minute,
-             "weekday": weekday, "timezone": DEFAULT_TIMEZONE, "max_agent_calls": 8, "token_budget": 30000}
+             "weekday": weekday, "timezone": DEFAULT_TIMEZONE, "max_agent_calls": 8, "token_budget": 120000}
             for kind, (hour, minute, weekday) in DEFAULTS.items()]
     db.execute(pg_insert(Schedule).values(rows).on_conflict_do_nothing(index_elements=["company_id", "kind"]))
     db.flush()

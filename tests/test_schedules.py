@@ -79,6 +79,7 @@ def test_defaults_disabled_and_nothing_runs(env):
     assert [row["kind"] for row in rows] == list(KINDS)
     assert all(row["enabled"] is False and row["next_run_at"] is None for row in rows)
     assert all(row["timezone"] == "Europe/Istanbul" for row in rows)
+    assert all(row["token_budget"] == 120000 for row in rows)  # hedef API varsayılanıyla tutarlı
     assert client.get("/api/workforce/schedules").json() == rows  # idempotent
     assert count(engine, Schedule) == 6
     assert schedules.run_due_schedules(engine, NOW + timedelta(days=30)) == 0

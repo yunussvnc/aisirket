@@ -333,6 +333,20 @@ def test_invalid_summary_leaves_deterministic_report_with_reason(env, router, re
     assert sum("sentezi patron onayına sunuldu" in row["body"] for row in messages) == 1
 
 
+@pytest.mark.parametrize("summary,code", [("düz metin", "özet: json geçersiz"),
+                                          ({"summary": "x", "extra": 1}, "özet: şema geçersiz")])
+def test_invalid_summary_records_fixed_reason(env, summary, code):
+    engine, client = env
+    set_budget(engine)
+    goal = new_goal(client)
+    drain(engine, Router(summary=summary).provider())
+    info = detail(client, goal)
+    assert f"Neden: {code}." in info["final_report"] and "düz metin" not in info["final_report"]
+    with Session(engine) as db:
+        usage = db.scalar(select(ProviderUsage).join(Task).where(Task.kind == workforce.SYNTHESIZE))
+        assert (usage.error_code, usage.error_message) == ("schema_invalid", code)
+
+
 def test_failed_summary_call_still_reaches_approval_once(env):
     engine, client = env
 

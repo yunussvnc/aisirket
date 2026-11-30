@@ -27,7 +27,7 @@ from backend.models import (
     AgentMessage, AgentProfile, AgentRun, AuditEvent, DailyTokenBudget, Department, Employee, Goal, GoalRun, ProviderUsage, Task,
     ToolCall, WorkDependency, WorkItem,
 )
-from backend.llm_gateway import fit_text, fit_user_json, parse_preference
+from backend.llm_gateway import fit_text, fit_user_json, json_reject_reason, parse_preference
 from backend.memory import apply_decision, atlas_rules, relevant_memories, store_task_summary
 from backend.workflow import finish, lock_operations
 
@@ -398,6 +398,9 @@ def company_token_budget_missing(db: Session, company_id: int) -> bool:
     return budget is None or budget.limit_tokens <= 0
 
 
+RESERVATION_WAIT_SECONDS = 45
+
+
 class TransientRefusal(str):
     """Çağrı gönderilmeden önceki geçici ret (devre kesici/kota/eşzamanlılık); görev yeniden kuyruğa alınır."""
 
@@ -431,6 +434,12 @@ def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, p
         reservation = Reservation(provider.name, provider.model, provider.reserve_tokens)
     reserve = reservation.tokens
     if run.tokens_used + run.tokens_reserved + reserve > run.token_budget:
+        if run.tokens_reserved > 0 and run.tokens_used + reserve <= run.token_budget:
+            # Yalnız diğer öğelerin rezervasyonu engelliyor: rezervasyon boşalınca sığar; çağrı yapılmadı, en çok 3 deneme.
+            waiting = TransientRefusal("Hedefin token bütçesi yetersiz (diğer çağrıların rezervasyonu bekleniyor).")
+            # Diğer çağrılar 20-60 sn sürer; 2/4 sn geri çekilme denemeleri boşa harcar.
+            waiting.retry_at = datetime.now(UTC) + timedelta(seconds=RESERVATION_WAIT_SECONDS)
+            return None, waiting
         return None, "Hedefin token bütçesi yetersiz."
     if reserve:
         if _employee_used_today(db, profile.employee_id) + reserve > profile.daily_token_limit:
@@ -652,6 +661,8 @@ def request_tools(db: Session, run: GoalRun, item: WorkItem, requests: tuple[Too
                 code = "limit_reached"
             elif tool.executes and item.depth + 1 > run.max_depth:
                 code = "depth_limit"
+            elif tool.id == "web.audit_site":
+                code = tools.precheck_audit(db, run.company_id, parsed)  # kayıt yok/web adresi yok: iş kuyruğa girmez
         if code is not None or tool is None:
             call.error_code, call.result_summary, call.finished_at = code, tools.reason(code or "unknown_tool"), now
             db.add(call)
@@ -1096,11 +1107,16 @@ def synthesize_task(engine: Engine, provider: AgentProvider, task_id: int, attem
         goal_id = goal.id
     result = _call_json(llm, reservation, system, user, SUMMARY_OUTPUT_TOKENS)
     parsed = None
+    summary_reject = None
     if result.status == "ok" and result.text:
         try:
             parsed = SummaryModel.model_validate_json(result.text)
-        except ValidationError:
-            llm.mark_invalid(reservation)
+        except ValidationError as error:
+            summary_reject = json_reject_reason("özet", error)
+            llm.mark_invalid(reservation, summary_reject)
+    elif result.status == "ok":
+        summary_reject = "özet: json geçersiz"  # boş metin
+        llm.mark_invalid(reservation, summary_reject)
     with Session(engine) as db, db.begin():
         lock_operations(db)
         task = locked_task(db, task_id, attempt)
@@ -1114,7 +1130,7 @@ def synthesize_task(engine: Engine, provider: AgentProvider, task_id: int, attem
         if parsed is not None:
             synthesize(db, task, attempt, format_summary(parsed, result.source))
         else:
-            reason = SUMMARY_FAILED if result.status != "ok" else SUMMARY_INVALID
+            reason = SUMMARY_FAILED if result.status != "ok" else f"{SUMMARY_INVALID} Neden: {summary_reject}."
             synthesize(db, task, attempt, f"## Atlas yönetici özeti\n- {reason}")
 
 

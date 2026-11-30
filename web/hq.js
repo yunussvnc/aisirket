@@ -71,9 +71,14 @@
     return fallback;
   });
 
+  // Gerçek sağlayıcı etiketi (OPENROUTER, NIM, GROQ, GEMINI, OLLAMA, EVREN...); kayıt eskiyse EVREN varsayılır.
+  const providerLabel = (usage) => String(usage?.provider || "EVREN").toUpperCase();
+  const LOCAL_SOURCES = new Set(["MOCK", "OLLAMA"]);
+  const isRemotePlan = (source) => Boolean(source) && !LOCAL_SOURCES.has(source);
+
   function parsePlan(result) {
     if (!result) return null;
-    const match = /^\[(MOCK|OLLAMA|EVREN)\] (\{.*)$/s.exec(result);
+    const match = /^\[([A-Z][A-Z0-9_]{1,23})\] (\{.*)$/s.exec(result);
     if (!match) return null;
     try {
       const data = JSON.parse(match[2]);
@@ -681,7 +686,7 @@
           title: `${assignment.department} · ${ASSIGN_STATUS[assignment.status] || assignment.status}`, body: assignment.instruction, tag: "#" + goal.id});
       }
       for (const usage of hq.usage.get(goal.id) || []) {
-        items.push({tone: usage.status === "ok" ? "cyan" : "amber", title: `EVREN · ${usage.model}`,
+        items.push({tone: usage.status === "ok" ? "cyan" : "amber", title: `${providerLabel(usage)} · ${usage.model}`,
           body: usage.status === "ok" ? `Gerçek yanıt · ${usage.total_tokens ?? "?"} token` : `Durum: ${usage.status}`, tag: "#" + goal.id});
       }
       const messages = hq.wfMessages.get(goal.id) || [];
@@ -821,7 +826,7 @@
     const usage = [...hq.usage.entries()].flatMap(([goalId, rows]) => rows.map((row) => ({...row, goalId})));
     const apiRoot = $("#hq-api");
     if (!usage.length) {
-      apiRoot.replaceChildren(h("p", "muted", "Son hedeflerde kayıtlı sağlayıcı (EVREN) çağrısı yok. Planlar yerel planlayıcıyla (MOCK/Ollama) üretildi."));
+      apiRoot.replaceChildren(h("p", "muted", "Son hedeflerde kayıtlı uzak sağlayıcı çağrısı yok. Planlar yerel planlayıcıyla (MOCK/Ollama) üretildi."));
       return;
     }
     const table = h("table", "data-table");
@@ -830,7 +835,7 @@
     table.append(head);
     for (const row of usage) {
       const tr = h("tr");
-      for (const value of ["#" + row.goalId, row.model, row.status === "ok" ? "Gerçek yanıt" : row.status, row.prompt_tokens ?? "?", row.completion_tokens ?? "?", row.total_tokens ?? "bilinmiyor"]) tr.append(h("td", "", String(value)));
+      for (const value of ["#" + row.goalId, `${providerLabel(row)} · ${row.model}`, row.status === "ok" ? "Gerçek yanıt" : row.status, row.prompt_tokens ?? "?", row.completion_tokens ?? "?", row.total_tokens ?? "bilinmiyor"]) tr.append(h("td", "", String(value)));
       table.append(tr);
     }
     const wrap = h("div", "table-wrap");
@@ -1030,8 +1035,8 @@
         const rows = [];
         for (const goal of hq.goals.slice(0, 10)) for (const t of goal.tasks) {
           if (!t.result) continue;
-          const plan = parsePlan(t.result);
-          rows.push(detailRow(`#${goal.id} · ${TASK_KIND[t.kind] || t.kind}`, plan ? plan.steps.map((s) => `${s.department}: ${s.action}`).join(" · ") : t.result, plan?.source === "EVREN" ? "cyan" : "muted", plan?.source));
+          const plan = t.kind === "mock_plan" ? parsePlan(t.result) : null;
+          rows.push(detailRow(`#${goal.id} · ${TASK_KIND[t.kind] || t.kind}`, plan ? plan.steps.map((s) => `${s.department}: ${s.action}`).join(" · ") : t.result, isRemotePlan(plan?.source) ? "cyan" : "muted", plan?.source));
         }
         return [listOf(rows, "Henüz rapor üretilmedi.")];
       }
@@ -1045,7 +1050,7 @@
         const plans = allTasks().filter((t) => t.kind === "mock_plan");
         extra.push(["Planlanan hedef", plans.filter((t) => t.status === "done").length, "cyan"]);
         const sources = plans.map((t) => parsePlan(t.result)?.source).filter(Boolean);
-        extra.push(["EVREN planı", sources.filter((s) => s === "EVREN").length, "violet"], ["Yerel plan", sources.filter((s) => s !== "EVREN").length, "muted"]);
+        extra.push(["Uzak model planı", sources.filter(isRemotePlan).length, "violet"], ["Yerel plan", sources.filter((s) => !isRemotePlan(s)).length, "muted"]);
       }
       return [performance(assignments, extra), h("p", "source", "Performans değerleri kayıtlı görev sonuçlarından hesaplanır; boş değerler henüz veri olmadığını gösterir.")];
     };

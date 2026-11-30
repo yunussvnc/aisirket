@@ -21,10 +21,10 @@ from backend.models import (
 
 class GoalInput(BaseModel):
     instruction: str = Field(min_length=1, max_length=2000, pattern=r"\S")
-    max_agent_calls: int = Field(default=12, ge=1, le=30)
+    max_agent_calls: int = Field(default=16, ge=1, le=30)
     max_messages: int = Field(default=40, ge=1, le=200)
-    token_budget: int = Field(default=60000, ge=0, le=500000)
-    max_tool_calls: int = Field(default=6, ge=0, le=20)
+    token_budget: int = Field(default=120000, ge=0, le=500000)
+    max_tool_calls: int = Field(default=8, ge=0, le=20)
 
 
 class ToolDecisionInput(BaseModel):
