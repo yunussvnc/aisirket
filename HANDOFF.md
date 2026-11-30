@@ -1,5 +1,25 @@
 # Devam noktası
 
+30 Kasım 2026 öğleden sonra (Claude): **Canlı kabul hedef 8 ve 9, üç düzeltme.**
+- PR #7 (`6738ea1`, Atlas plan 5000 / özet 2000 çıktı tokenı) birleştirildi, onaylı paketle
+  ([koşu 46388837439](https://github.com/yunussvnc/aisirket/actions/runs/46388837439)) Oracle'a
+  dağıtıldı. Hedef 8: Atlas planı ve özeti OpenRouter `claude-haiku-5.5` ile `ok` (3785 / 1835
+  token, LLM planı 7 iş öğesi); NIM Nemotron çalışan çağrıları 3/3 `output_truncated`. Toplam
+  16.274 token. Neden: Nemotron düşünmesi 2000 çıktı sınırını tüketiyor (sonda: düşünme açık
+  1512, kapalı 297 çıktı tokenı, JSON geçerli).
+- PR #8 (`c7b68e3`): yalnız NIM + Nemotron modellerine
+  `chat_template_kwargs.enable_thinking=false`. Onaylı paket
+  ([koşu 46393899778](https://github.com/yunussvnc/aisirket/actions/runs/46393899778)) dağıtıldı;
+  web/worker `c7b68e3`, restart 0, sağlık ok. Hedef 9: Atlas plan/özet `ok` (3607 / 1726);
+  NIM çağrısı kesilmedi (2534 token) ama yanıt AgentOutput şemasına uymadı, `error_code` boş.
+  İlk başarısız iş öğesi diğer altı öğeyi iptal etti; toplam 7.867 token. Aynı model ve
+  gerçek build_prompt ile yerel sondada 3 rol de şemaya uydu (tekrar üretilemedi).
+- PR #9 (`483e7c1`): şema hatasında `error_code=schema_invalid` ve yalnız bilinen alan adı +
+  pydantic hata türü kaydedilir (model metni/değer yok). 196 test, Ruff, CI geçti.
+  **Üretime dağıtılmadı**: onaylı paket tetiklemesi izin denetleyicisince reddedildi;
+  üretim `c7b68e3` üzerinde. Sıradaki: `483e7c1` onaylı paket + dağıtım, hedef 10 ile
+  canlı kabul, `schema_invalid` mesajına göre düzeltme. Hedef 8/9 kayıtları silinmez.
+
 30 Kasım 2026: **EVREN canlı doğrulama.** Hesap ve arka uç çalışıyor: üç kontrollü
 istek (curl `thinking:false`; uygulama istemcisi thinking'li ve thinking'siz) HTTP 200,
 0 CR; önceki isteğin sorgusu `execution_terminal=success, charge_terminal=true,
