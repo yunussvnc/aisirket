@@ -274,7 +274,10 @@ def test_invalid_conclude_json_falls_back_to_deterministic_minutes(env, bad):
     info = detail(client, meeting)
     assert router.hits == ["turn"] * 2 + ["conclude"]  # yalnız Atlas var, 2 tur
     assert info["status"] == "concluded" and info["source"] == "MOCK" and info["summary"].startswith("[MOCK]")
-    assert meetings.REASON_INVALID in info["note"]
+    assert meetings.REASON_INVALID in info["note"] and "Neden: toplantı sonucu: " in info["note"]
+    with Session(engine) as db:
+        usage = db.scalar(select(ProviderUsage).join(Task).where(Task.kind == meetings.CONCLUDE))
+        assert usage.error_code == "schema_invalid" and usage.error_message.startswith("toplantı sonucu: ")
     assert [(row["kind"], row["requires_patron"]) for row in info["decisions"]] == [("approval_required", True)]
     assert info["usage"]["tokens_reserved"] == 0 and info["usage"]["tokens_used"] == 3000  # çağrılar hesaba yazıldı
 
@@ -288,7 +291,7 @@ def test_failed_and_invalid_turn_calls_are_recorded_and_meeting_continues(env):
     info = detail(client, meeting)
     assert info["status"] == "concluded" and len(turns_of(info)) == 2
     assert all(turn["content"].startswith("[HATA]") and meetings.REASON_INVALID in turn["content"]
-               for turn in turns_of(info))
+               and "Neden: toplantı: json geçersiz." in turn["content"] for turn in turns_of(info))
     other = new_meeting(client)
     failing = Router(status=500)
     drain(engine, failing.provider())

@@ -656,7 +656,7 @@ def test_l4_provider_reporting_more_tokens_than_reserved_is_accounted_but_reject
     engine, client = env
     set_budget(engine)
     recorder = Recorder(completion(GOOD, prompt=40_000, completion_tokens=100))
-    goal = new_goal(client)
+    goal = new_goal(client, token_budget=60000)  # gateway günlük sınırı bu testte üç çağrıya göre ayarlı
     drain(engine, GatewayAgentProvider(gateway(recorder)))
     detail = client.get(f"/api/workforce/goals/{goal}").json()
     item = detail["items"][0]

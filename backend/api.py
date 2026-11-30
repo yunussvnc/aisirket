@@ -308,7 +308,7 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
             Goal.id == goal_id, Goal.company_id == user.company_id
         ))
         return [
-            {"model": row.model, "status": row.status, "prompt_tokens": row.prompt_tokens,
+            {"provider": (row.provider or "evren").upper(), "model": row.model, "status": row.status, "prompt_tokens": row.prompt_tokens,
              "completion_tokens": row.completion_tokens, "total_tokens": row.total_tokens,
              "http_status": row.http_status, "request_id": row.request_id,
              "error_code": row.error_code, "error_message": row.error_message}

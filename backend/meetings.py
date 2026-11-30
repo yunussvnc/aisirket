@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from backend.agent_provider import AgentProvider, JsonProvider, JsonResult, Reservation
 from backend.agents import ensure_profiles, require_human
-from backend.llm_gateway import fit_user_json
+from backend.llm_gateway import fit_user_json, json_reject_reason
 from backend.memory import FOLD, relevant_memories
 from backend.models import (
     AgentProfile, AuditEvent, Employee, Goal, GoalRun, Meeting, MeetingDecision, MeetingParticipant, MeetingTurn,
@@ -359,6 +359,15 @@ def validate_conclusion(text: str, names: dict[str, int | None]) -> tuple[str, l
     return summary, drafts
 
 
+def conclusion_reject_reason(text: str) -> str:
+    """validate_conclusion reddinin sabit nedeni (model metni içermez)."""
+    try:
+        ConcludeModel.model_validate_json(text)
+    except ValidationError as error:
+        return json_reject_reason("toplantı sonucu", error)
+    return "toplantı sonucu: özet boş"
+
+
 # --- yürütme -------------------------------------------------------------------------------------
 
 def _locked_meeting(db: Session, meeting_id: int | None) -> Meeting | None:
@@ -533,11 +542,16 @@ def turn_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: in
     # B: model çağrısı (işlem dışında)
     result = _call_json(llm, reservation, system, user, TURN_OUTPUT_TOKENS)
     parsed = None
+    turn_reject = None
     if result.status == "ok" and result.text:
         try:
             parsed = TurnModel.model_validate_json(result.text)
-        except ValidationError:
-            llm.mark_invalid(reservation)
+        except ValidationError as error:
+            turn_reject = json_reject_reason("toplantı", error)
+            llm.mark_invalid(reservation, turn_reject)
+    elif result.status == "ok":
+        turn_reject = "toplantı: json geçersiz"
+        llm.mark_invalid(reservation, turn_reject)
     # C: sonuç, muhasebe ve sonraki görev
     with Session(engine) as db, db.begin():
         lock_operations(db)
@@ -555,7 +569,7 @@ def turn_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: in
         if parsed is not None:
             content, source = neutralise(parsed.view, 1200) or "(boş görüş)", result.source
         else:
-            reason = REASON_FAILED if result.status != "ok" else REASON_INVALID
+            reason = REASON_FAILED if result.status != "ok" else f"{REASON_INVALID} Neden: {turn_reject}."
             content, source = f"[HATA] Görüş alınamadı: {reason}", result.source
         _record_turn(db, meeting, task, attempt, round_no, employee, content, source, order)
 
@@ -621,8 +635,10 @@ def conclude_task(engine: Engine, provider: AgentProvider, task_id: int, attempt
         names = participant_names(db, meeting.id)
     result = _call_json(llm, reservation, system, user, CONCLUDE_OUTPUT_TOKENS)
     checked = validate_conclusion(result.text, names) if result.status == "ok" and result.text else None
+    conclude_reject = None
     if result.status == "ok" and checked is None:
-        llm.mark_invalid(reservation)
+        conclude_reject = conclusion_reject_reason(result.text or "")
+        llm.mark_invalid(reservation, conclude_reject)
     with Session(engine) as db, db.begin():
         lock_operations(db)
         task = locked_task(db, task_id, attempt)
@@ -637,6 +653,6 @@ def conclude_task(engine: Engine, provider: AgentProvider, task_id: int, attempt
             summary, drafts = checked
             _finalize(db, meeting, task, attempt, summary, result.source, drafts, None)
         else:
-            reason = REASON_FAILED if result.status != "ok" else REASON_INVALID
+            reason = REASON_FAILED if result.status != "ok" else f"{REASON_INVALID} Neden: {conclude_reject}."
             _finalize(db, meeting, task, attempt, mock_summary(db, meeting, CONCLUDE_FALLBACK), "MOCK",
                       [MOCK_APPROVAL], f"{reason} {CONCLUDE_FALLBACK}")

@@ -139,7 +139,7 @@ def businesses_summary(db: Session, company_id: int, limit: int, web: bool = Fal
         text = (f"id {row.id} {_clean(data.get('name'), 60)} ({_clean(data.get('city'), 30)}, {_clean(data.get('category'), 30)}, "
                 f"puan {data.get('score', '?')}, kaynak {row.source}")
         if web:
-            text += f", web {_clean(data.get('website'), 80) or 'yok'}"
+            text += f", web {_clean(data.get('website'), 80) or 'yok (web.audit_site isteme)'}"
             if notes:
                 text += ", bulgular: " + " | ".join(notes)
         parts.append(text + ")")

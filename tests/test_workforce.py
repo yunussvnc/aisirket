@@ -176,6 +176,36 @@ def test_call_limit_and_help_depth_prevent_loops(env):
         assert db.scalar(select(func.count()).select_from(AgentMessage).where(AgentMessage.goal_id == goal)) <= 12
 
 
+def test_new_profile_default_limits_and_goal_defaults(env):
+    engine, client = env
+    rows = client.get("/api/workforce/agents").json()
+    assert {row["daily_token_limit"] for row in rows if row["name"] == "Atlas"} == {100000}
+    assert {row["daily_token_limit"] for row in rows if row["name"] != "Atlas"} == {60000}
+    goal = client.post("/api/workforce/goals", json={"instruction": "Müşteri araştırması yap"}).json()["id"]
+    limits = client.get(f"/api/workforce/goals/{goal}").json()["limits"]
+    assert (limits["max_agent_calls"], limits["token_budget"], limits["max_tool_calls"]) == (16, 120000, 8)
+
+
+def test_goal_budget_blocked_only_by_other_reservations_is_transient(env):
+    engine, client = env
+    goal = client.post("/api/workforce/goals", json={"instruction": "Müşteri araştırması yap",
+                                                      "token_budget": 6000}).json()["id"]
+    drain(engine, ScriptedProvider(reserve=1))
+    provider = ScriptedProvider(reserve=5000)
+    with Session(engine) as db, db.begin():
+        run = db.scalar(select(GoalRun).where(GoalRun.goal_id == goal))
+        item = db.scalar(select(WorkItem).where(WorkItem.goal_id == goal, WorkItem.employee_id.is_not(None)))
+        profile = db.get_one(AgentProfile, item.employee_id)
+        run.agent_calls, run.tokens_used, run.tokens_reserved = 0, 0, 3000
+        _, reason = workforce._reserve(db, run, item, profile, provider, AgentRequest("x", "r", "d", "s", "p", "g", "i"), 0, 1)
+        assert isinstance(reason, workforce.TransientRefusal)  # rezervasyon boşalınca sığar
+        assert reason.retry_at is not None and reason.retry_at > datetime.now(UTC) + timedelta(seconds=30)
+        run.tokens_reserved, run.tokens_used = 0, 3000  # gerçek tüketim: kalıcı ret
+        _, reason = workforce._reserve(db, run, item, profile, provider, AgentRequest("x", "r", "d", "s", "p", "g", "i"), 0, 1)
+        assert reason == "Hedefin token bütçesi yetersiz." and not isinstance(reason, workforce.TransientRefusal)
+        db.rollback()
+
+
 def test_token_budgets_are_reserved_atomically(env):
     engine, client = env
     provider = ScriptedProvider(reserve=5000, tokens=None)

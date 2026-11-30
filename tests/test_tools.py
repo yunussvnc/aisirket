@@ -694,7 +694,7 @@ def test_depth_and_call_limits_stop_tool_loops(env):
     rows = calls_of(engine, goal)
     assert ("crm.read_leads", "denied", "depth_limit") in rows
     assert sum(status == "done" for _, status, _ in rows) == 2  # derinlik 0 ve 1 araç çalıştırabilir
-    assert len(provider.calls) <= detail["limits"]["max_agent_calls"] == 12
+    assert len(provider.calls) <= detail["limits"]["max_agent_calls"] == 16
     # Araç listesi, derinlik dolunca yalnız harici araçları gösterir.
     last = provider.calls[-1]
     assert all(entry["access"] == "external" for entry in last.tools)

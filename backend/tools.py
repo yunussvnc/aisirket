@@ -577,6 +577,16 @@ def prepare(db: Session, company_id: int, tool: Tool, args: BaseModel) -> Fetche
     return Fetched(True, {"url": url})
 
 
+def precheck_audit(db: Session, company_id: int, args: BaseModel) -> str | None:
+    """Araç talebi aşamasında `web.audit_site` ön kontrolü: işletme şirkete ait değilse `not_found`, web adresi yoksa
+    `no_url`; sorun yoksa None. Reddedilen talep kuyruğa girmez ve araç kotasını/çağrı sayacını tüketmez."""
+    assert isinstance(args, AuditSiteArgs)
+    business = db.scalar(select(Business).where(Business.id == args.business_id, Business.company_id == company_id))
+    if business is None:
+        return "not_found"
+    return "no_url" if site_service.business_website(business) is None else None
+
+
 def fetch(tool: Tool, args: BaseModel, prepared: Fetched | None = None) -> Fetched:
     """Ağ çağrısı (işlem dışında). SerpAPI/Firecrawl ve kendi güvenli site çekicimiz; diğerleri None verisi döner."""
     if tool.id == "web.audit_site":

@@ -200,7 +200,7 @@ def ensure_profiles(db: Session, company_id: int) -> None:
             "system_prompt": system_prompt(employee, department, role, names.get(employee.manager_id or -1)),
             "responsibilities": list(role.responsibilities), "skills": list(role.skills),
             "tools": sorted({*COMMON_TOOLS, *role.tools}), "forbidden": COMMON_FORBIDDEN,
-            "model_preference": None, "daily_token_limit": 40000 if employee.manager_id is None else 20000,
+            "model_preference": None, "daily_token_limit": 100000 if employee.manager_id is None else 60000,
         })
     db.execute(insert(AgentProfile).values(rows).on_conflict_do_nothing(index_elements=["employee_id"]))
 
