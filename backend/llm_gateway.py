@@ -57,6 +57,11 @@ ATLAS_KINDS = ("atlas_orchestrate", "atlas_synthesize", "meeting_round", "meetin
 PREFERENCE_PATTERN = re.compile(r"[a-z]{2,16}:[A-Za-z0-9][A-Za-z0-9._:/\-]{0,199}")
 MAX_USER_BYTES = 12_000
 FREE_VERIFICATION_MAX_SECONDS = 86400
+# Patron onaylı kullanım (<P>_PAID_APPROVED=true): günlük ücretsiz doğrulama aranmaz, olası ücret patronca kabul
+# edilmiştir; harcama günlük token sınırıyla (tavanlı) sınırlıdır. OpenRouter ön ödemelidir (bakiye bitince durur);
+# Groq, NIM ve Gemini ücretsiz katman hesaplarıdır. EVREN ve Ollama kapsam dışıdır.
+PAID_APPROVABLE = frozenset({"openrouter", "groq", "nim", "gemini"})
+PAID_MAX_DAILY_TOKENS = 1_000_000
 MAX_RESULT_CHARS = 3500
 MAX_GAP_LINE_CHARS = 400
 OVER_LIMIT_MESSAGE = "Sağlayıcı ayrılan token sınırından fazla kullanım bildirdi; çıktı kabul edilmedi."
@@ -143,6 +148,7 @@ class ProviderSettings:
     daily_limit: int
     max_concurrency: int
     base_url: str | None  # geçersiz Ollama adresinde None
+    paid_approved: bool = False  # <P>_PAID_APPROVED=true; yalnız PAID_APPROVABLE sağlayıcılarda etkili
 
 
 @dataclass(frozen=True)
@@ -169,6 +175,14 @@ class AiConfig:
             return "ucretli_api_acik"
         if not provider.models:
             return "model_yok"
+        if provider.paid_approved:
+            # Patron onaylı ücretli kullanım: ücretsiz doğrulama ve ":free" şartı aranmaz; harcama günlük token
+            # sınırı (tavanlı) ve sağlayıcıdaki ön ödemeli bakiye ile sınırlıdır.
+            if provider.daily_limit <= 0:
+                return "gunluk_limit_yok"
+            if provider.daily_limit > PAID_MAX_DAILY_TOKENS:
+                return "ucretli_limit_asimi"
+            return None
         if name == "openrouter" and not all(model.endswith(":free") for model in provider.models):
             return "ucretsiz_olmayan_model"
         if name == "evren":
@@ -215,6 +229,7 @@ def parse_ai_config(values: dict[str, str]) -> AiConfig:
             models=models, free_until=free_until, daily_limit=_parse_int(values.get(prefix + "DAILY_TOKEN_LIMIT"), 0, 0),
             max_concurrency=_parse_int(values.get(prefix + "MAX_CONCURRENCY"), 1, 1),
             base_url=_loopback_url(values.get("OLLAMA_BASE_URL")) if name == "ollama" else REGISTRY[name].base_url,
+            paid_approved=name in PAID_APPROVABLE and values.get(prefix + "PAID_APPROVED") == "true",
         )
     order = tuple(item.strip().lower() for item in values.get("AI_PROVIDER_ORDER", "").split(",") if item.strip())
     return AiConfig(
@@ -356,6 +371,9 @@ class LlmGateway:
                 thinking = thinking_setting(self.config.raw)
                 if thinking is not None:
                     payload["thinking"] = thinking
+            elif name == "openrouter":
+                # Yalnız JSON modunu ve max_tokens'ı destekleyen alt sağlayıcılara yönlendir.
+                payload["provider"] = {"require_parameters": True}
         client = self._client(name)
         try:
             result = client.request("POST", endpoint, payload)
