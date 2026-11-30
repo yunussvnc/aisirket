@@ -376,3 +376,20 @@ def test_forbidden_list_always_shows_current_human_only_actions(env):
             profile.forbidden = ["budgets:write"]
     for row in client.get("/api/workforce/agents").json():
         assert set(HUMAN_ONLY) <= set(row["forbidden"])
+
+
+def test_fit_text_cuts_at_word_boundary_with_visible_mark():
+    from backend.workforce import CUT_MARK, fit_text
+    assert fit_text("kısa metin", 50) == "kısa metin"
+    text = " ".join(["kelime"] * 100)
+    cut = fit_text(text, 100)
+    assert len(cut) <= 100 and cut.endswith(CUT_MARK) and cut[: -len(CUT_MARK)].endswith("kelime")
+    no_space = fit_text("x" * 300, 100)
+    assert len(no_space) == 100 and no_space.endswith(CUT_MARK)
+
+
+def test_fit_text_tiny_limit_returns_plain_slice():
+    from backend.workforce import CUT_MARK, fit_text
+    assert fit_text("abcdefghij" * 5, 5) == "abcde"
+    assert fit_text("abcdefghij", len(CUT_MARK) - 1) == "abcdefghij"[: len(CUT_MARK) - 1]
+    assert fit_text("abc", 0) == "" and fit_text("abc", -3) == ""

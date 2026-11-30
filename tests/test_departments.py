@@ -103,7 +103,7 @@ def test_six_departments_ground_outputs_in_real_records(env):
     # Satış: gerçek işletmeler puan sırasıyla, opt-out olan hariç.
     research = items["research"]["output"]
     top = line_of(research, "discovery.read_businesses")
-    listed = [part.split(" (")[0] for part in top.split("puana göre ilk 3: ")[1].split("; ")]
+    listed = [re.sub(r"^id \d+ ", "", part.split(" (")[0]) for part in top.split("puana göre ilk 3: ")[1].split("; ")]
     assert listed == ["Salon Gül", "Kuaför Elmas", "Kafe Nar"] and "Vazgeçen" not in research
     assert "Kadıköy, Güzellik salonu, puan 90, kaynak manual" in top
     assert "CRM'de 4 aday (durumlar: discovered=3, opted_out=1)" in line_of(research, "crm.read_leads") and "Kullanılan kayıtlı veri:" in research
@@ -130,7 +130,7 @@ def test_six_departments_ground_outputs_in_real_records(env):
         data = line_of(item["output"], "discovery.read_businesses")
         if data:
             body = data.split(": ", 1)[1] if "puana göre" not in data else data.split("puana göre ilk 3: ")[1]
-            assert {part.split(" (")[0] for part in body.split("; ")} <= allowed
+            assert {re.sub(r"^id \d+ ", "", part.split(" (")[0]) for part in body.split("; ")} <= allowed
     # Bağlam çekimleri done/SYSTEM kaydı olarak yazılır ve araç sınırına sayılmaz.
     with Session(engine) as db:
         rows = list(db.scalars(select(ToolCall).where(ToolCall.goal_id == detail["id"])))
@@ -200,11 +200,12 @@ def test_context_is_bounded_and_marks_truncation(env):
         for skill in ("lead_research", "tech_analysis", "pricing", "support", "freelance_research", "campaign"):
             employee = arda if skill != "freelance_research" else db.scalar(select(Employee).where(Employee.name == "Deniz"))
             gathered = department_data.gather(db, employee, db.get_one(AgentProfile, employee.id), skill)
-            assert sum(len(entry.summary) for entry in gathered.entries) <= department_data.MAX_CONTEXT_CHARS, skill
+            assert sum(len(entry.summary) for entry in gathered.entries) <= department_data.MAX_CONTEXT_CHARS, (skill, [(e.tool, len(e.summary)) for e in gathered.entries])
         entries = department_data.gather(db, arda, profile, "lead_research").entries
         top = next(entry for entry in entries if entry.tool == "discovery.read_businesses")
         assert "60 işletme kayıtlı" in top.summary and "gösterildi" in top.summary and top.count == 60
-        assert top.summary.index("Numara 59") < top.summary.index("Numara 50")  # puana göre sıralı
+        assert top.summary.index("Numara 59") < top.summary.index("Numara 58")  # puana göre sıralı
+        assert "Numara 0 " not in top.summary  # düşük puanlılar sınırda dışarıda kalır
     items, _ = run_goal(engine, client, "Müşteri araştırması yap")
     assert len(items["research"]["output"]) <= 4000
 
@@ -360,3 +361,17 @@ def test_new_read_tools_return_real_internal_data(env):
 def test_agents_cannot_forge_the_context_marker():
     from backend import tools
     assert tools.sanitize_args({"context": True, "query": "x"}) == {"query": "x"}
+
+
+def test_business_summary_carries_ids_and_web_only_when_allowed(env):
+    from backend.llm_gateway import DATA_RULE
+    engine, _ = env
+    names = seed_records(engine)
+    company = company_id(engine)
+    with Session(engine) as db:
+        plain, _ = department_data.businesses_summary(db, company, 2000, False)
+        web, _ = department_data.businesses_summary(db, company, 2000, True)
+    for name, business_id in names.items():
+        assert f"id {business_id} {name} (" in plain
+    assert "web https://" not in plain and "web https://salongul.example" in web
+    assert "business_id" in DATA_RULE and "web.audit_site" in DATA_RULE

@@ -1,6 +1,8 @@
 import csv
+import hmac
 from datetime import UTC, datetime, timedelta
 import os
+import time
 from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
 from typing import Literal
@@ -8,7 +10,8 @@ from typing import Annotated
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from pydantic import BaseModel, Field
@@ -30,7 +33,50 @@ from backend.site_api import register as register_site
 from backend.workforce_api import register as register_workforce
 
 
-def create_app(database_url: str, session_key: str, secure_cookie: bool = True) -> FastAPI:
+MAX_FAILURES, LOCK_SECONDS, MAX_TRACKED = 5, 15 * 60, 10_000
+
+
+class AttemptLimiter:
+    """Süreç içi basit hatalı-deneme sınırlayıcı (şifre değiştirme ucu): anahtar başına 5 hatada 15 dk kilit.
+
+    Durum yalnız bu süreçtedir; çok işçili dağıtımda her işçi kendi sayacını tutar (etkin sınır işçi sayısıyla
+    çarpılır). Paylaşımlı sınır gerekirse Redis/veritabanı kullanılmalı. Bellek MAX_TRACKED kayıtla sınırlıdır."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self.clock = clock
+        self.state: dict[tuple[str, str], tuple[int, float]] = {}  # anahtar -> (hata sayısı, son hata zamanı)
+
+    def _prune(self, now: float) -> None:
+        for key in [key for key, (_, last) in self.state.items() if now - last >= LOCK_SECONDS]:
+            del self.state[key]
+        while len(self.state) >= MAX_TRACKED:  # üst sınır: en eski kayıt atılır
+            del self.state[next(iter(self.state))]
+
+    def check(self, key: tuple[str, str]) -> None:
+        entry = self.state.get(key)
+        if entry is None:
+            return
+        count, last = entry
+        if self.clock() - last >= LOCK_SECONDS:
+            del self.state[key]
+        elif count >= MAX_FAILURES:
+            raise HTTPException(429, "Çok fazla deneme; daha sonra tekrar deneyin",
+                                headers={"Retry-After": str(max(1, int(LOCK_SECONDS - (self.clock() - last))))})
+
+    def fail(self, key: tuple[str, str]) -> None:
+        now = self.clock()
+        if key not in self.state:
+            self._prune(now)
+        count = self.state.get(key, (0, now))[0]
+        self.state[key] = (count + 1, now)
+        self.state[key] = self.state.pop(key)  # sona taşı: ekleme sırası = son hata sırası
+
+    def success(self, key: tuple[str, str]) -> None:
+        self.state.pop(key, None)
+
+
+def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
+               clock: Callable[[], float] = time.monotonic) -> FastAPI:
     if len(session_key) < 32:
         raise ValueError("SESSION_KEY en az 32 karakter olmalı")
     engine = create_engine(database_url, pool_pre_ping=True)
@@ -38,6 +84,13 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
     dummy_hash = hash_password(session_key)
     web = Path(__file__).resolve().parents[1] / "web"
     app = FastAPI(title="AI Company OS")
+    limiter = AttemptLimiter(clock)  # create_app başına yalıtılmış
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # Girdi (parola olabilir) ve ctx yanıtta yansıtılmaz; yalnız konum, ileti ve tür döner.
+        return JSONResponse(status_code=422, content={"detail": [
+            {"loc": list(error["loc"]), "msg": error["msg"], "type": error["type"]} for error in exc.errors()]})
     app.mount("/assets", StaticFiles(directory=web), name="assets")
 
     @app.middleware("http")
@@ -62,13 +115,25 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
 
     def current_user(request: Request, db: Db) -> User:
         try:
-            user_id = signer.loads(request.cookies.get("company_session", ""), max_age=28800)
+            token = signer.loads(request.cookies.get("company_session", ""), max_age=28800)
         except BadSignature:
             raise HTTPException(401, "Oturum gerekli") from None
-        user = db.get(User, user_id)
-        if user is None:
+        if not (isinstance(token, list) and len(token) == 2 and isinstance(token[0], int)):
+            raise HTTPException(401, "Oturum gerekli")
+        user = db.get(User, token[0])
+        # Parola değişince eski parmak izi tutmaz: diğer oturumlar kendiliğinden geçersiz olur.
+        if user is None or not hmac.compare_digest(str(token[1]), fingerprint(user)):
             raise HTTPException(401, "Oturum gerekli")
         return user
+
+    def fingerprint(user: User) -> str:
+        return hmac.new(session_key.encode(), user.password_hash.encode(), "sha256").hexdigest()[:32]
+
+    def start_session(response: Response, user: User) -> None:
+        response.set_cookie(
+            "company_session", signer.dumps([user.id, fingerprint(user)]), httponly=True, secure=secure_cookie,
+            samesite="strict", max_age=28800,
+        )
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
@@ -81,14 +146,33 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
 
     @app.post("/api/session", status_code=204)
     def login(credentials: Credentials, response: Response, db: Db) -> None:
+        # Kaba kuvvet sınırı burada değil nginx'te (infra/nginx.conf `patron_login`, gerçek IP başına 6/dk, burst 5).
+        # Uygulama içi kullanıcı-adı kilidi bilerek yok: proxy arkasında IP görünmediğinden saldırgan
+        # "patron" hesabını dışarıdan kilitleyebilirdi.
         user = db.scalar(select(User).where(User.username == credentials.username))
         valid = verify_password(credentials.password, user.password_hash if user else dummy_hash)
         if user is None or not valid:
             raise HTTPException(401, "Kullanıcı adı veya parola hatalı")
-        response.set_cookie(
-            "company_session", signer.dumps(user.id), httponly=True, secure=secure_cookie,
-            samesite="strict", max_age=28800,
-        )
+        start_session(response, user)
+
+    @app.post("/api/session/password", status_code=204)
+    def change_password(payload: PasswordChange, request: Request, response: Response, db: Db,
+                        user: Annotated[User, Depends(current_user)]) -> None:
+        if len(payload.current_password) > 256 or len(payload.new_password) > 256:
+            raise HTTPException(400, "Parola çok uzun")
+        if len(payload.new_password) < 16:
+            raise HTTPException(400, "Yeni parola en az 16 karakter olmalı")
+        key = ("password", str(user.id))  # oturum gerekir: yalnız kendini kilitler; proxy IP'si anlamsız
+        limiter.check(key)
+        if not verify_password(payload.current_password, user.password_hash):
+            limiter.fail(key)
+            raise HTTPException(400, "Mevcut parola hatalı")
+        limiter.success(key)
+        if hmac.compare_digest(payload.new_password.encode(), payload.current_password.encode()):
+            raise HTTPException(400, "Yeni parola eskisiyle aynı olamaz")
+        user.password_hash = hash_password(payload.new_password)
+        db.commit()
+        start_session(response, user)  # bu oturum sürer; diğerleri yeni parmak iziyle geçersiz kalır
 
     @app.delete("/api/session", status_code=204)
     def logout(response: Response) -> None:
@@ -676,6 +760,13 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
 class Credentials(BaseModel):
     username: str = Field(min_length=1, max_length=120)
     password: str = Field(min_length=1, max_length=256)
+
+
+class PasswordChange(BaseModel):
+    # Uzunluk denetimi uç noktada elle yapılır (parola mesajı sabit kalsın); 422 gövdesinden girdiyi
+    # genel RequestValidationError işleyicisi çıkarır.
+    current_password: str
+    new_password: str
 
 
 class Instruction(BaseModel):

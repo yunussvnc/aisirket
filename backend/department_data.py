@@ -46,6 +46,7 @@ SKILL_SOURCES: dict[str, tuple[str, ...]] = {
     "crm": ("crm.read_leads", "support.read_conversations"),
     **{skill: ("opportunities.read",) for skill in ("freelance_research", "requirements", "application")},
 }
+WEB_TOOL = "web.audit_site"  # bu aracı kullanabilen çalışan işletmenin herkese açık web adresini de görür
 WEB_SKILLS = frozenset({"tech_analysis", "web_review", "seo", "quality", "automation", "project_plan"})
 
 
@@ -112,6 +113,9 @@ def leads_summary(db: Session, company_id: int, limit: int) -> tuple[str, int]:
 
 
 def businesses_summary(db: Session, company_id: int, limit: int, web: bool = False) -> tuple[str, int]:
+    """İşletme özeti. Her satırda `id N` bulunur: kimlik tabanlı araçlar (web.audit_site, crm.create_lead_draft)
+    bunu business_id olarak kullanır. Web adresi (işletmenin herkese açık sitesi; kişisel veri değil) yalnız `web`
+    açıksa yazılır."""
     tool = _label("discovery.read_businesses")
     rows = list(db.scalars(
         select(Business).outerjoin(Lead, Lead.business_id == Business.id)
@@ -132,7 +136,7 @@ def businesses_summary(db: Session, company_id: int, limit: int, web: bool = Fal
         found = data.get("findings")
         notes = [f"{_clean(item.get('code'), 30)}: {_clean(item.get('evidence'), 50)}"
                  for item in (found if isinstance(found, list) else [])[:2] if isinstance(item, dict)]
-        text = (f"{_clean(data.get('name'), 60)} ({_clean(data.get('city'), 30)}, {_clean(data.get('category'), 30)}, "
+        text = (f"id {row.id} {_clean(data.get('name'), 60)} ({_clean(data.get('city'), 30)}, {_clean(data.get('category'), 30)}, "
                 f"puan {data.get('score', '?')}, kaynak {row.source}")
         if web:
             text += f", web {_clean(data.get('website'), 80) or 'yok'}"
@@ -250,6 +254,8 @@ def gather(db: Session, employee: Employee, profile: AgentProfile, skill: str) -
     remaining = MAX_CONTEXT_CHARS
     pending = [tool_id for tool_id in sources if tool_id in allowed and tools.REGISTRY[tool_id].access == "read"
                and tools.REGISTRY[tool_id].provider == "internal"]
+    # Reddedilen kaynakların sabit metni de toplam sınıra sayılır (sıradan bağımsız).
+    remaining -= sum(len(tools.reason("not_permitted")) for tool_id in sources if tool_id not in pending)
     for tool_id in sources:
         if tool_id not in pending:
             gathered.entries.append(Entry(tool_id, tools.reason("not_permitted"), 0, denied=True))
@@ -258,7 +264,7 @@ def gather(db: Session, employee: Employee, profile: AgentProfile, skill: str) -
         pending.remove(tool_id)
         reader = READERS[tool_id]
         if tool_id == "discovery.read_businesses":
-            summary, count = reader(db, employee.company_id, share, skill in WEB_SKILLS)
+            summary, count = reader(db, employee.company_id, share, skill in WEB_SKILLS or WEB_TOOL in allowed)
         else:
             summary, count = reader(db, employee.company_id, share)
         remaining -= len(summary)
