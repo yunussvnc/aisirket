@@ -379,7 +379,7 @@ def test_forbidden_list_always_shows_current_human_only_actions(env):
 
 
 def test_fit_text_cuts_at_word_boundary_with_visible_mark():
-    from backend.workforce import CUT_MARK, fit_text
+    from backend.llm_gateway import CUT_MARK, fit_text
     assert fit_text("kısa metin", 50) == "kısa metin"
     text = " ".join(["kelime"] * 100)
     cut = fit_text(text, 100)
@@ -389,7 +389,7 @@ def test_fit_text_cuts_at_word_boundary_with_visible_mark():
 
 
 def test_fit_text_tiny_limit_returns_plain_slice():
-    from backend.workforce import CUT_MARK, fit_text
+    from backend.llm_gateway import CUT_MARK, fit_text
     assert fit_text("abcdefghij" * 5, 5) == "abcde"
     assert fit_text("abcdefghij", len(CUT_MARK) - 1) == "abcdefghij"[: len(CUT_MARK) - 1]
     assert fit_text("abc", 0) == "" and fit_text("abc", -3) == ""
