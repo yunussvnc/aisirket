@@ -195,14 +195,14 @@ def test_openrouter_paid_approval_allows_paid_models_without_daily_free_verifica
                            ({"OPENROUTER_ENABLED": "false"}, "kapali"),
                            ({"OPENROUTER_MODELS": ""}, "model_yok")):
         assert parse_ai_config({**paid, **change}).unusable_reason("openrouter", now) == reason
-    # Groq ve NIM onayla günlük doğrulamasız çalışır; diğer sağlayıcılarda bayrak yok sayılır.
-    for name in ("groq", "nim"):
+    # Groq, NIM ve Gemini onayla günlük doğrulamasız çalışır; diğer sağlayıcılarda bayrak yok sayılır.
+    for name in ("groq", "nim", "gemini"):
         prefix = name.upper() + "_"
         approved = {**provider_values(name), prefix + "PAID_APPROVED": "true", prefix + "FREE_VERIFIED_UNTIL": ""}
         assert parse_ai_config(approved).usable(name, now)
         assert parse_ai_config({**approved, prefix + "PAID_APPROVED": "false"}).unusable_reason(name, now) \
             == "ucretsiz_dogrulama_yok"
-    for name in ("gemini", "ollama"):
+    for name in ("ollama",):
         prefix = name.upper() + "_"
         ignored = {**provider_values(name), prefix + "PAID_APPROVED": "true", prefix + "FREE_VERIFIED_UNTIL": ""}
         assert parse_ai_config(ignored).unusable_reason(name, now) == "ucretsiz_dogrulama_yok"

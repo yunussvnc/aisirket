@@ -192,8 +192,12 @@ def test_next_run_dst_safe_berlin():
 
 # --- tick: idempotency, yarış, backfill yok ----------------------------------------------------------
 
-def test_tick_one_run_per_period_even_repeated(env):
+def test_tick_one_run_per_period_even_repeated(env, monkeypatch):
     engine, client = env
+    # Boştaki worker zamanlamaları duvar saatiyle tetikler; test NOW'a sabitlenir (gerçek tarih NOW'u geçince
+    # bir sonraki periyot "zamanı gelmiş" görünürdü).
+    tick = schedules.run_due_schedules
+    monkeypatch.setattr(schedules, "run_due_schedules", lambda engine, now=None: tick(engine, now or NOW))
     client.get("/api/workforce/schedules")
     make_due(engine, "morning_report")
     assert schedules.run_due_schedules(engine, NOW) == 1

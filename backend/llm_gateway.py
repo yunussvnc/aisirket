@@ -59,8 +59,8 @@ MAX_USER_BYTES = 12_000
 FREE_VERIFICATION_MAX_SECONDS = 86400
 # Patron onaylı kullanım (<P>_PAID_APPROVED=true): günlük ücretsiz doğrulama aranmaz, olası ücret patronca kabul
 # edilmiştir; harcama günlük token sınırıyla (tavanlı) sınırlıdır. OpenRouter ön ödemelidir (bakiye bitince durur);
-# Groq ve NIM ücretsiz katman hesaplarıdır. EVREN, Gemini ve Ollama kapsam dışıdır.
-PAID_APPROVABLE = frozenset({"openrouter", "groq", "nim"})
+# Groq, NIM ve Gemini ücretsiz katman hesaplarıdır. EVREN ve Ollama kapsam dışıdır.
+PAID_APPROVABLE = frozenset({"openrouter", "groq", "nim", "gemini"})
 PAID_MAX_DAILY_TOKENS = 1_000_000
 MAX_RESULT_CHARS = 3500
 MAX_GAP_LINE_CHARS = 400
