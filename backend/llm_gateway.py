@@ -371,6 +371,10 @@ class LlmGateway:
                 thinking = thinking_setting(self.config.raw)
                 if thinking is not None:
                     payload["thinking"] = thinking
+            elif name == "nim" and "nemotron" in model.lower():
+                # Nemotron düşünen bir model: düşünme açıkken çıktı bütçesinin çoğunu reasoning'e harcayıp
+                # JSON'u output_truncated ile kesebilir. Alan yalnız Nemotron modellerine gönderilir.
+                payload["chat_template_kwargs"] = {"enable_thinking": False}
             elif name == "openrouter":
                 # Yalnız JSON modunu ve max_tokens'ı destekleyen alt sağlayıcılara yönlendir.
                 payload["provider"] = {"require_parameters": True}
