@@ -1094,6 +1094,7 @@ def tool_task(engine: Engine, task_id: int, attempt: int) -> None:
         if tool.provider in tools.ENV_NAMES and not tools.reserve_quota(db, tool.provider):
             return _conclude_tool(db, run, task, attempt, call, "denied", tools.reason("quota_exhausted"),
                                   tool.provider.upper(), "quota_exhausted")
+        correction = tools.correction_prefix(tool, call.arguments)  # düzeltilen parametre ajana/patrona görünür
         prepared = tools.prepare(db, run.company_id, tool, parsed)
         if prepared is not None and not prepared.ok:
             return _conclude_tool(db, run, task, attempt, call, "failed", tools.reason(prepared.error_code or "request_failed"),
@@ -1133,7 +1134,8 @@ def tool_task(engine: Engine, task_id: int, attempt: int) -> None:
                 result = tools.apply(db, ctx, tool, parsed, fetched)
         except Exception:  # ayrıntı loglanmaz
             result = tools.ToolResult("failed", tools.reason("apply_error"), "SYSTEM", "apply_error")
-        _conclude_tool(db, run, task, attempt, call, result.status, result.summary, result.source, result.error_code)
+        _conclude_tool(db, run, task, attempt, call, result.status, correction + result.summary, result.source,
+                       result.error_code)
 
 
 def run_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: int, kind: str) -> None:
