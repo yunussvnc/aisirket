@@ -1,5 +1,23 @@
 # Devam noktası
 
+1 Aralık 2026 gece (Claude): **PR #16-#17, hedef 15.**
+- PR #16 (`3b2d269`): web adresi olmayan/başka şirketin işletmesi için `web.audit_site` talebi kuyruğa
+  girmeden `denied` (kota tüketmez); yeni profil günlük sınırı alt çalışan 60.000 / yönetici 100.000
+  (mevcut kayıtlar değişmez), zamanlanmış hedef 120.000, panel hedef varsayılanı 16/120.000/8; yalnız
+  diğer rezervasyonlar yüzünden yetersiz hedef bütçesi 45 sn sonra yeniden denenir (en çok 3); Atlas
+  özeti ve toplantı şema retlerinde sabit neden; panel EVREN yerine gerçek sağlayıcı (MOCK/Ollama yerel).
+  Sonnet geliştirdi, Opus denetledi (kritik/yüksek yok, 4 bulgu düzeltildi); 603 test, CI yeşil,
+  onaylı paketle dağıtıldı (web/worker `3b2d269`, restart 0).
+- Hedef 15 (`3b2d269`): NIM 2/2 `ok`; denetim yalnız web adresi olan işletmelere (id 5 `fetched` 86 puan,
+  id 3 `response_too_large` 1 MB sınırı); çalışan web'siz 9 işletmeyi doğru ayırdı. Atlas planı MOCK
+  (Atlas günlük 40.000 sınırı dolu; günlük sayaç UTC gece yarısı = 03:00 İstanbul). Özet OpenRouter
+  `output_truncated` (neden artık kayıtlı) → PR #17. Arda'nın ikinci çağrısı günlük 60.000 sınırına
+  takıldı. 11.798 token. Dış iletişim yok.
+- PR #17 (`b3418d8`): Atlas özet çıktı sınırı 2000 → 4000 token (şema 4500 karakter Türkçe izin veriyor);
+  603 test, CI yeşil. **Henüz dağıtılmadı** (onaylı paket ve dağıtım patron onayı bekliyor).
+- Açık: PR #17 dağıtımı; Atlas günlük sınırı 40.000 (plan ~5k + özet ~4k rezervasyon; patron kararı);
+  mevcut 20.000 sınırlı alt çalışan profilleri (yalnız yeni profiller 60.000 alır); Oracle SSH anahtarı.
+
 30 Kasım 2026 gece (Claude): **Hedef 13-14, PR #13-#14.**
 - PR #13 (`b449a03`): çalışanlara işletme `id` ve web adresi, ara çıktı işareti, kelime sınırında
   kısaltma; panelde şifre değiştirme (Türkçe karakter, diğer oturumları düşürür, şifre değiştirmede
