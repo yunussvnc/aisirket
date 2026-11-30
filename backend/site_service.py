@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend import site_fetch, site_redesign, site_texts
@@ -35,19 +36,28 @@ def lock_business_audit(db: Session, business_id: int) -> None:
 def recent_audit(db: Session, business: Business) -> SiteAudit | None:
     return db.scalar(select(SiteAudit).where(
         SiteAudit.business_id == business.id, SiteAudit.company_id == business.company_id,
+        SiteAudit.status != "failed",  # geçici başarısızlıklar (zaman aşımı, hız sınırı) yeniden kullanılmaz
         SiteAudit.created_at > datetime.now(UTC) - AUDIT_REUSE).order_by(SiteAudit.id.desc()).limit(1))
 
 
 def audit_business(db: Session, business: Business, fetch_url: str | None = None) -> tuple[SiteAudit, bool]:
-    """(denetim, yeniden_kullanıldı). 10 dakikadan yeni denetim varsa yeniden kullanılır; ağ yalnız yoksa kullanılır."""
+    """(denetim, yeniden_kullanıldı). Ağ çağrısı açık işlem ve danışma kilidi DIŞINDA yapılır (araç yolu gibi):
+    kontrol → işlemi bırak → çek → kilitle, yeniden kontrol et, kaydet."""
     url = fetch_url or business_website(business)
     assert url is not None
-    lock_business_audit(db, business.id)
+    business_id, company_id = business.id, business.company_id
     existing = recent_audit(db, business)
     if existing is not None:
         return existing, True
-    result = FETCHER_FACTORY().fetch(url)  # ağ: yalnız bu işletmenin danışma kilidi altında
-    return save_audit(db, business, url, result), False
+    db.rollback()  # okuma işlemini (ve bağlantıyı) ağ beklemesinden önce bırak
+    result = FETCHER_FACTORY().fetch(url)
+    fresh = db.scalar(select(Business).where(Business.id == business_id, Business.company_id == company_id))
+    assert fresh is not None
+    lock_business_audit(db, business_id)
+    existing = recent_audit(db, fresh)  # eşzamanlı bir istek aradan önce kaydetmiş olabilir
+    if existing is not None:
+        return existing, True
+    return save_audit(db, fresh, url, result), False
 
 
 def save_audit(db: Session, business: Business, url: str, result: site_fetch.FetchResult) -> SiteAudit:
@@ -130,12 +140,18 @@ def create_outreach(db: Session, redesign: SiteRedesign, channel: Literal["email
         raise NotEligible("İletişim kapalı: aday iletişimden çıkmış")
     if not consent_confirmed:
         raise NotEligible("İletişim izni gerekli")
-    if redesign.status == "rejected":
-        raise NotEligible("Reddedilmiş yenileme taslağı için iletişim taslağı oluşturulamaz")
+    if redesign.status != "approved":
+        raise NotEligible("İletişim taslağı için yenileme taslağı önce patron tarafından onaylanmalı")
     if lead is None:
-        lead = Lead(business_id=business.id)
-        db.add(lead)
-        db.flush()
+        try:
+            with db.begin_nested():
+                lead = Lead(business_id=business.id)
+                db.add(lead)
+                db.flush()
+        except IntegrityError:  # eşzamanlı ekleme: mevcut kaydı kullan
+            lead = db.scalar(select(Lead).where(Lead.business_id == business.id).with_for_update())
+            if lead is None or lead.status == "opted_out":
+                raise NotEligible("İletişim kapalı: aday iletişimden çıkmış") from None
     audit = db.get_one(SiteAudit, redesign.audit_id)
     items = [item for item in audit.findings.get("items", []) if isinstance(item, dict)]  # type: ignore[attr-defined]
     name = site_redesign.pick_name(audit.facts) or str(business.data.get("name") or "İşletme")

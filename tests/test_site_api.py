@@ -81,10 +81,16 @@ def add_business(client, name="Kötü Berber", website="https://kotusite.example
     return next(row["id"] for row in client.get("/api/businesses").json() if row["name"] == name)
 
 
-def pipeline(client, **business):
+def approve(client, redesign_id):
+    client.patch(f"/api/site-redesigns/{redesign_id}/decision", json={"status": "approved"}).raise_for_status()
+
+
+def pipeline(client, approved=False, **business):
     business_id = add_business(client, **business)
     audit = client.post(f"/api/businesses/{business_id}/site-audit").raise_for_status().json()
     redesign = client.post(f"/api/site-audits/{audit['id']}/redesign").raise_for_status().json()
+    if approved:
+        approve(client, redesign["id"])
     return business_id, audit, redesign
 
 
@@ -156,6 +162,9 @@ def test_end_to_end_audit_redesign_report_outreach_manual_send(env, web):
 
     # İletişim izni onaylanmadan taslak oluşmaz.
     path = f"/api/site-redesigns/{rid}/outreach-draft"
+    assert client.post(path, json={"channel": "email", "consent_confirmed": True}).status_code == 409  # redesign henüz onaysız
+    decided = client.patch(f"/api/site-redesigns/{rid}/decision", json={"status": "approved", "note": "Uygun"})
+    assert decided.json()["status"] == "approved" and decided.json()["decision_note"] == "Uygun"
     assert client.post(path, json={"channel": "email"}).status_code == 409
     assert client.post(path, json={"channel": "sms", "consent_confirmed": True}).status_code == 422
     assert client.post(path, json={"channel": "email", "consent_confirmed": "yes"}).status_code == 422
@@ -180,9 +189,6 @@ def test_end_to_end_audit_redesign_report_outreach_manual_send(env, web):
     assert client.patch(f"/api/outreach-drafts/{did}/decision", json={"status": "rejected"}).status_code == 409
     assert client.get(f"/api/outreach-drafts/{did}").json()["status"] == "sent_manual"
     assert [row["id"] for row in client.get(f"/api/outreach-drafts?redesign_id={rid}").json()] == [did]
-    # Redesign kararı
-    decided = client.patch(f"/api/site-redesigns/{rid}/decision", json={"status": "approved", "note": "Uygun"})
-    assert decided.json()["status"] == "approved" and decided.json()["decision_note"] == "Uygun"
     assert client.patch(f"/api/site-redesigns/{rid}/decision", json={"status": "rejected"}).status_code == 409
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(Lead)) == 1  # aday izlenebilsin diye oluşturuldu
@@ -198,7 +204,7 @@ def test_good_site_audit_and_template_from_listing_category(env):
 
 def test_tenant_isolation_and_cross_tenant_404(env):
     _, client, other = env
-    business_id, audit, redesign = pipeline(client)
+    business_id, audit, redesign = pipeline(client, approved=True)
     draft = client.post(f"/api/site-redesigns/{redesign['id']}/outreach-draft",
                         json={"channel": "whatsapp", "consent_confirmed": True}).json()
     rid, did = redesign["id"], draft["id"]
@@ -217,7 +223,7 @@ def test_tenant_isolation_and_cross_tenant_404(env):
 
 def test_opted_out_lead_blocks_outreach_and_closes_open_drafts(env):
     engine, client, _ = env
-    business_id, _, redesign = pipeline(client)
+    business_id, _, redesign = pipeline(client, approved=True)
     path = f"/api/site-redesigns/{redesign['id']}/outreach-draft"
     first = client.post(path, json={"channel": "email", "consent_confirmed": True}).json()
     approved = client.post(path, json={"channel": "whatsapp", "consent_confirmed": True}).json()
@@ -236,7 +242,7 @@ def test_opted_out_lead_blocks_outreach_and_closes_open_drafts(env):
 
 def test_opt_out_between_creation_and_approval_blocks_approval(env):
     engine, client, _ = env
-    business_id, _, redesign = pipeline(client)
+    business_id, _, redesign = pipeline(client, approved=True)
     draft = client.post(f"/api/site-redesigns/{redesign['id']}/outreach-draft",
                         json={"channel": "email", "consent_confirmed": True}).json()
     with Session(engine) as db, db.begin():  # çıkış, taslak durumuna dokunmadan kaydedilmiş olsun (yarış)
@@ -393,7 +399,7 @@ def test_model_text_reaches_report_and_drafts_but_never_the_generated_site(env, 
         return json.dumps({"subject": f"{marker} konu", "body": f"{marker} govde"}), "evren"
 
     monkeypatch.setattr(site_service, "TEXT_PROVIDER", provider)
-    _, _, redesign = pipeline(client)
+    _, _, redesign = pipeline(client, approved=True)
     rid = redesign["id"]
     assert marker not in client.get(f"/api/site-redesigns/{rid}/preview").text
     report = client.get(f"/api/site-redesigns/{rid}/report").text
@@ -402,3 +408,71 @@ def test_model_text_reaches_report_and_drafts_but_never_the_generated_site(env, 
     assert draft["source"] == "EVREN" and marker in draft["body"] and "İSTEMİYORUM" in draft["body"]
     with zipfile.ZipFile(io.BytesIO(client.get(f"/api/site-redesigns/{rid}/export.zip").content)) as files:
         assert marker.encode() not in files.read("index.html")
+
+
+def test_failed_audits_are_not_reused_and_network_runs_outside_the_transaction(env, web, monkeypatch):
+    engine, client, _ = env
+    business_id = add_business(client)
+    calls = {"count": 0}
+    original = web.handler
+
+    def flaky(request):
+        if request.url.path != "/robots.txt":
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return httpx.Response(503)
+        return original(request)
+
+    monkeypatch.setattr(web, "handler", flaky)
+    first = client.post(f"/api/businesses/{business_id}/site-audit").json()
+    assert first["status"] == "failed" and first["error_code"] == "http_error"
+    second = client.post(f"/api/businesses/{business_id}/site-audit")
+    assert second.status_code == 201 and second.json()["status"] == "fetched" and second.json()["id"] != first["id"]
+
+    # Ağ çağrısı sırasında bu işletme için danışma kilidi/açık işlem tutulmaz.
+    other_business = add_business(client, "Kilit Berber", website="https://iyisite.example/")
+    observed = []
+    real_fetch = SiteFetcher.fetch
+
+    def probing(self, url):
+        with Session(engine) as probe:
+            probe.execute(site_service.text("SELECT pg_advisory_xact_lock(:ns, :id)"),
+                          {"ns": site_service.ADVISORY_NS, "id": other_business})  # kilitliyse burada takılırdı
+            observed.append(probe.execute(site_service.text(
+                "SELECT count(*) FROM pg_stat_activity WHERE state = 'idle in transaction' AND datname = current_database()")).scalar())
+        return real_fetch(self, url)
+
+    monkeypatch.setattr(SiteFetcher, "fetch", probing)
+    assert client.post(f"/api/businesses/{other_business}/site-audit").status_code == 201
+    assert observed == [0]
+
+
+def test_concurrent_lead_insert_is_handled(env, monkeypatch):
+    engine, client, _ = env
+    _, _, redesign = pipeline(client, approved=True)
+    real_scalar = Session.scalar
+    state = {"hidden": True}
+
+    def hide_lead_once(self, statement, *args, **kwargs):
+        if state["hidden"] and "FROM leads" in str(statement) and "business_id" in str(statement):
+            state["hidden"] = False
+            with Session(engine) as db, db.begin():  # başka bir istek aday kaydını araya sokar
+                from backend.models import Business
+                db.add(Lead(business_id=db.scalar(select(Business.id).limit(1))))
+            return None
+        return real_scalar(self, statement, *args, **kwargs)
+
+    monkeypatch.setattr(Session, "scalar", hide_lead_once)
+    response = client.post(f"/api/site-redesigns/{redesign['id']}/outreach-draft", json={"channel": "email", "consent_confirmed": True})
+    assert response.status_code == 201
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(Lead)) == 1
+
+
+def test_outreach_requires_approved_redesign(env):
+    _, client, _ = env
+    _, _, redesign = pipeline(client)
+    path = f"/api/site-redesigns/{redesign['id']}/outreach-draft"
+    assert client.post(path, json={"channel": "email", "consent_confirmed": True}).status_code == 409
+    approve(client, redesign["id"])
+    assert client.post(path, json={"channel": "email", "consent_confirmed": True}).status_code == 201

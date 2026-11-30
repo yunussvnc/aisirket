@@ -58,6 +58,11 @@ def _grounded(text: str, payload: str) -> bool:
     """Modelin girdide olmayan URL, e-posta veya sayı eklemediğini denetler."""
     if re.search(r"https?://|www\.|@\S+\.\S+|\b\d{7,}\b", text, re.IGNORECASE):
         return False
+    # Çıplak alan adları/yollar (evil.com/x, bit.ly/abc, site.com.tr/teklif) ve şema: biçimleri (javascript:, data:, mailto:)
+    if re.search(r"\b[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.(?:[a-z]{2,24})(?:/\S*)?\b(?<!\d)", re.sub(r"\d+\.\d+", "", text), re.IGNORECASE):
+        return False
+    if re.search(r"\b[a-z][a-z0-9+.\-]{1,15}:(?=\S)", text, re.IGNORECASE) or re.search(r"[^\W\d_]/[^\W\d_]", text):
+        return False
     allowed = set(re.findall(r"\d+", payload))
     return all(number in allowed for number in re.findall(r"\d+", text))
 

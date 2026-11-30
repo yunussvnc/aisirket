@@ -300,8 +300,10 @@ class SiteFetcher:
                     raise _Stop("blocked_url", "https_downgrade", response.status)
                 robots = nxt
                 continue
+            if response.status == 429 or response.status >= 500:
+                raise _Stop("failed", "robots_unavailable", response.status)  # geçici hata: güvenli tarafta kal
             if 400 <= response.status < 500:
-                return None  # robots.txt yok: kısıtlama yok
+                return None  # 404/401/403 vb.: robots.txt yok/erişilemez sayılır, kısıtlama yok
             if response.status != 200:
                 raise _Stop("failed", "robots_unavailable", response.status)
             parser = RobotFileParser()
@@ -315,7 +317,7 @@ class SiteFetcher:
         if cached is not None:
             return cached
         try:
-            addresses = [str(item) for item in self.resolver(target.host, target.port)][:16]
+            addresses = [str(item) for item in self._resolve_bounded(run, target)][:16]
         except (OSError, UnicodeError):
             raise _Stop("failed", "dns_error") from None
         if not addresses:
@@ -325,6 +327,32 @@ class SiteFetcher:
         ordered = sorted(dict.fromkeys(addresses), key=lambda item: ":" in item)  # IPv4 önce
         run.resolved[target.host] = ordered  # bu çalıştırmada ad bir daha çözülmez (rebinding'e karşı sabit)
         return ordered
+
+    def _remaining(self, run: _Run) -> float:
+        remaining = TOTAL_TIMEOUT - (self.clock() - run.started)
+        if remaining <= 0:
+            raise _Stop("failed", "timeout")
+        return remaining
+
+    def _resolve_bounded(self, run: _Run, target: Target) -> Sequence[str]:
+        """Çözümleyiciyi kalan toplam süreyle sınırlar (getaddrinfo'nun kendi zaman aşımı yoktur)."""
+        box: dict[str, Any] = {}
+
+        def work() -> None:
+            try:
+                box["value"] = self.resolver(target.host, target.port)
+            except BaseException as error:  # noqa: BLE001 - iş parçacığından taşınır
+                box["error"] = error
+
+        worker = threading.Thread(target=work, daemon=True)
+        worker.start()
+        worker.join(self._remaining(run))
+        if worker.is_alive():
+            raise _Stop("failed", "timeout")
+        if "error" in box:
+            raise box["error"]
+        value: Sequence[str] = box["value"]
+        return value
 
     def _budget(self, run: _Run) -> None:
         if self.clock() - run.started > TOTAL_TIMEOUT:
@@ -357,28 +385,52 @@ class SiteFetcher:
 
     def _send(self, run: _Run, url: httpx.URL, headers: list[tuple[bytes, bytes]], extensions: dict[str, Any], limit: int,
               html_only: bool) -> _Response:
-        timeout = httpx.Timeout(TOTAL_TIMEOUT, connect=CONNECT_TIMEOUT)
+        remaining = self._remaining(run)
+        timeout = httpx.Timeout(remaining, connect=min(CONNECT_TIMEOUT, remaining))
         # Her istek için yeni istemci: çerez kavanozu paylaşılmaz, proxy/ortam ayarları okunmaz.
-        with httpx.Client(transport=self.transport, timeout=timeout, follow_redirects=False, trust_env=False,
-                          cookies=None) as client:
-            with client.stream("GET", url, headers=headers, extensions=extensions) as response:
-                status = response.status_code
-                if status in (301, 302, 303, 307, 308):
-                    return _Response(status, response.headers, b"", response.headers.get("location"))
-                if html_only and 200 <= status < 300:
-                    ctype = response.headers.get("content-type", "").split(";")[0].strip().lower()
-                    if ctype not in HTML_TYPES:
-                        raise _Stop("failed", "not_html", status)
-                declared = response.headers.get("content-length", "")
-                if declared.isdigit() and int(declared) > limit:
+        client = httpx.Client(transport=self.transport, timeout=timeout, follow_redirects=False, trust_env=False,
+                              cookies=None)
+        # Gerçek duvar saati sınırı: httpx zaman aşımları işlem başınadır (yavaş başlık/gövde damlatma toplamı aşar);
+        # bekçi süre dolunca istemciyi kapatır, bloklanmış okuma hata verir ve toplam süre aşımı olarak raporlanır.
+        expired = threading.Event()
+
+        def expire() -> None:
+            expired.set()
+            client.close()
+
+        watchdog = threading.Timer(remaining, expire)
+        watchdog.daemon = True
+        watchdog.start()
+        try:
+            return self._stream(run, client, url, headers, extensions, limit, html_only)
+        except httpx.HTTPError:
+            if expired.is_set():
+                raise _Stop("failed", "timeout") from None
+            raise
+        finally:
+            watchdog.cancel()
+            client.close()
+
+    def _stream(self, run: _Run, client: httpx.Client, url: httpx.URL, headers: list[tuple[bytes, bytes]],
+                extensions: dict[str, Any], limit: int, html_only: bool) -> _Response:
+        with client.stream("GET", url, headers=headers, extensions=extensions) as response:
+            status = response.status_code
+            if status in (301, 302, 303, 307, 308):
+                return _Response(status, response.headers, b"", response.headers.get("location"))
+            if html_only and 200 <= status < 300:
+                ctype = response.headers.get("content-type", "").split(";")[0].strip().lower()
+                if ctype not in HTML_TYPES:
+                    raise _Stop("failed", "not_html", status)
+            declared = response.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > limit:
+                raise _Stop("failed", "response_too_large", status)
+            if not (200 <= status < 300) and html_only:
+                return _Response(status, response.headers, b"", None)
+            body = bytearray()
+            for chunk in response.iter_bytes():
+                body += chunk
+                if len(body) > limit:
                     raise _Stop("failed", "response_too_large", status)
-                if not (200 <= status < 300) and html_only:
-                    return _Response(status, response.headers, b"", None)
-                body = bytearray()
-                for chunk in response.iter_bytes():
-                    body += chunk
-                    if len(body) > limit:
-                        raise _Stop("failed", "response_too_large", status)
-                    if self.clock() - run.started > TOTAL_TIMEOUT:
-                        raise _Stop("failed", "timeout", status)
-                return _Response(status, response.headers, bytes(body), None)
+                if self.clock() - run.started > TOTAL_TIMEOUT:
+                    raise _Stop("failed", "timeout", status)
+            return _Response(status, response.headers, bytes(body), None)

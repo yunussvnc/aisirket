@@ -46,6 +46,9 @@ def test_valid_model_output_is_used_labelled_and_neutralised():
     {"summary": "Siteniz %90 daha hızlı olur"},                     # girdide olmayan sayı (uydurma iddia)
     {"summary": "Fiyat 5000 TL"},
     {"summary": "Tel 05321234567"},
+    {"summary": "Bakın evil.com/x adresine"}, {"summary": "bit.ly/abc ile ulaşın"},
+    {"summary": "Detay kotu-site.com.tr/teklif sayfasında"}, {"summary": "javascript:alert 2 bulgu"},
+    {"summary": "mailto:x yazın"}, {"summary": "data:text yüksek 2"},
 ])
 def test_invalid_or_ungrounded_model_output_falls_back_to_template(payload):
     text, source = executive_summary("Kötü Berber", 19, FINDINGS, reply(payload))

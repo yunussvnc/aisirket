@@ -96,7 +96,7 @@ def test_full_site_from_good_facts():
     assert ld == {"@context": "https://schema.org", "@type": "LocalBusiness", "name": "Güzel Berber",
                   "telephone": "+905321231234", "email": "info@guzelberber.example",
                   "address": {"@type": "PostalAddress", "streetAddress": "Moda Cad. No: 5, Kadıköy"}}
-    assert missing == ["çalışma saatleri"]  # saatler hiçbir zaman çıkarılmaz
+    assert missing == ["hizmet listesi teyidi", "çalışma saatleri"]  # saatler hiçbir zaman çıkarılmaz
     assert "[Bilgi eksik: çalışma saatleri]" in html
     assert "#254b6a" in html  # berber şablonu
 
@@ -141,7 +141,7 @@ def test_hostile_values_in_every_fact_field_never_become_markup():
             "address": {"value": pick(), "source": "address_tag", "confidence": "medium"},
             "whatsapp_url": {"value": pick(), "source": "link", "confidence": "high"},
             "social": [{"network": pick(), "url": pick()} for _ in range(rng.randint(0, 10))],
-            "services": [{"value": pick(), "source": "h2", "confidence": "low"} for _ in range(rng.randint(0, 40))],
+            "headings": [{"value": pick(), "source": "h2", "confidence": "low"} for _ in range(rng.randint(0, 40))],
             "description": {"value": pick(), "source": "meta", "confidence": "medium"},
             "logo_url": {"value": pick(), "source": "img", "confidence": "low"},
         }

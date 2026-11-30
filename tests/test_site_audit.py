@@ -30,7 +30,7 @@ def test_good_site_facts_are_extracted_exactly():
     assert facts["address"] == {"value": "Moda Cad. No: 5, Kadıköy", "source": "json-ld", "confidence": "high"}
     assert facts["whatsapp_url"]["value"] == "https://wa.me/905321231234"
     assert facts["social"] == [{"network": "instagram", "url": "https://www.instagram.com/guzelberber"}]  # paylaşım yok
-    assert [item["value"] for item in facts["services"]] == ["Saç Kesimi", "Sakal Tıraşı", "Cilt Bakımı"]  # "İletişim" elendi
+    assert [item["value"] for item in facts["headings"]] == ["Saç Kesimi", "Sakal Tıraşı", "Cilt Bakımı"]  # "İletişim" elendi
     assert facts["logo_url"]["value"] == "https://guzelberber.example/logo.png"  # yalnız kayıt; kopyalanmaz
     assert facts["description"]["value"].startswith("Kadıköy'de saç kesimi")
 
@@ -58,7 +58,7 @@ def test_poor_site_facts_do_not_invent_anything():
     facts = analyze(pages.POOR, "http://kotusite.example/")["facts"]
     assert facts["phones"] == [] and facts["emails"] == [] and facts["address"] is None
     assert facts["whatsapp_url"] is None and facts["social"] == [] and facts["logo_url"] is None
-    assert [item["value"] for item in facts["services"]] == ["Saç Boyama"]
+    assert [item["value"] for item in facts["headings"]] == ["Saç Boyama"]
     assert facts["description"] is None
 
 
@@ -71,7 +71,7 @@ def test_js_only_shell_is_reported_as_limited():
     # İçeriğe bağlı kontroller değerlendirilmez; yanlış "iletişim yok" bulgusu üretilmez.
     assert not {"contact_missing", "h1_missing", "whatsapp_missing", "booking_missing", "images_alt"} & set(ids(result))
     assert "İçerik betikle yükleniyor, analiz sınırlı." in result["limitations"]
-    assert result["facts"]["phones"] == [] and result["facts"]["services"] == []
+    assert result["facts"]["phones"] == [] and result["facts"]["headings"] == []
 
 
 def test_malicious_page_is_contained_as_plain_text():
@@ -131,12 +131,12 @@ def test_hostile_inputs_do_not_break_or_blow_up():
         assert 0 <= result["score"] <= 100
         assert all(len(item["evidence"]) <= MAX_EVIDENCE for item in result["findings"])
     result = analyze("<h2>" + "x" * 5000 + "</h2>" * 1, "https://a.example/")
-    assert all(len(item["value"]) <= 80 for item in result["facts"]["services"])
+    assert all(len(item["value"]) <= 80 for item in result["facts"]["headings"])
 
 
 def test_services_are_limited_and_deduplicated():
     heads = "".join(f"<h2>Hizmet {index % 20}</h2>" for index in range(40))
-    services = analyze(f"<html lang=tr>{heads}</html>", "https://a.example/")["facts"]["services"]
+    services = analyze(f"<html lang=tr>{heads}</html>", "https://a.example/")["facts"]["headings"]
     assert len(services) == 12 and len({item["value"] for item in services}) == 12
 
 

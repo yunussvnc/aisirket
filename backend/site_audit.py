@@ -36,7 +36,7 @@ LOCAL_TYPE = re.compile(r"Business|Organization|Salon|Restaurant|Shop|Store|Dent
 GENERIC_HEADINGS = frozenset({
     "iletişim", "hakkımızda", "bize ulaşın", "bize ulasin", "contact", "about", "about us", "anasayfa", "ana sayfa",
     "menü", "menu", "randevu al", "randevu", "sosyal medya", "bizi takip edin", "adres", "çalışma saatleri",
-    "hizmetlerimiz", "hizmetler", "services", "our services", "footer", "arama", "ara", "search", "yorumlar", "blog", "haberler", "bülten", "newsletter", "home",
+    "hizmetlerimiz", "hizmetler", "headings", "our services", "footer", "arama", "ara", "search", "yorumlar", "blog", "haberler", "bülten", "newsletter", "home",
 })
 PHONE_RE = re.compile(r"(?<!\d)(?:(?:\+|00)\s?90[\s.\-]*|0[\s.\-]*)?\(?\s*([2-5]\d{2})\s*\)?[\s.\-]*(\d{3})[\s.\-]*(\d{2})"
                       r"[\s.\-]*(\d{2})(?!\d)")
@@ -552,7 +552,7 @@ def extract_facts(page: _Page, final_url: str, ld: list[dict[str, object]], list
         "phones": _strip_keys(phones), "emails": _strip_keys(emails),
         "address": address, "whatsapp_url": whatsapp,
         "social": _social(final_url, page.anchors),
-        "services": _services(page),
+        "headings": _services(page),
         "logo_url": logo,
         "description": {"value": clean(description, 300), "source": "meta", "confidence": "medium"} if description else None,
     }

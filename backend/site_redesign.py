@@ -116,7 +116,7 @@ def render_site(facts: dict[str, object], category: str | None = None, city: str
     wa_link = wa_href(str(wa_raw.get("value"))) if isinstance(wa_raw, dict) else None
     address_fact = facts.get("address")
     address = clean(address_fact.get("value"), 200) if isinstance(address_fact, dict) else ""
-    services = [clean(item.get("value"), 80) for item in _items(facts.get("services"))
+    services = [clean(item.get("value"), 80) for item in _items(facts.get("headings"))
                 if isinstance(item, dict) and item.get("value")][:12]
     social = [item for item in _items(facts.get("social")) if isinstance(item, dict)][:8]
     desc_fact = facts.get("description")
@@ -135,7 +135,10 @@ def render_site(facts: dict[str, object], category: str | None = None, city: str
         buttons.append(badge("WhatsApp"))
 
     if services:
-        service_html = "<ul>" + "".join(f"<li>{e(item, 80)}</li>" for item in services) + "</ul>"
+        missing.append("hizmet listesi teyidi")
+        service_html = ("<ul>" + "".join(f"<li>{e(item, 80)}</li>" for item in services) + "</ul>"
+                        "<p>Bu başlıklar işletmenin mevcut sayfasından alınmıştır; hizmet olup olmadıkları "
+                        "işletmeden teyit edilmelidir.</p>")
     else:
         missing.append("hizmetler")
         service_html = f"<p>{badge('hizmetler')} Hizmet listesi işletmeden alınmalıdır.</p>"
@@ -231,7 +234,7 @@ footer{{padding-top:1rem;padding-bottom:2rem;color:#4a4a45;font-size:.9rem}}
 <div class="cta">{"".join(buttons)}</div>
 </div></header>
 <main id="icerik">
-<section aria-labelledby="hizmetler"><h2 id="hizmetler">Hizmetler</h2>{service_html}</section>
+<section aria-labelledby="hizmetler"><h2 id="hizmetler">Sitenizde öne çıkan başlıklar</h2>{service_html}</section>
 <section aria-labelledby="randevu"><h2 id="randevu">Randevu ve iletişim</h2>{"".join(contact_lines)}</section>
 <section aria-labelledby="adres"><h2 id="adres">Adres ve konum</h2>{place}</section>
 <section aria-labelledby="saatler"><h2 id="saatler">Çalışma saatleri</h2>{hours}</section>

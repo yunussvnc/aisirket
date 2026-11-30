@@ -187,14 +187,14 @@ Hiçbir şey işletmeye gönderilmez; **gönderim uygulanmamıştır**.
 
 | Uç nokta | Anlam |
 | --- | --- |
-| `POST /api/businesses/{id}/site-audit` | İşletmenin `website` adresini çeker ve analiz eder. Adres yoksa 422. Aynı işletme için 10 dakikadan yeni denetim varsa yeniden kullanılır (200, `reused: true`; ağa çıkılmaz), yoksa 201. |
+| `POST /api/businesses/{id}/site-audit` | İşletmenin `website` adresini çeker ve analiz eder. Adres yoksa 422. Aynı işletme için 10 dakikadan yeni denetim varsa yeniden kullanılır (200, `reused: true`; ağa çıkılmaz; `failed` denetimler yeniden kullanılmaz), yoksa 201. |
 | `GET /api/site-audits?business_id=` · `GET /api/site-audits/{id}` | Liste (özet) / ayrıntı (bulgular + olgular). |
 | `POST /api/site-audits/{id}/redesign` | Yalnız `status=fetched` denetimden yenileme taslağı üretir (201, `awaiting_approval`; aksi 409). |
 | `GET /api/site-redesigns/{id}` | Üstveri. |
 | `GET /api/site-redesigns/{id}/preview` · `/report` | HTML; demo önizlemesiyle AYNI başlık: `Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'`. |
 | `GET /api/site-redesigns/{id}/export.zip` | `index.html`, `rapor.html`, `bulgular.json`. |
 | `PATCH /api/site-redesigns/{id}/decision` `{status: approved\|rejected, note?}` | Patron kararı (`redesigns:decide`, insan-yalnız). |
-| `POST /api/site-redesigns/{id}/outreach-draft` `{channel: email\|whatsapp, consent_confirmed}` | İletişim taslağı (201, `awaiting_approval`). Aday `opted_out` ise veya `consent_confirmed` true değilse veya yenileme reddedilmişse 409. Gövde her zaman gönderen yer tutucusu ve çıkış (opt-out) satırı içerir. Aday kaydı yoksa oluşturulur (izleme/çıkış için). |
+| `POST /api/site-redesigns/{id}/outreach-draft` `{channel: email\|whatsapp, consent_confirmed}` | İletişim taslağı (201, `awaiting_approval`). Yenileme taslağı `approved` değilse, aday `opted_out` ise veya `consent_confirmed` true değilse 409. Gövde her zaman gönderen yer tutucusu ve çıkış (opt-out) satırı içerir. Aday kaydı yoksa oluşturulur (izleme/çıkış için). |
 | `GET /api/outreach-drafts[?redesign_id=]` · `GET /api/outreach-drafts/{id}` | Taslaklar. |
 | `PATCH /api/outreach-drafts/{id}/decision` `{status: approved\|rejected\|sent_manual}` | Patron kararı (`outreach:decide`, insan-yalnız). `approved` → `sent_manual` yalnız patron mesajı kendisi gönderdikten sonra işaretlenir; aday çıkmışsa veya izin yoksa 409. |
 
@@ -207,14 +207,14 @@ ve gömülü IPv6 reddedilir); bağlantı çözülen IP'ye sabitlenir (`Host` ve
 çözülür (DNS rebinding'e karşı). En çok 3 yönlendirme, her sıçramada şema/ad/IP yeniden doğrulanır, https→http reddedilir.
 8 sn bağlanma / 15 sn toplam süre, 1 MB sınır (akışta kesilir), yalnız `text/html` / `application/xhtml+xml`, çerez yok.
 `/robots.txt` (UA `AICompanyOS-SiteAudit` veya `*`) yasaklıyorsa durum `robots_blocked` olur ve sayfa çekilmez;
-robots 5xx ise güvenli tarafta kalınır (`robots_unavailable`). Ana makine başına 10 sn'de bir çekim, çalıştırma başına en
+robots 429/5xx ise güvenli tarafta kalınır (`robots_unavailable`); 401/403/404 robots.txt yok sayılır. Toplam 15 sn gerçek duvar saati sınırıdır (bekçi iş parçacığı istemciyi kapatır; DNS çözümlemesi de iş parçacığında sınırlıdır); ağ çağrısı açık veritabanı işlemi ve danışma kilidi dışında yapılır. Ana makine başına 10 sn'de bir çekim (süreç belleğinde: çok işçili/çok süreçli dağıtımda ortak DEĞİLDİR, yalnız denetim yeniden kullanımı ve süreç başı sınır korur), çalıştırma başına en
 çok 8 istek. Durumlar: `fetched`, `failed`, `robots_blocked`, `blocked_url`; hata kodları `error_code`/`error_message`.
 UA: `AICompanyOS-SiteAudit/1.0 (+bilgi: patron iletişim)`. Ham HTML saklanmaz (yalnız bulgular ve olgular).
 
 **Analizci (`backend/site_audit.py`).** LLM yok, yeni bağımlılık yok. Bulgu: `id, severity, category, title, evidence (≤200,
 sayfadan, düz metin), recommendation (sabit TR), points`. Puan = 100 − bulgu puanları (yüksek = iyi; Faz 3 fırsat puanından
 farklıdır). Olgular (ad adayları, telefon, e-posta, açık işaretli adres, WhatsApp, sosyal, ≤12 hizmet başlığı, logo URL'si)
-güven etiketiyle düz metindir; fiyat, saat, yorum veya hizmet çıkarılmaz. Sayfa ağırlığı/kaynak sayısı sezgiseldir.
+güven etiketiyle düz metindir; fiyat, saat, yorum veya hizmet çıkarılmaz. Sayfa ağırlığı/kaynak sayısı sezgiseldir. Başlıklar (h2/h3) olgularda `headings` olarak tutulur; hizmet olduğu varsayılmaz ve taslakta "Sitenizde öne çıkan başlıklar" olarak, işletmeden teyit notuyla gösterilir.
 
 **Yenileme (`backend/site_redesign.py`).** Harici betik/yazı tipi/görsel/CSS içermeyen tek HTML (CSP uyumlu, mobil öncelikli,
 erişilebilir); her metin kaçışlıdır, bağlantılar yalnız http(s)/tel/mailto/wa.me. Eksik olgu `[Bilgi eksik: ...]` rozetidir;
