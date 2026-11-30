@@ -1093,12 +1093,18 @@ def tool_task(engine: Engine, task_id: int, attempt: int) -> None:
         if tool.provider in tools.ENV_NAMES and not tools.reserve_quota(db, tool.provider):
             return _conclude_tool(db, run, task, attempt, call, "denied", tools.reason("quota_exhausted"),
                                   tool.provider.upper(), "quota_exhausted")
+        prepared = tools.prepare(db, run.company_id, tool, parsed)
+        if prepared is not None and not prepared.ok:
+            return _conclude_tool(db, run, task, attempt, call, "failed", tools.reason(prepared.error_code or "request_failed"),
+                                  tool.provider.upper(), prepared.error_code)
         call.status = "running"
         ctx = tools.Context(run.company_id, employee.id, call.goal_id, call.work_item_id)
         goal_id = task.goal_id
-    # B: ağ çağrısı (işlem dışında; yalnız SerpAPI/Firecrawl)
+    # B: ağ çağrısı (işlem dışında; SerpAPI/Firecrawl ve kendi güvenli site çekicimiz)
     fetched = None
-    if tool.provider in tools.ENV_NAMES:
+    if tool.id == "web.audit_site":
+        fetched = tools.fetch(tool, parsed, prepared)
+    elif tool.provider in tools.ENV_NAMES:
         try:
             fetched = tools.fetch(tool, parsed)
         except Exception:  # ayrıntı (URL/anahtar) loglanmaz

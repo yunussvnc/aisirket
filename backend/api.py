@@ -19,13 +19,14 @@ from backend import schedules, tools
 from backend.demo import DemoTemplate, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
-from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Meeting, Operations, Opportunity, Proposal, ProviderUsage, Task, User
+from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Meeting, Operations, Opportunity, OutreachDraft, Proposal, ProviderUsage, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.pilot import pilot_snapshot
 from backend.sales import catalog, suggestion
 from backend.security import hash_password, verify_password
 from backend.token_budget import daily_usage
 from backend.workflow import cancel_goal, create_goal, lock_operations, stop_running
+from backend.site_api import register as register_site
 from backend.workforce_api import register as register_workforce
 
 
@@ -121,6 +122,7 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
 
     Patron = Annotated[User, Depends(current_user)]
     register_workforce(app, get_db, current_user)
+    register_site(app, get_db, current_user)
 
     @app.post("/api/goals", status_code=201)
     def submit_goal(payload: Instruction, db: Db, user: Patron) -> dict[str, int]:
@@ -392,6 +394,10 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True) 
             Proposal.lead_id == lead_id, Proposal.status == "awaiting_approval"
         )):
             proposal.status = "rejected"
+        for outreach in db.scalars(select(OutreachDraft).where(
+            OutreachDraft.lead_id == lead_id, OutreachDraft.status.in_(("draft", "awaiting_approval", "approved"))
+        )):
+            outreach.status = "rejected"  # Faz 11: çıkış talebi bekleyen/onaylı iletişim taslaklarını da kapatır
         db.commit()
 
     @app.post("/api/leads/{lead_id}/proposals/{proposal_id}/decision")

@@ -232,3 +232,9 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
   alembic check geçti. Main birleştirmesi (ileri sarma mümkün), Oracle dağıtımı
   ve gerçek EVREN testi YAPILMADI; main'e doğrudan push izin denetleyicisince
   reddedildi (bkz. NEXT_TASK.md). Ayrıntı: WORKFORCE_RELEASE_REPORT.md.
+
+- 30 Kasım 2026 (Claude, Sonnet): Faz 11 web sitesi analiz ve yenileme hattı uygulandı
+  (migration 0020; güvenli çekici, deterministik analiz, yenileme taslağı + rapor + ZIP,
+  onaya bağlı iletişim taslakları, `web.audit_site` / `site.generate_redesign` araçları).
+  Gönderim UYGULANMADI (yalnız `sent_manual` işareti). pytest 547 passed, 155 alt kontrol
+  (8:35), Ruff ve mypy temiz, alembic check temiz. Gerçek ağ çağrısı yok; denetim bekliyor.

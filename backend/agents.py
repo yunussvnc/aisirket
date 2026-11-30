@@ -18,6 +18,7 @@ HUMAN_ONLY = frozenset({
     "models:write", "memory:write", "meetings:decide", "schedules:write",
     "external:send_message", "external:purchase", "external:publish_ad",
     "external:submit_application", "external:contact_customer", "tools:approve",
+    "outreach:decide", "redesigns:decide",
 })
 COMMON_FORBIDDEN = sorted(HUMAN_ONLY)
 COMMON_TOOLS = ["messages:send", "reports:write", "memory:read", "reports.write", "memory.read"]
@@ -45,7 +46,7 @@ ROLES: dict[str, Role] = {
         ("Hedef işletme listesini çıkarmak", "Fırsat puanlamak", "Kaynakları belirtmek"),
         ("lead_research", "scoring"),
         ("crm:read", "discovery:read", "web.search", "web.fetch", "discovery.read_businesses",
-         "discovery.save_results", "crm.read_leads", "crm.create_lead_draft"),
+         "discovery.save_results", "crm.read_leads", "crm.create_lead_draft", "web.audit_site"),
     ),
     "Satış temsilcisi": Role(
         "Satış stratejisi ve müşteri takip planı",
@@ -78,17 +79,19 @@ ROLES: dict[str, Role] = {
         "Teknik ihtiyaç analizi ve proje planı", ("Teknik ihtiyaç analizi", "Otomasyon fırsatları", "Proje planı"),
         ("tech_analysis", "automation", "project_plan"),
         ("web:analyze", "projects:draft", "web.fetch", "playwright.read", "github.read", "github.write", "n8n.trigger",
-         "discovery.read_businesses"),
+         "discovery.read_businesses", "web.audit_site", "site.generate_redesign"),
     ),
     "UI/UX Designer": Role(
         "Web sitesi ve kullanıcı deneyimi incelemesi", ("Web sitesi inceleme", "Arayüz önerileri"),
         ("web_review", "tech_analysis"),
-        ("web:analyze", "web.fetch", "playwright.read", "discovery.read_businesses"),
+        ("web:analyze", "web.fetch", "playwright.read", "discovery.read_businesses", "web.audit_site",
+         "site.generate_redesign"),
     ),
     "QA ve güvenlik uzmanı": Role(
         "Teknik kalite ve güvenlik kontrolü", ("Kalite kontrolü", "Güvenlik riski değerlendirmesi"),
         ("quality", "tech_analysis"),
-        ("web:analyze", "web.fetch", "github.read", "discovery.read_businesses"),
+        ("web:analyze", "web.fetch", "github.read", "discovery.read_businesses", "web.audit_site",
+         "site.generate_redesign"),
     ),
     "Maliyet analisti": Role(
         "Maliyet ve kârlılık analizi", ("Maliyet hesabı", "Kârlılık analizi", "API harcama takibi"),
