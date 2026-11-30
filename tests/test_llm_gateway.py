@@ -175,6 +175,53 @@ def test_openrouter_requires_free_suffix():
     assert parse_ai_config({**good, "OPENROUTER_MODELS": "a:free, b:free"}).providers["openrouter"].models == ("a:free", "b:free")
 
 
+def test_openrouter_paid_approval_allows_paid_models_without_daily_free_verification():
+    now = datetime.now(UTC)
+    paid = {"PAID_API_ENABLED": "false", "OPENROUTER_ENABLED": "true", "OPENROUTER_API_KEY": SENTINEL,
+            "OPENROUTER_MODELS": "google/gemini-flash,deepseek/chat", "OPENROUTER_PAID_APPROVED": "true",
+            "OPENROUTER_DAILY_TOKEN_LIMIT": "300000"}
+    config = parse_ai_config(paid)
+    assert config.usable("openrouter", now)
+    # Onay yoksa eski ücretsiz kurallar aynen geçerli.
+    assert parse_ai_config({**paid, "OPENROUTER_PAID_APPROVED": "false"}).unusable_reason("openrouter", now) \
+        == "ucretsiz_olmayan_model"
+    assert parse_ai_config({**paid, "OPENROUTER_PAID_APPROVED": "TRUE"}).unusable_reason("openrouter", now) \
+        == "ucretsiz_olmayan_model"
+    # Kapalı başarısız kurallar korunur; tavan aşılırsa kullanılmaz.
+    for change, reason in ((({"PAID_API_ENABLED": "true"}), "ucretli_api_acik"),
+                           ({"OPENROUTER_DAILY_TOKEN_LIMIT": "0"}, "gunluk_limit_yok"),
+                           ({"OPENROUTER_DAILY_TOKEN_LIMIT": "1000001"}, "ucretli_limit_asimi"),
+                           ({"OPENROUTER_API_KEY": ""}, "anahtar_yok"),
+                           ({"OPENROUTER_ENABLED": "false"}, "kapali"),
+                           ({"OPENROUTER_MODELS": ""}, "model_yok")):
+        assert parse_ai_config({**paid, **change}).unusable_reason("openrouter", now) == reason
+    # Groq ve NIM onayla günlük doğrulamasız çalışır; diğer sağlayıcılarda bayrak yok sayılır.
+    for name in ("groq", "nim"):
+        prefix = name.upper() + "_"
+        approved = {**provider_values(name), prefix + "PAID_APPROVED": "true", prefix + "FREE_VERIFIED_UNTIL": ""}
+        assert parse_ai_config(approved).usable(name, now)
+        assert parse_ai_config({**approved, prefix + "PAID_APPROVED": "false"}).unusable_reason(name, now) \
+            == "ucretsiz_dogrulama_yok"
+    for name in ("gemini", "ollama"):
+        prefix = name.upper() + "_"
+        ignored = {**provider_values(name), prefix + "PAID_APPROVED": "true", prefix + "FREE_VERIFIED_UNTIL": ""}
+        assert parse_ai_config(ignored).unusable_reason(name, now) == "ucretsiz_dogrulama_yok"
+    evren = {**provider_values("evren"), "EVREN_PAID_APPROVED": "true", "EVREN_ZERO_CR_APPROVED": "false"}
+    assert not parse_ai_config(evren).usable("evren", now)
+
+
+def test_openrouter_requests_require_parameter_support_and_others_do_not():
+    recorder = Recorder()
+    outcome = gateway(recorder, name="openrouter").call("openrouter", "meta/model:free", "sys", "{}")
+    assert outcome.status == "ok"
+    body = json.loads(recorder.requests[0].content)
+    assert body["provider"] == {"require_parameters": True}
+    assert body["response_format"] == {"type": "json_object"}
+    other = Recorder()
+    gateway(other).call("groq", "llama-3.1-8b-instant", "sys", "{}")
+    assert "provider" not in json.loads(other.requests[0].content)
+
+
 def test_ollama_must_be_loopback_http_and_other_urls_are_not_configurable():
     now = datetime.now(UTC)
     good = provider_values("ollama")
@@ -227,9 +274,12 @@ def test_openai_compatible_payload_shape(name, url):
     body = json.loads(request.content)
     assert str(request.url) == url and request.method == "POST"
     assert request.headers["authorization"] == f"Bearer {SENTINEL}"
-    assert body == {"model": "model-x", "max_tokens": 321, "stream": False,
-                    "response_format": {"type": "json_object"},
-                    "messages": [{"role": "system", "content": "sistem"}, {"role": "user", "content": "kullanıcı"}]}
+    expected = {"model": "model-x", "max_tokens": 321, "stream": False,
+                "response_format": {"type": "json_object"},
+                "messages": [{"role": "system", "content": "sistem"}, {"role": "user", "content": "kullanıcı"}]}
+    if name == "openrouter":
+        expected["provider"] = {"require_parameters": True}
+    assert body == expected
     assert not {"tools", "functions", "tool_choice", "function_call"} & set(body)
 
 
