@@ -928,3 +928,53 @@ def test_secret_named_argument_values_are_redacted_regardless_of_content():
         assert clean[name] == "[gizlendi]", name
     assert clean["query"] == "normal değer" and clean["limit"] == 3
     assert "düz-metin" not in json.dumps(clean) and "abc" not in json.dumps(clean)
+
+
+def test_interim_skip_does_not_depend_on_step_key_suffix(env, monkeypatch):
+    from backend import workforce
+    original = workforce._follow_up_item
+
+    def long_key(db, run, item):
+        child = original(db, run, item)
+        child.step_key = "k" * 40  # 40 karakter kesmesi ".t1" sonekini yutmuş gibi
+        db.flush()
+        return child
+
+    monkeypatch.setattr(workforce, "_follow_up_item", long_key)
+    engine, client = env
+    seed_data(client, engine)
+    goal = start(client, engine, ask(("crm.read_leads", {})))
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    assert not any(item["key"].endswith(".t1") for item in detail["items"])
+    assert "nihai rapor aşağıdaki 'Araç sonucu' öğesindedir" in detail["final_report"]
+
+
+def test_summary_prompt_carries_interim_flag_separately(env):
+    from backend import workforce
+    from backend.models import Goal
+    from backend.workforce import INTERIM_MARK
+    engine, client = env
+    seed_data(client, engine)
+    goal = start(client, engine, ask(("crm.read_leads", {})))
+    with Session(engine) as db:
+        _, user = workforce.summary_prompt(db, db.get_one(Goal, goal))
+    items = {item["title"]: item for item in json.loads(user)["items"]}
+    flags = [item["interim"] for item in items.values()]
+    assert True in flags and False in flags
+    assert all(INTERIM_MARK not in item["output"] for item in items.values())
+
+
+def test_first_output_with_tool_requests_is_marked_interim_and_synthesis_points_to_follow_up(env):
+    from backend.workforce import INTERIM_MARK
+    engine, client = env
+    seed_data(client, engine)
+    goal = start(client, engine, ask(("crm.read_leads", {})))
+    detail = client.get(f"/api/workforce/goals/{goal}").json()
+    items = {item["key"]: item for item in detail["items"]}
+    assert items["research"]["output"].endswith(INTERIM_MARK)
+    assert not items["research.t1"]["output"].endswith(INTERIM_MARK)
+    assert "ARA ÇIKTI" in detail["final_report"] and "nihai rapor aşağıdaki 'Araç sonucu' öğesindedir" in detail["final_report"]
+    # Reddedilen araç talebi takip öğesi açmaz: çıktı ara çıktı sayılmaz.
+    denied = start(client, engine, ask(("nope.tool", {})))
+    first = {item["key"]: item for item in client.get(f"/api/workforce/goals/{denied}").json()["items"]}
+    assert not first["research"]["output"].endswith(INTERIM_MARK)

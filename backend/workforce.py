@@ -42,6 +42,24 @@ MAX_TOOLS_PER_ITEM = 2
 OPEN_TOOL = ("requested", "running")
 
 
+CUT_MARK = " …[kısaltıldı]"
+INTERIM_MARK = "\n[ARA ÇIKTI: araç sonucu bekleniyor; nihai rapor takip öğesindedir]"
+
+
+def fit_text(text: str, limit: int) -> str:
+    """Metni sınıra sığdırır; kesilirse kelime sınırında kesip sona açık işaret koyar (işaret sınıra dahildir)."""
+    if len(text) <= limit:
+        return text
+    if limit < len(CUT_MARK):
+        return text[:max(0, limit)]  # işarete bile yer yok: düz kes
+    room = max(0, limit - len(CUT_MARK))
+    cut = text[:room]
+    space = max(cut.rfind(" "), cut.rfind("\n"))
+    if space > room - 40 and space > 0:
+        cut = cut[:space]
+    return cut.rstrip() + CUT_MARK
+
+
 def log_event(event: str, **fields: int | str | None) -> None:
     logger.info(json.dumps({"event": event, **fields}, ensure_ascii=False))
 
@@ -534,7 +552,7 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
             provider.settle(db, reservation, task_id)
         # Mutabakat bu denemeyi zaten "unknown" olarak muhasebeleştirdiyse tekrar sayılmaz.
         account = record is not None and record.status == "attempted"
-        if not finish(db, task_id, attempt, f"[{result.source}] {result.text}"[:2200], terminal_failure=not ok):
+        if not finish(db, task_id, attempt, fit_text(f"[{result.source}] {result.text}", 2200), terminal_failure=not ok):
             # Acil durdurma veya lease kaybı: geç gelen sonuç kabul edilmez.
             if account and record is not None:
                 run.tokens_reserved = max(0, run.tokens_reserved - reserved)
@@ -551,7 +569,7 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
             record.status = "ok" if ok else "error"
             record.total_tokens = result.total_tokens
         item.status = "done" if ok else "failed"
-        item.output = result.text[:4000] if ok else None
+        item.output = fit_text(result.text, 4000) if ok else None
         item.output_source = result.source
         item.review_note = None if ok else "Sağlayıcı çağrısı başarısız oldu."
         item.tokens_used = result.total_tokens
@@ -565,7 +583,9 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
             send_message(db, run, "report", f"[{result.source}] {item.title} tamamlandı.",
                          sender=employee.id, recipient=employee.manager_id, item_id=item.id)
             request_help(db, run, item, result.help_requests)
-            request_tools(db, run, item, result.tool_requests)
+            if request_tools(db, run, item, result.tool_requests) is not None:
+                # Araç sonucu takip öğesinde gelecek: bu çıktı nihai rapor değil, ara çıktıdır.
+                item.output = fit_text(result.text, 4000 - len(INTERIM_MARK)) + INTERIM_MARK
             store_task_summary(db, item)
         else:
             send_message(db, run, "escalation", f"'{item.title}' başarısız oldu.", sender=employee.id,
@@ -614,14 +634,14 @@ def _follow_up_item(db: Session, run: GoalRun, item: WorkItem) -> WorkItem:
     return child
 
 
-def request_tools(db: Session, run: GoalRun, item: WorkItem, requests: tuple[ToolRequest, ...]) -> None:
+def request_tools(db: Session, run: GoalRun, item: WorkItem, requests: tuple[ToolRequest, ...]) -> WorkItem | None:
     """Ajanın araç isteklerini denetler: yetki, parametre, hedef sınırı, derinlik, onay ve entegrasyon durumu.
 
     Reddedilenler sabit nedenle `denied` olarak kaydedilir. `external` araçlar yalnız onay isteği oluşturur
     ve asla çalıştırılmaz. Okuma/yazma araçları `tool_call` görevi olarak kuyruğa girer; sonuç, aynı
     çalışanın alt işine girdi olur."""
     if not requests or item.employee_id is None:
-        return
+        return None
     employee = db.get_one(Employee, item.employee_id)
     profile = db.get_one(AgentProfile, item.employee_id)
     allowed = set(effective_tools(db, profile))
@@ -673,6 +693,7 @@ def request_tools(db: Session, run: GoalRun, item: WorkItem, requests: tuple[Too
         db.flush()
         call.task_id, call.status = task.id, "requested"
     db.flush()
+    return follow_up
 
 
 def request_help(db: Session, run: GoalRun, item: WorkItem, requests: tuple[HelpRequest, ...]) -> None:
@@ -718,6 +739,9 @@ def synthesize(db: Session, task: Task, attempt: int, summary: str | None = None
     items = list(db.scalars(select(WorkItem).where(WorkItem.goal_id == goal.id).order_by(WorkItem.id).with_for_update()))
     names = {row.id: row.name for row in db.scalars(select(Employee).where(Employee.company_id == goal.company_id))}
     sources = {item.output_source for item in items if item.status == "done"}
+    # Ara çıktı takibi, adı/anahtarı değil araç çağrısının takip öğesi bağıyla yapılır (step_key kesilebilir).
+    follow_up_ids = set(db.scalars(select(ToolCall.follow_up_item_id).where(
+        ToolCall.goal_id == goal.id, ToolCall.follow_up_item_id.is_not(None))))
     lines = [f"# Atlas sentezi · Hedef #{goal.id}", "", f"Hedef: {goal.instruction}", ""]
     if "MOCK" in sources or not sources:
         lines += ["**MOCK UYARISI:** Bu rapordaki çalışan çıktıları model çağrısı olmadan üretilmiş örnek "
@@ -736,8 +760,13 @@ def synthesize(db: Session, task: Task, attempt: int, summary: str | None = None
             item.review_status = "rejected"
             item.review_note = item.review_note or "Atlas: görev tamamlanmadı."
             issues.append(f"{item.title} ({owner}): {item.status}")
-        lines.append(f"## {item.title} — {owner} [{item.output_source or 'çıktı yok'}]")
-        lines.append((item.output or item.review_note or "")[:900])
+        interim = bool(item.output and item.output.endswith(INTERIM_MARK))
+        lines.append(f"## {item.title} — {owner} [{item.output_source or 'çıktı yok'}]" + (" · ARA ÇIKTI" if interim else ""))
+        if interim and any(row.parent_id == item.id and row.id in follow_up_ids and row.status == "done"
+                           for row in items):
+            lines.append("Ara çıktı; araç sonucu geldi, nihai rapor aşağıdaki 'Araç sonucu' öğesindedir.")
+        else:
+            lines.append(fit_text(item.output or item.review_note or "", 900))
         lines.append("")
     lines.append("## Eksik veya hatalı işler")
     lines += [f"- {issue}" for issue in issues] or ["- Yok"]
@@ -963,11 +992,19 @@ def plan_task(engine: Engine, provider: AgentProvider, task_id: int, attempt: in
 def summary_prompt(db: Session, goal: Goal) -> tuple[str, str]:
     names = {row.id: row.name for row in db.scalars(select(Employee).where(Employee.company_id == goal.company_id))}
     items = db.scalars(select(WorkItem).where(WorkItem.goal_id == goal.id).order_by(WorkItem.id))
+    def entry(item: WorkItem) -> dict[str, object]:
+        # Ara çıktı işareti ayrı alanda taşınır; metin kesmesi işareti bozamaz.
+        output = item.output or ""
+        interim = output.endswith(INTERIM_MARK)
+        if interim:
+            output = output[:-len(INTERIM_MARK)]
+        return {"title": item.title, "employee": names.get(item.employee_id or -1, "atanmadı"),
+                "status": item.status, "source": item.output_source, "output": fit_text(output, 600),
+                "interim": interim}
+
     user = fit_user_json({
         "goal": goal.instruction[:2000],
-        "items": [{"title": item.title, "employee": names.get(item.employee_id or -1, "atanmadı"),
-                   "status": item.status, "source": item.output_source, "output": (item.output or "")[:600]}
-                  for item in items][:20],
+        "items": [entry(item) for item in items][:20],
     }, (("items", "chars:output"), ("items", "tail")), ("goal",))
     return SUMMARY_RULES, user
 

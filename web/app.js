@@ -1,5 +1,6 @@
 const login = document.querySelector("#login");
 const logout = document.querySelector("#logout");
+const passwordButton = document.querySelector("#password");
 const organization = document.querySelector("#organization");
 const status = document.querySelector("#status");
 const gate = document.querySelector("#gate");
@@ -32,6 +33,7 @@ async function loadOrganization() {
   if (response.status === 401) {
     showLogin(true);
     logout.hidden = true;
+    passwordButton.hidden = true;
     organization.hidden = true;
     document.dispatchEvent(new CustomEvent("hq:logout"));
     return;
@@ -52,6 +54,7 @@ async function loadOrganization() {
   await Promise.all([loadGoals(), loadBusinesses(), loadCrm(), loadManagement()]);
   showLogin(false);
   logout.hidden = false;
+  passwordButton.hidden = false;
   organization.hidden = false;
   document.dispatchEvent(new CustomEvent("hq:organization", {detail: data}));
 }
@@ -75,6 +78,76 @@ login.addEventListener("submit", async (event) => {
   } finally {
     button.disabled = false;
   }
+});
+
+// Şifre değiştirme: yerel <dialog> (tarayıcı alert/confirm kullanılmaz); parolalar yalnız istek gövdesinde gider.
+passwordButton.addEventListener("click", () => {
+  const dialog = document.createElement("dialog");
+  dialog.className = "wf-dialog";
+  dialog.setAttribute("aria-labelledby", "pw-title");
+  const form = document.createElement("form");
+  form.method = "dialog";
+  const heading = element("h2", "Şifre değiştir");
+  heading.id = "pw-title";
+  const field = (name, label) => {
+    const wrap = element("label", label);
+    const input = document.createElement("input");
+    input.type = "password";
+    input.name = name;
+    input.required = true;
+    input.minLength = name === "current_password" ? 1 : 16;
+    input.maxLength = 256;
+    input.autocomplete = name === "current_password" ? "current-password" : "new-password";
+    wrap.append(input);
+    return wrap;
+  };
+  const message = element("p", "");
+  message.setAttribute("role", "status");
+  const cancel = element("button", "Vazgeç");
+  cancel.type = "button";
+  cancel.className = "ghost";
+  const save = element("button", "Kaydet");
+  save.type = "submit";
+  save.className = "primary";
+  const row = element("div", "");
+  row.className = "row";
+  row.append(cancel, save);
+  form.append(heading, element("p", "Yeni şifre en az 16 karakter olmalı."),
+    field("current_password", "Mevcut şifre"), field("new_password", "Yeni şifre"), field("confirm", "Yeni şifre (tekrar)"),
+    message, row);
+  dialog.append(form);
+  cancel.onclick = () => dialog.close();
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(form));
+    if (values.new_password !== values.confirm) {
+      message.textContent = "Yeni şifreler eşleşmiyor.";
+      return;
+    }
+    save.disabled = true;
+    message.textContent = "";
+    try {
+      const response = await fetch("/api/session/password", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({current_password: values.current_password, new_password: values.new_password}),
+      });
+      if (response.status === 401) { dialog.close(); await loadOrganization(); return; }
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({}));
+        throw new Error(typeof detail.detail === "string" ? detail.detail : "Şifre değiştirilemedi.");
+      }
+      dialog.close();
+      status.textContent = "Şifre değiştirildi; diğer oturumlar kapatıldı.";
+    } catch (error) {
+      message.textContent = error.message;
+      save.disabled = false;
+    }
+  });
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  form.querySelector("input").focus();
 });
 
 logout.addEventListener("click", async () => {
