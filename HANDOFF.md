@@ -1,5 +1,20 @@
 # Devam noktası
 
+30 Kasım 2026 akşam (Claude): **Müşteri bulma canlı kabulü (hedef 12) geçti; dış veri çalışıyor.**
+- PR #5 (Faz 11 web sitesi analiz hattı, main ile çakışma çözüldü, 569 test) ve PR #11 (çalışan
+  araç parametresi düzeltmesi; Sonnet geliştirdi, Opus iki tur denetledi, ACCEPT; 578 test, Ruff,
+  mypy) birleşti. Onaylı paket ([koşu 46431638622](https://github.com/yunussvnc/aisirket/actions/runs/46431638622))
+  dağıtıldı: web/worker `ef29e8a`, restart 0, sağlık ok, migration 0020 uygulandı.
+- Hedef 11: çalışanlar günlük 20.000 token sınırına takıldı (çağrı yapılmadı). Patron isteğiyle
+  yöneticisi olan 7 aktif çalışanın günlük sınırı 20.000 → 60.000 yapıldı (Atlas değişmedi).
+- Hedef 12 (Kadıköy güzellik salonu/kuaför müşteri bulma; 16 ajan / 8 araç / 120.000 token):
+  Atlas plan/özet OpenRouter `ok`; NIM 15/16 `ok`, 1 `schema_invalid` (`result:string_too_long`,
+  3500 karakter sınırı). `web.search` SerpAPI ile `done` (düzeltme notu: city/category query ile
+  birleştirildi); `discovery.save_results` 10 işletmeyi `serpapi` kaynağıyla kaydetti (doğrulanmamış).
+  Hedef `awaiting_approval`; 56.715 token. Dış iletişim yok. Kayıtlar silinmez.
+- Açık: çalışan uzun rapor yazınca 3500 karakter sınırını aşabiliyor; CRM'e aday aktarımı
+  (`crm.create_lead_draft`) bu hedefte kullanılmadı; Oracle SSH anahtarı yenilenmeli.
+
 30 Kasım 2026 öğleden sonra (Claude): **Canlı kabul hedef 8 ve 9, üç düzeltme.**
 - PR #7 (`6738ea1`, Atlas plan 5000 / özet 2000 çıktı tokenı) birleştirildi, onaylı paketle
   ([koşu 46388837439](https://github.com/yunussvnc/aisirket/actions/runs/46388837439)) Oracle'a
