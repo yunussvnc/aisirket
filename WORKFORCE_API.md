@@ -178,6 +178,63 @@ SerpAPI: 10 sn zaman aşımı, yönlendirme izlenmez, yanıt ≤1 MB. Firecrawl:
 (`formats:["markdown"], onlyMainContent:true`); URL yalnız `https`, ≤2048 karakter (saklanan parametre
 ≤1500), kimlik bilgisi/yerel ad/sabit IP/özel ağ yasak; içerik 8000 karaktere kısaltılır, yalnız özet ve URL saklanır.
 
+## Web sitesi analiz ve yenileme hattı (Faz 11)
+
+Akış: işletmenin web adresi → güvenli çekim ve deterministik analiz (`site_audits`) → yalnız sayfadan çıkarılan olgularla
+yenileme taslağı + before/after raporu (`site_redesigns`) → onaya bağlı iletişim taslağı (`outreach_drafts`).
+Tüm uç noktalar patron oturumu ve şirket kapsamı gerektirir (oturum yoksa 401, başka şirketin kaydı 404).
+Hiçbir şey işletmeye gönderilmez; **gönderim uygulanmamıştır**.
+
+| Uç nokta | Anlam |
+| --- | --- |
+| `POST /api/businesses/{id}/site-audit` | İşletmenin `website` adresini çeker ve analiz eder. Adres yoksa 422. Aynı işletme için 10 dakikadan yeni denetim varsa yeniden kullanılır (200, `reused: true`; ağa çıkılmaz; `failed` denetimler yeniden kullanılmaz), yoksa 201. |
+| `GET /api/site-audits?business_id=` · `GET /api/site-audits/{id}` | Liste (özet) / ayrıntı (bulgular + olgular). |
+| `POST /api/site-audits/{id}/redesign` | Yalnız `status=fetched` denetimden yenileme taslağı üretir (201, `awaiting_approval`; aksi 409). |
+| `GET /api/site-redesigns/{id}` | Üstveri. |
+| `GET /api/site-redesigns/{id}/preview` · `/report` | HTML; demo önizlemesiyle AYNI başlık: `Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'`. |
+| `GET /api/site-redesigns/{id}/export.zip` | `index.html`, `rapor.html`, `bulgular.json`. |
+| `PATCH /api/site-redesigns/{id}/decision` `{status: approved\|rejected, note?}` | Patron kararı (`redesigns:decide`, insan-yalnız). |
+| `POST /api/site-redesigns/{id}/outreach-draft` `{channel: email\|whatsapp, consent_confirmed}` | İletişim taslağı (201, `awaiting_approval`). Yenileme taslağı `approved` değilse, aday `opted_out` ise veya `consent_confirmed` true değilse 409. Gövde her zaman gönderen yer tutucusu ve çıkış (opt-out) satırı içerir. Aday kaydı yoksa oluşturulur (izleme/çıkış için). |
+| `GET /api/outreach-drafts[?redesign_id=]` · `GET /api/outreach-drafts/{id}` | Taslaklar. |
+| `PATCH /api/outreach-drafts/{id}/decision` `{status: approved\|rejected\|sent_manual}` | Patron kararı (`outreach:decide`, insan-yalnız). `approved` → `sent_manual` yalnız patron mesajı kendisi gönderdikten sonra işaretlenir; aday çıkmışsa veya izin yoksa 409. |
+
+`POST /api/leads/{id}/opt-out` artık bekleyen/onaylı iletişim taslaklarını da `rejected` yapar.
+`HUMAN_ONLY` kümesine `outreach:decide` ve `redesigns:decide` eklendi: hiçbir ajan bunları yapamaz, etkin araçlara girmez.
+
+**Güvenli çekici (`backend/site_fetch.py`).** Yalnız http/https, port 80/443, kullanıcı bilgisi ve IP literal'i yok;
+ad yalnız genel IP'lere çözülmelidir (loopback, özel, link-local/169.254.169.254, CGNAT, multicast, ayrılmış, IPv4-eşlemeli
+ve gömülü IPv6 reddedilir); bağlantı çözülen IP'ye sabitlenir (`Host` ve TLS SNI gerçek ad), bir çalıştırmada ad bir kez
+çözülür (DNS rebinding'e karşı). En çok 3 yönlendirme, her sıçramada şema/ad/IP yeniden doğrulanır, https→http reddedilir.
+8 sn bağlanma / 15 sn toplam süre, 1 MB sınır (akışta kesilir), yalnız `text/html` / `application/xhtml+xml`, çerez yok.
+`/robots.txt` (UA `AICompanyOS-SiteAudit` veya `*`) yasaklıyorsa durum `robots_blocked` olur ve sayfa çekilmez;
+robots 429/5xx ise güvenli tarafta kalınır (`robots_unavailable`); 401/403/404 robots.txt yok sayılır. Toplam 15 sn gerçek duvar saati sınırıdır (bekçi iş parçacığı istemciyi kapatır; DNS çözümlemesi de iş parçacığında sınırlıdır); ağ çağrısı açık veritabanı işlemi ve danışma kilidi dışında yapılır. Ana makine başına 10 sn'de bir çekim (süreç belleğinde: çok işçili/çok süreçli dağıtımda ortak DEĞİLDİR, yalnız denetim yeniden kullanımı ve süreç başı sınır korur), çalıştırma başına en
+çok 8 istek. Durumlar: `fetched`, `failed`, `robots_blocked`, `blocked_url`; hata kodları `error_code`/`error_message`.
+UA: `AICompanyOS-SiteAudit/1.0 (+bilgi: patron iletişim)`. Ham HTML saklanmaz (yalnız bulgular ve olgular).
+
+**Analizci (`backend/site_audit.py`).** LLM yok, yeni bağımlılık yok. Bulgu: `id, severity, category, title, evidence (≤200,
+sayfadan, düz metin), recommendation (sabit TR), points`. Puan = 100 − bulgu puanları (yüksek = iyi; Faz 3 fırsat puanından
+farklıdır). Olgular (ad adayları, telefon, e-posta, açık işaretli adres, WhatsApp, sosyal, ≤12 hizmet başlığı, logo URL'si)
+güven etiketiyle düz metindir; fiyat, saat, yorum veya hizmet çıkarılmaz. Sayfa ağırlığı/kaynak sayısı sezgiseldir. Başlıklar (h2/h3) olgularda `headings` olarak tutulur; hizmet olduğu varsayılmaz ve taslakta "Sitenizde öne çıkan başlıklar" olarak, işletmeden teyit notuyla gösterilir.
+
+**Yenileme (`backend/site_redesign.py`).** Harici betik/yazı tipi/görsel/CSS içermeyen tek HTML (CSP uyumlu, mobil öncelikli,
+erişilebilir); her metin kaçışlıdır, bağlantılar yalnız http(s)/tel/mailto/wa.me. Eksik olgu `[Bilgi eksik: ...]` rozetidir;
+çalışma saatleri her zaman işletmeden alınacak diye işaretlenir. Taslak bilerek `noindex`'tir. Tek `<script>` yürütülmeyen
+JSON-LD veri bloğudur. Model metni siteye girmez; yalnız rapora (etiketli) ve iletişim taslağına girebilir.
+İsteğe bağlı model katmanı (`backend/site_texts.py`): enjekte edilebilir `TEXT_PROVIDER(system, user)`; varsayılan `None` →
+deterministik `MOCK` şablonu. Yanıt katı pydantic şemasıyla doğrulanır, tek satıra indirilir, girdide olmayan URL/e-posta/sayı
+içeriyorsa reddedilir. Modele yalnız sabit bulgu başlıkları ve sayılar verilir.
+
+**Ajan araçları.** `web.audit_site` (okuma; `{business_id}`; sağlayıcı `siteaudit` = kendi güvenli çekicimiz, **Firecrawl
+değildir**; hedefin araç çağrısı sınırına sayılır; 10 dk içindeki denetim yeniden kullanılır; yazılım/ürün rolleri ve
+İşletme araştırmacısı) ve `site.generate_redesign` (yazma, dahili; `{audit_id | business_id}`; `draft` durumunda taslak; yalnız
+Full Stack Developer, UI/UX Designer, QA ve güvenlik uzmanı). Araç özeti sayfa kanıt metnini değil, yalnız sabit bulgu
+başlıklarını taşır (istem enjeksiyonu yüzeyi küçük). E-posta/WhatsApp gönderim araçları onay-yalnız/entegre değil kalır.
+
+**Sınırlamalar ve hukuki not.** Yalnız statik HTML okunur; JavaScript çalıştırılmaz (JS ile yüklenen siteler "içerik betikle
+yükleniyor, analiz sınırlı" olarak raporlanır). Çözümleme `socket.getaddrinfo` ile yapılır (kendi zaman aşımı yok; toplam süre
+sınırı yalnız HTTP aşamasındadır). Dış iletişim için işletmenin iletişim izni, çıkış (opt-out) yolu ve patron onayı gerekir;
+taslak gönderilmez, patron kendisi gönderir ve `sent_manual` olarak işaretler. Ek bir ofis/KPI alanı eklenmedi.
+
 ## Sanal ofis anlık görüntüsü
 
 `GET /api/workforce/office`
@@ -274,7 +331,7 @@ yalnız belgelenmiştir).
 ## Migrasyon zinciri ve yeniden numaralandırma
 
 Bu dal `0013_autonomous_workforce` → `0014_llm_provider_gateway` → `0015_llm_atlas_planning` → `0016_agent_memory` →
-`0017_meeting_room` → `0018_scheduled_operations` → `0019_tool_execution` zincirini ekler; `0013` önceki revizyonu
+`0017_meeting_room` → `0018_scheduled_operations` → `0019_tool_execution` → `0020_site_audit` (Faz 11) zincirini ekler; `0013` önceki revizyonu
 `0012_evren_http_diagnostics`'tir. `origin/main` bugün yalnız `0001`-`0012` içerir (`git fetch origin main && git ls-tree
 origin/main migrations/versions/` ile doğrulandı), bu yüzden numaralar şimdilik değiştirilmedi.
 

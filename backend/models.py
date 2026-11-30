@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func
 from sqlalchemy.types import JSON
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -558,3 +558,75 @@ class IntegrationUsage(Base):
     provider: Mapped[str] = mapped_column(String(24), primary_key=True)
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     calls: Mapped[int] = mapped_column(default=0, server_default="0")
+
+
+SITE_AUDIT_STATUSES = ("queued", "fetched", "failed", "robots_blocked", "blocked_url")
+REDESIGN_STATUSES = ("draft", "awaiting_approval", "approved", "rejected")
+OUTREACH_STATUSES = ("draft", "awaiting_approval", "approved", "rejected", "sent_manual")
+
+
+class SiteAudit(Base):
+    """İşletme web sitesinin statik HTML denetimi (Faz 11). Ham HTML saklanmaz; yalnız bulgular ve olgular."""
+    __tablename__ = "site_audits"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued','fetched','failed','robots_blocked','blocked_url')"),
+        CheckConstraint("score IS NULL OR (score >= 0 AND score <= 100)"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
+    url: Mapped[str] = mapped_column(String(2048))
+    final_url: Mapped[str | None] = mapped_column(String(2048))
+    status: Mapped[str] = mapped_column(String(20))
+    http_status: Mapped[int | None]
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    page_bytes: Mapped[int | None]
+    score: Mapped[int | None]
+    findings: Mapped[dict[str, object]] = mapped_column(JSON)
+    facts: Mapped[dict[str, object]] = mapped_column(JSON)
+    source: Mapped[str] = mapped_column(String(24), default="FETCH")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SiteRedesign(Base):
+    """Denetim olgularından üretilen tek dosyalık yenileme taslağı ve before/after raporu (patron onaylı)."""
+    __tablename__ = "site_redesigns"
+    __table_args__ = (
+        CheckConstraint("status IN ('draft','awaiting_approval','approved','rejected')"),
+        CheckConstraint("length(html) <= 300000"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    audit_id: Mapped[int] = mapped_column(ForeignKey("site_audits.id"), index=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
+    template: Mapped[str] = mapped_column(String(24))
+    html: Mapped[str] = mapped_column(Text)
+    report_html: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="awaiting_approval")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_note: Mapped[str | None] = mapped_column(String(500))
+
+
+class OutreachDraft(Base):
+    """Müşteri adayına gönderilecek taslak. GÖNDERİM YOKTUR: patron kendisi gönderir ve `sent_manual` işaretler."""
+    __tablename__ = "outreach_drafts"
+    __table_args__ = (
+        CheckConstraint("channel IN ('email','whatsapp')"),
+        CheckConstraint("status IN ('draft','awaiting_approval','approved','rejected','sent_manual')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    redesign_id: Mapped[int] = mapped_column(ForeignKey("site_redesigns.id"), index=True)
+    lead_id: Mapped[int | None] = mapped_column(ForeignKey("leads.id"), index=True)
+    channel: Mapped[str] = mapped_column(String(12))
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(String(4000))
+    source: Mapped[str] = mapped_column(String(24))
+    opt_out_line: Mapped[str] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(20), default="awaiting_approval")
+    consent_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sent_manual_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

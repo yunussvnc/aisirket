@@ -28,6 +28,15 @@
 - Açık konular: tek başarısız öğenin bağımlı öğeleri iptal etmesi (hedef 9) ve
   çalışan günlük token bütçeleri gerçek kullanımda gözden geçirilmeli.
 
+30 Kasım 2026: **Faz 11 (web sitesi analiz ve yenileme hattı) uygulandı, denetim sonrası düzeltmeler yapıldı;
+push/merge/dağıtım yapılmadı.** Migration `0020` (yalnız ekleme). Kod: `backend/site_fetch.py`, `site_audit.py`,
+`site_redesign.py`, `site_texts.py`, `site_service.py`, `site_api.py`; araçlar `web.audit_site` ve
+`site.generate_redesign`. **Gönderim yok**: iletişim taslağı yalnız onaylanır ve patron elle gönderince `sent_manual`
+işaretlenir; taslak için yenileme taslağı önce onaylı, iletişim izni onaylı ve aday opt-out olmamalı. Sınırlar:
+JavaScript çalışmaz; ana makine hız sınırı süreç başınadır (çok işçili dağıtımda ortak değildir); model katmanı
+(`site_service.TEXT_PROVIDER`) varsayılan kapalı ve Faz 7 token bütçesine bağlı değildir. Ayrıntı:
+WORKFORCE_API.md "Web sitesi analiz ve yenileme hattı". Sonraki adım: bağımsız denetim ve patron kararı.
+
 30 Kasım 2026: **EVREN canlı doğrulama.** Hesap ve arka uç çalışıyor: üç kontrollü
 istek (curl `thinking:false`; uygulama istemcisi thinking'li ve thinking'siz) HTTP 200,
 0 CR; önceki isteğin sorgusu `execution_terminal=success, charge_terminal=true,

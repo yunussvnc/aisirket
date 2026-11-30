@@ -34,6 +34,7 @@ Durum etiketleri: **tested** (kod + otomatik test), **partial** (çalışan alt 
 | 8 | Planlı operasyonlar | 2, 7 | **tested** (denetim bekliyor) |
 | 9 | Araç ve entegrasyon kaydı | 1 | partial (yetki modeli) |
 | 10 | Sanal ofis API sözleşmesi | 1, 4 | partial (`/office` uç noktası) |
+| 11 | Web sitesi analiz ve yenileme hattı | 9 | **tested** (denetim bekliyor) |
 
 ### Faz 1 — Gerçek AI çalışanları · tested
 Uygulanan: `agent_profiles` (uzmanlık, sistem promptu, sorumluluklar, beceriler,
@@ -259,6 +260,23 @@ Kabul: genişletilmiş `tests/browser-smoke.cjs` (Kadıköy senaryosu uçtan uca
 uyarısı, `/office` ile DOM durum eşleşmesi, 390 px taşma yok, konsol hatası yok).
 Sınırlar: araç onayı çağrı sözleşmesi Faz 9 teslim edilene kadar varsayımdır;
 KPI'daki toplantı kararı sayısı son 3 tamamlanmış toplantıyla sınırlıdır.
+
+### Faz 11 — Web sitesi analiz ve yenileme hattı · tested (denetim bekliyor)
+Uygulanan: migration `0020` (yalnız ekleme): `site_audits`, `site_redesigns`, `outreach_drafts`. Modüller:
+`backend/site_fetch.py` (SSRF korumalı, IP sabitlemeli, robots/hız sınırlı çekici), `site_audit.py` (deterministik analiz +
+olgular), `site_redesign.py` (tek dosyalık taslak, before/after rapor, ZIP), `site_texts.py` (isteğe bağlı model katmanı,
+varsayılan deterministik `MOCK`), `site_service.py`, `site_api.py`; araçlar `web.audit_site` ve `site.generate_redesign`.
+Uç noktalar, sınırlar ve hukuki not: [WORKFORCE_API.md](WORKFORCE_API.md), "Web sitesi analiz ve yenileme hattı".
+
+- Hiçbir şey patron onayı olmadan dışarı çıkmaz; `outreach:decide` ve `redesigns:decide` insan-yalnızdır. **Gönderim
+  uygulanmamıştır**: onaylı taslak yalnız patron kendisi gönderdikten sonra `sent_manual` işaretlenebilir.
+- Yalnız sayfada bulunan olgular kullanılır; eksik olgu görünür rozetle belirtilir. Model metni siteye girmez.
+- Kabul: `tests/test_site_fetch.py`, `test_site_audit.py`, `test_site_redesign.py`, `test_site_texts.py`, `test_site_api.py`
+  (çekici SSRF/rebinding/yönlendirme/robots/boyut/süre, analiz fikstürleri, XSS/kapsama testleri, tenant/401/422, opt-out,
+  ajan onaylayamaz, CSP başlığı, araçlar, uçtan uca).
+- Bilinen sınırlar: JavaScript çalışmaz; DNS çözümlemesinin ayrı zaman aşımı yok; model katmanı API'de varsayılan olarak
+  bağlı değildir (`site_service.TEXT_PROVIDER = None`) ve Faz 7 token bütçe/rezervasyon yoluna henüz bağlanmamıştır;
+  ofis/KPI'ya eklenmedi.
 
 ## İlk uçtan uca senaryo sonucu (MOCK)
 "Kadıköy'deki güzellik salonlarına..." hedefi: Atlas 4 iş öğesi üretti.

@@ -233,6 +233,12 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
   ve gerçek EVREN testi YAPILMADI; main'e doğrudan push izin denetleyicisince
   reddedildi (bkz. NEXT_TASK.md). Ayrıntı: WORKFORCE_RELEASE_REPORT.md.
 
+- 30 Kasım 2026 (Claude, Sonnet): Faz 11 web sitesi analiz ve yenileme hattı uygulandı
+  (migration 0020; güvenli çekici, deterministik analiz, yenileme taslağı + rapor + ZIP,
+  onaya bağlı iletişim taslakları, `web.audit_site` / `site.generate_redesign` araçları).
+  Gönderim UYGULANMADI (yalnız `sent_manual` işareti). pytest 547 passed, 155 alt kontrol
+  (8:35), Ruff ve mypy temiz, alembic check temiz. Gerçek ağ çağrısı yok; denetim bekliyor.
+
 - 30 Kasım 2026 öğleden sonra (Claude): **Canlı kabul hedef 8 ve 9, üç düzeltme.**
   - PR #7 (`6738ea1`, Atlas plan 5000 / özet 2000 çıktı tokenı) birleştirildi, onaylı paketle
     ([koşu 46388837439](https://github.com/yunussvnc/aisirket/actions/runs/46388837439)) Oracle'a
