@@ -17,7 +17,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any, Literal, get_args, get_origin
 from urllib.parse import urlsplit
 
 import httpx
@@ -113,15 +113,16 @@ def _tool(id: str, title: str, access: Access, provider: str, args: str, approva
 
 
 REGISTRY: dict[str, Tool] = dict([
-    _tool("crm.read_leads", "CRM adaylarını oku", "read", "internal", "limit?, status?"),
-    _tool("discovery.read_businesses", "Keşfedilen işletmeleri oku", "read", "internal", "limit?, source?"),
-    _tool("opportunities.read", "İş fırsatlarını oku", "read", "internal", "limit?"),
+    _tool("crm.read_leads", "CRM adaylarını oku", "read", "internal", "limit? (1-20), status? (discovered|awaiting_approval|qualified|opted_out)"),
+    _tool("discovery.read_businesses", "Keşfedilen işletmeleri oku", "read", "internal", "limit? (1-20), source? (manual|csv|mock|serpapi)"),
+    _tool("opportunities.read", "İş fırsatlarını oku", "read", "internal", "limit? (1-20), skills?"),
     _tool("finance.read_summary", "Finans özetini oku", "read", "internal", ""),
-    _tool("memory.read", "Kendi hafızamı oku", "read", "internal", "query?, limit?"),
+    _tool("memory.read", "Kendi hafızamı oku", "read", "internal", "query?, limit? (1-8)"),
     _tool("sales.read_catalog", "Hizmet kataloğunu ve fiyatları oku", "read", "internal", ""),
     _tool("finance.api_usage", "Bugünkü AI/API token kullanımını oku", "read", "internal", ""),
-    _tool("support.read_conversations", "Müşteri görüşmelerini oku", "read", "internal", "limit?"),
-    _tool("web.search", "Web/işletme araması (SerpAPI)", "read", "serpapi", "query | city+category"),
+    _tool("support.read_conversations", "Müşteri görüşmelerini oku", "read", "internal", "limit? (1-20)"),
+    _tool("web.search", "Web/işletme araması (SerpAPI)", "read", "serpapi",
+          "query (serbest metin) | city+category; query ile city/category birlikte verilirse sorguya eklenir, limit? (1-10)"),
     _tool("web.fetch", "Tek web sayfası oku (Firecrawl)", "read", "firecrawl", "url (yalnız https)"),
     _tool("web.audit_site", "İşletme web sitesini denetle (kendi güvenli çekicimiz; Firecrawl değil, JS çalışmaz)", "read",
           "siteaudit", "business_id"),
@@ -132,7 +133,7 @@ REGISTRY: dict[str, Tool] = dict([
     _tool("reports.write", "Rapor kaydet", "write", "internal", "title, body"),
     _tool("crm.create_lead_draft", "Mevcut işletmeden CRM aday taslağı oluştur", "write", "internal", "business_id"),
     _tool("discovery.save_results", "SerpAPI sonuçlarını işletme olarak kaydet", "write", "serpapi",
-          "city, category, limit?"),
+          "city, category (ikisi zorunlu), limit? (1-20)"),
     _tool("site.generate_redesign", "Denetimden yenileme taslağı üret (patron onayı bekler)", "write", "internal",
           "audit_id | business_id", approval=True),
     _tool("email.send", "E-posta gönder", "external", "email", "to, subject, body", human_action="external:send_message"),
@@ -321,11 +322,102 @@ ARG_MODELS: dict[str, type[BaseModel]] = {
 SCALARS = (str, int, float, bool, type(None))
 
 
+def _upper_bound(model: type[BaseModel], name: str) -> int | None:
+    field = model.model_fields.get(name)
+    for item in (field.metadata if field else ()):
+        bound = getattr(item, "le", None)
+        if isinstance(bound, int):
+            return bound
+    return None
+
+
+def _optional_literals(model: type[BaseModel], name: str) -> tuple[object, ...] | None:
+    """İsteğe bağlı `Literal[...] | None` alanının izinli değerleri; değilse None."""
+    field = model.model_fields.get(name)
+    if field is None or field.is_required():
+        return None
+    for option in get_args(field.annotation):
+        if get_origin(option) is Literal:
+            return get_args(option)
+    return None
+
+
+# Otomatik düzeltme açık beyaz listesi: yalnız anlamı değiştirmeyen düzeltmeler ve yalnız bu araçlarda.
+# Limit kırpma: salt-okunur araçlar + `discovery.save_results` (write; yalnız aşağı yönlü, şema zaten 20'ye izin verir).
+# Diğer her araç (harici/onaylı/yazan) parametreleri olduğu gibi katı şemaya gider.
+CLAMP_LIMIT_TOOLS = frozenset({"crm.read_leads", "discovery.read_businesses", "opportunities.read", "memory.read",
+                               "support.read_conversations", "web.search", "discovery.save_results"})
+DROP_LITERAL_TOOLS = frozenset({"crm.read_leads", "discovery.read_businesses"})
+MERGE_QUERY_TOOLS = frozenset({"web.search"})
+CLAMP_WRITE_EXCEPTIONS = frozenset({"discovery.save_results"})
+MAX_QUERY = 200
+
+
+def normalize_args(tool: Tool, raw: Mapping[str, object]) -> tuple[dict[str, object], list[str]]:
+    """Modellerin sık yaptığı, anlamı değiştirmeyen hataları düzeltir (canlı kabul hedefi 10).
+
+    Döner: (düzeltilmiş parametreler, düzeltme notları). Notlar yalnız alan adı ve sayısal sınır içerir;
+    model değeri (serbest metin) asla not içine yazılmaz.
+    - Üst sınırı aşan tam sayı `limit` sınıra kırpılır (alt sınır ve tür hatası yine reddedilir).
+    - Yalnız str olan, geçersiz değerli isteğe bağlı seçim filtresi (`source`, `status`) düşürülür.
+    - web.search: query ile city/category birlikteyse query korunur, query'de geçmeyenler sona eklenir.
+    Diğer her şey katı şemaya bırakılır.
+    """
+    args = dict(raw)
+    notes: list[str] = []
+    model = ARG_MODELS.get(tool.id)
+    if model is None or (tool.access != "read" and tool.id not in CLAMP_WRITE_EXCEPTIONS):
+        return args, notes
+    bound = _upper_bound(model, "limit")
+    limit = args.get("limit")
+    if (tool.id in CLAMP_LIMIT_TOOLS and bound is not None and isinstance(limit, int) and not isinstance(limit, bool)
+            and limit > bound):
+        args["limit"] = bound
+        notes.append(f"limit {limit}→{bound}" if abs(limit) < 10**9 else f"limit →{bound}")
+    if tool.id in DROP_LITERAL_TOOLS and tool.access == "read":
+        for name in ("source", "status"):
+            allowed = _optional_literals(model, name)
+            value = args.get(name)
+            if allowed is not None and isinstance(value, str) and value not in allowed:
+                del args[name]
+                notes.append(f"geçersiz {name} yok sayıldı")
+    if tool.id in MERGE_QUERY_TOOLS and isinstance(args.get("query"), str):
+        _merge_query(args, notes)
+    return args, notes
+
+
+def _merge_query(args: dict[str, object], notes: list[str]) -> None:
+    """query + city/category: query korunur, query'de (büyük/küçük harf duyarsız) geçmeyenler sona eklenir."""
+    query = str(args["query"])
+    extras = [args.get("city"), args.get("category")]
+    given = [value for value in extras if value is not None]
+    if not given or not query.strip() or not all(isinstance(value, str) and value.strip() for value in given):
+        return  # str olmayan/boş değerler şemaya bırakılır
+    merged = query
+    for value in given:
+        text = str(value).strip()
+        if text.casefold() not in merged.casefold():
+            merged = f"{merged} {text}"
+    args.pop("city", None)
+    args.pop("category", None)
+    if len(merged) <= MAX_QUERY:
+        args["query"] = merged
+        notes.append("city/category query ile birleştirildi (arama metni)")
+    else:
+        notes.append("city/category yok sayıldı (sorgu uzunluk sınırı)")
+
+
+def correction_prefix(tool: Tool, raw: Mapping[str, object]) -> str:
+    """Araç sonucu özetinin başına eklenecek sabit, güvenli düzeltme notu ('' = düzeltme yok)."""
+    notes = normalize_args(tool, raw)[1]
+    return f"Parametre düzeltildi: {'; '.join(notes)}. " if notes else ""
+
+
 def validate_args(tool: Tool, raw: Mapping[str, object]) -> BaseModel | None:
     """Parametreleri katı şemayla doğrular; geçersizse None. Adaptörü olmayan araçlar yalnız onay için saklanır."""
     model = ARG_MODELS.get(tool.id, ExternalArgs)
     try:
-        return model.model_validate(dict(raw))
+        return model.model_validate(normalize_args(tool, raw)[0])
     except ValidationError:
         return None
 

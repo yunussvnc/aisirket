@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 
 import httpx
 import pytest
@@ -191,7 +192,7 @@ def test_employee_without_tool_is_denied_with_fixed_reason(env):
 
 def test_invalid_arguments_are_denied_and_args_are_sanitized(env):
     engine, client = env
-    provider = ask(("crm.read_leads", {"limit": 999}),
+    provider = ask(("crm.read_leads", {"limit": "çok"}),
                    ("reports.write", {"title": "T", "body": "sk-abcdef1234567890xyz gizli", "extra": {"nested": 1}}))
     goal = start(client, engine, provider)
     assert calls_of(engine, goal)[0] == ("crm.read_leads", "denied", "invalid_arguments")
@@ -200,6 +201,128 @@ def test_invalid_arguments_are_denied_and_args_are_sanitized(env):
         assert all(len(json.dumps(row.arguments)) <= 2000 for row in stored)
         assert stored[1].status == "denied" and stored[1].error_code == "invalid_arguments"  # bilinmeyen parametre
     assert "sk-abcdef1234567890xyz" not in dump_text(engine)
+
+
+def norm(tool_id, raw):
+    return tools.normalize_args(tools.REGISTRY[tool_id], raw)
+
+
+def test_common_model_argument_mistakes_are_normalized_not_denied():
+    # Canlı kabul hedefi 10: model query+city+category birlikte, limit=50 ve serbest metin source gönderdi;
+    # hepsi invalid_arguments ile reddedildi. Güvenli düzeltmeler: üst sınıra kırp, geçersiz isteğe bağlı
+    # filtreyi düşür, query'yi koru ve city/category'yi sorguya ekle.
+    search = tools.REGISTRY["web.search"]
+    parsed = tools.validate_args(search, {"query": "Kadıköy güzellik salonları", "city": "İstanbul",
+                                          "category": "güzellik salonu", "limit": 50})
+    assert parsed is not None and parsed.model_dump() == {
+        "query": "Kadıköy güzellik salonları İstanbul güzellik salonu", "city": None, "category": None, "limit": 10}
+    # query'de zaten geçen değer (büyük/küçük harf duyarsız) tekrar eklenmez
+    both = tools.validate_args(search, {"query": "kuaför istanbul", "city": "istanbul", "category": "Kuaför"})
+    assert both is not None and both.model_dump()["query"] == "kuaför istanbul"
+    only_category = tools.validate_args(search, {"query": "Kadıköy", "category": "kuaför"})
+    assert only_category is not None and only_category.model_dump()["query"] == "Kadıköy kuaför"
+    assert only_category.model_dump()["category"] is None
+    businesses = tools.validate_args(tools.REGISTRY["discovery.read_businesses"],
+                                     {"limit": 50, "source": "kadikoy_guzellik_salonu"})
+    assert businesses is not None and businesses.model_dump() == {"limit": 20, "source": None}
+    leads = tools.validate_args(tools.REGISTRY["crm.read_leads"], {"limit": 999, "status": "bilinmiyor"})
+    assert leads is not None and leads.model_dump() == {"limit": 20, "status": None}
+    saved = tools.validate_args(tools.REGISTRY["discovery.save_results"],
+                                {"city": "İstanbul", "category": "kuaför", "limit": 100})
+    assert saved is not None and saved.model_dump()["limit"] == 20
+    memory = tools.validate_args(tools.REGISTRY["memory.read"], {"query": "x", "limit": 50})
+    assert memory is not None and memory.model_dump()["limit"] == 8
+    # Düzeltilemeyenler yine reddedilir.
+    for tool, raw in (("web.search", {}), ("web.search", {"city": "İstanbul"}), ("crm.read_leads", {"limit": 0}),
+                      ("crm.read_leads", {"limit": "çok"}), ("crm.read_leads", {"bilinmeyen": 1}),
+                      ("discovery.save_results", {"city": "İstanbul"})):
+        assert tools.validate_args(tools.REGISTRY[tool], raw) is None, (tool, raw)
+
+
+def test_query_too_long_after_merge_stays_alone_and_city_category_dropped():
+    query = "k" * 190
+    args, notes = norm("web.search", {"query": query, "city": "İstanbul", "category": "güzellik salonu"})
+    assert args == {"query": query} and notes == ["city/category yok sayıldı (sorgu uzunluk sınırı)"]
+    # Kesme yok: sığan birleşik metin tam korunur
+    args, _ = norm("web.search", {"query": "k" * 170, "city": "İstanbul"})
+    assert args["query"] == "k" * 170 + " İstanbul"
+
+
+def test_invalid_limit_types_and_negative_are_rejected():
+    for bad in (50.5, "50", "çok", -5, 0, None, [20]):
+        assert tools.validate_args(tools.REGISTRY["crm.read_leads"], {"limit": bad}) is None, bad
+    assert norm("crm.read_leads", {"limit": 50.5})[0] == {"limit": 50.5}  # float'a dokunulmaz
+    assert norm("crm.read_leads", {"limit": -5})[0] == {"limit": -5}
+    assert norm("crm.read_leads", {"limit": "50"})[0] == {"limit": "50"}
+
+
+def test_non_str_literals_and_non_str_search_fields_are_left_to_schema():
+    for raw in ({"source": 5}, {"source": ["mock"]}, {"source": True}):
+        assert norm("discovery.read_businesses", raw) == (raw, [])
+        assert tools.validate_args(tools.REGISTRY["discovery.read_businesses"], raw) is None
+    assert norm("crm.read_leads", {"status": 3})[0] == {"status": 3}
+    for raw in ({"query": "kuaför", "city": 5}, {"query": "kuaför", "category": ["x"]},
+                {"query": "kuaför", "city": "İstanbul", "category": 7}, {"query": "kuaför", "city": "  "}):
+        assert norm("web.search", raw)[0] == raw, raw
+        assert tools.validate_args(tools.REGISTRY["web.search"], raw) is None, raw
+
+
+def test_external_and_write_tools_are_not_normalized_except_save_results_limit():
+    # ExternalArgs aracı (email.send): limit/source dahil hiçbir parametre değişmez
+    raw = {"to": "a@b.co", "subject": "s", "body": "b", "limit": 999, "source": "x"}
+    assert norm("email.send", raw) == (raw, [])
+    parsed = tools.validate_args(tools.REGISTRY["email.send"], raw)
+    assert parsed is not None and parsed.model_dump() == raw
+    # write araç: literal düşürme/query birleştirme yok; yalnız save_results limiti aşağı kırpılır
+    assert norm("reports.write", {"title": "t", "body": "b", "limit": 99}) == ({"title": "t", "body": "b", "limit": 99}, [])
+    assert norm("discovery.save_results", {"city": "a", "category": "b", "limit": 99})[0]["limit"] == 20
+    assert norm("discovery.save_results", {"city": "a", "category": "b", "limit": 0})[0]["limit"] == 0
+
+
+def test_hint_texts_match_schema_bounds_and_literals():
+    for tool_id, model in tools.ARG_MODELS.items():
+        hint = tools.REGISTRY[tool_id].args
+        bound = tools._upper_bound(model, "limit")
+        match = re.search(r"limit\? \(1-(\d+)\)", hint)
+        if "limit" in model.model_fields:
+            assert bound is not None and match and int(match.group(1)) == bound, (tool_id, hint)
+        for name in ("source", "status"):
+            allowed = tools._optional_literals(model, name)
+            if allowed is not None:
+                listed = re.search(rf"{name}\? \(([^)]*)\)", hint)
+                assert listed and tuple(listed.group(1).split("|")) == allowed, (tool_id, hint)
+
+
+def test_correction_note_is_fixed_text_without_model_values():
+    note = tools.correction_prefix(tools.REGISTRY["discovery.read_businesses"],
+                                   {"limit": 50, "source": "GİZLİ-DEĞER-123"})
+    assert note == "Parametre düzeltildi: limit 50→20; geçersiz source yok sayıldı. "
+    assert tools.correction_prefix(tools.REGISTRY["discovery.read_businesses"], {"limit": 5}) == ""
+
+
+def test_normalized_call_is_done_and_note_reaches_summary_and_agent(env):
+    engine, client = env
+    provider = ask(("discovery.read_businesses", {"limit": 50, "source": "x"}))
+    goal = start(client, engine, provider)
+    row = one_call(engine, goal)
+    assert (row.status, row.error_code) == ("done", None)
+    assert row.result_summary.startswith("Parametre düzeltildi: limit 50→20; geçersiz source yok sayıldı. ")
+    assert row.arguments == {"limit": 50, "source": "x"}  # ham değer denetim izinde kalır
+    assert any(item.startswith("[ARAÇ") and "Parametre düzeltildi" in item for item in provider.calls[1].inputs)
+
+
+def test_web_search_query_city_category_keeps_query_end_to_end(env, monkeypatch):
+    engine, client = env
+    serp_env(monkeypatch)
+    seen: list[httpx.Request] = []
+    monkeypatch.setattr(tools, "TRANSPORT", httpx.MockTransport(serp_handler(seen)))
+    goal = start(client, engine, ask(("web.search", {"query": "Kadıköy kuaför", "city": "İstanbul",
+                                                      "category": "kuaför", "limit": 50})))
+    row = one_call(engine, goal)
+    assert (row.status, row.error_code) == ("done", None)
+    assert row.result_summary.startswith("Parametre düzeltildi: limit 50→10; city/category query ile birleştirildi")
+    assert len(seen) == 1 and seen[0].url.params["engine"] == "google"
+    assert seen[0].url.params["q"] == "Kadıköy kuaför İstanbul"  # category query'de zaten var
 
 
 def test_mock_provider_never_requests_tools(env):
