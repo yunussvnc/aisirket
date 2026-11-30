@@ -5,3 +5,5 @@ __pycache__/
 .mypy_cache/
 .env
 artifacts/oracle-candidate/
+
+.claude/settings.local.json

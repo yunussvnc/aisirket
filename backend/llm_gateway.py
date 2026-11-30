@@ -18,7 +18,7 @@ import json
 import logging
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace as dataclass_replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -57,6 +57,11 @@ ATLAS_KINDS = ("atlas_orchestrate", "atlas_synthesize", "meeting_round", "meetin
 PREFERENCE_PATTERN = re.compile(r"[a-z]{2,16}:[A-Za-z0-9][A-Za-z0-9._:/\-]{0,199}")
 MAX_USER_BYTES = 12_000
 FREE_VERIFICATION_MAX_SECONDS = 86400
+# Patron onaylı kullanım (<P>_PAID_APPROVED=true): günlük ücretsiz doğrulama aranmaz, olası ücret patronca kabul
+# edilmiştir; harcama günlük token sınırıyla (tavanlı) sınırlıdır. OpenRouter ön ödemelidir (bakiye bitince durur);
+# Groq, NIM ve Gemini ücretsiz katman hesaplarıdır. EVREN ve Ollama kapsam dışıdır.
+PAID_APPROVABLE = frozenset({"openrouter", "groq", "nim", "gemini"})
+PAID_MAX_DAILY_TOKENS = 1_000_000
 MAX_RESULT_CHARS = 3500
 MAX_GAP_LINE_CHARS = 400
 OVER_LIMIT_MESSAGE = "Sağlayıcı ayrılan token sınırından fazla kullanım bildirdi; çıktı kabul edilmedi."
@@ -143,6 +148,7 @@ class ProviderSettings:
     daily_limit: int
     max_concurrency: int
     base_url: str | None  # geçersiz Ollama adresinde None
+    paid_approved: bool = False  # <P>_PAID_APPROVED=true; yalnız PAID_APPROVABLE sağlayıcılarda etkili
 
 
 @dataclass(frozen=True)
@@ -169,6 +175,14 @@ class AiConfig:
             return "ucretli_api_acik"
         if not provider.models:
             return "model_yok"
+        if provider.paid_approved:
+            # Patron onaylı ücretli kullanım: ücretsiz doğrulama ve ":free" şartı aranmaz; harcama günlük token
+            # sınırı (tavanlı) ve sağlayıcıdaki ön ödemeli bakiye ile sınırlıdır.
+            if provider.daily_limit <= 0:
+                return "gunluk_limit_yok"
+            if provider.daily_limit > PAID_MAX_DAILY_TOKENS:
+                return "ucretli_limit_asimi"
+            return None
         if name == "openrouter" and not all(model.endswith(":free") for model in provider.models):
             return "ucretsiz_olmayan_model"
         if name == "evren":
@@ -215,6 +229,7 @@ def parse_ai_config(values: dict[str, str]) -> AiConfig:
             models=models, free_until=free_until, daily_limit=_parse_int(values.get(prefix + "DAILY_TOKEN_LIMIT"), 0, 0),
             max_concurrency=_parse_int(values.get(prefix + "MAX_CONCURRENCY"), 1, 1),
             base_url=_loopback_url(values.get("OLLAMA_BASE_URL")) if name == "ollama" else REGISTRY[name].base_url,
+            paid_approved=name in PAID_APPROVABLE and values.get(prefix + "PAID_APPROVED") == "true",
         )
     order = tuple(item.strip().lower() for item in values.get("AI_PROVIDER_ORDER", "").split(",") if item.strip())
     return AiConfig(
@@ -356,6 +371,13 @@ class LlmGateway:
                 thinking = thinking_setting(self.config.raw)
                 if thinking is not None:
                     payload["thinking"] = thinking
+            elif name == "nim" and "nemotron" in model.lower():
+                # Nemotron düşünen bir model: düşünme açıkken çıktı bütçesinin çoğunu reasoning'e harcayıp
+                # JSON'u output_truncated ile kesebilir. Alan yalnız Nemotron modellerine gönderilir.
+                payload["chat_template_kwargs"] = {"enable_thinking": False}
+            elif name == "openrouter":
+                # Yalnız JSON modunu ve max_tokens'ı destekleyen alt sağlayıcılara yönlendir.
+                payload["provider"] = {"require_parameters": True}
         client = self._client(name)
         try:
             result = client.request("POST", endpoint, payload)
@@ -638,6 +660,19 @@ class AgentOutput(BaseModel):
     tool_requests: list[ToolRequestModel] = Field(default_factory=list, max_length=2)
 
 
+def schema_error_summary(error: ValidationError) -> str:
+    """Şema hatasını güvenli özetler: yalnız bilinen üst alan adı ve pydantic hata türü (model metni yok)."""
+    parts: list[str] = []
+    for item in error.errors()[:4]:
+        loc = item.get("loc") or ()
+        head = loc[0] if loc else None
+        field = head if isinstance(head, str) and head in AgentOutput.model_fields else (
+            "ek_alan" if item.get("type") == "extra_forbidden" else "json")
+        kind = str(item.get("type", "bilinmiyor"))
+        parts.append(f"{field}:{kind if kind.replace('_', '').isalnum() and kind.isascii() else 'bilinmiyor'}"[:60])
+    return ("şema: " + ", ".join(parts))[:256]
+
+
 RULES = (
     "Türkçe ve yalnızca JSON ile yanıtla. Şema: "
     '{"result": "1-3500 karakter metin", "data_gaps": ["eksik veri"], '
@@ -778,8 +813,12 @@ class GatewayAgentProvider:
             return AgentResult("error", OVER_LIMIT_MESSAGE, source, reported)
         try:
             parsed = AgentOutput.model_validate_json(outcome.text)
-        except ValidationError:
+        except ValidationError as error:
             record.schema_invalid = True
+            record.outcome = dataclass_replace(outcome, diagnostic=Diagnostic(
+                outcome.diagnostic.http_status if outcome.diagnostic else None,
+                outcome.diagnostic.request_id if outcome.diagnostic else None,
+                "schema_invalid", schema_error_summary(error)))
             return AgentResult("error", INVALID_OUTPUT_MESSAGE, source, reported)
         gaps = "; ".join(gap.strip() for gap in parsed.data_gaps if gap.strip()) or "model veri boşluğu bildirmedi"
         gap_line = f"Veri boşlukları: {gaps}"[:MAX_GAP_LINE_CHARS]

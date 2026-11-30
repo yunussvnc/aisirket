@@ -1,5 +1,33 @@
 # Devam noktası
 
+30 Kasım 2026 öğleden sonra (Claude): **Canlı kabul hedef 8 ve 9, üç düzeltme.**
+- PR #7 (`6738ea1`, Atlas plan 5000 / özet 2000 çıktı tokenı) birleştirildi, onaylı paketle
+  ([koşu 46388837439](https://github.com/yunussvnc/aisirket/actions/runs/46388837439)) Oracle'a
+  dağıtıldı. Hedef 8: Atlas planı ve özeti OpenRouter `claude-haiku-5.5` ile `ok` (3785 / 1835
+  token, LLM planı 7 iş öğesi); NIM Nemotron çalışan çağrıları 3/3 `output_truncated`. Toplam
+  16.274 token. Neden: Nemotron düşünmesi 2000 çıktı sınırını tüketiyor (sonda: düşünme açık
+  1512, kapalı 297 çıktı tokenı, JSON geçerli).
+- PR #8 (`c7b68e3`): yalnız NIM + Nemotron modellerine
+  `chat_template_kwargs.enable_thinking=false`. Onaylı paket
+  ([koşu 46393899778](https://github.com/yunussvnc/aisirket/actions/runs/46393899778)) dağıtıldı;
+  web/worker `c7b68e3`, restart 0, sağlık ok. Hedef 9: Atlas plan/özet `ok` (3607 / 1726);
+  NIM çağrısı kesilmedi (2534 token) ama yanıt AgentOutput şemasına uymadı, `error_code` boş.
+  İlk başarısız iş öğesi diğer altı öğeyi iptal etti; toplam 7.867 token. Aynı model ve
+  gerçek build_prompt ile yerel sondada 3 rol de şemaya uydu (tekrar üretilemedi).
+- PR #9 (`483e7c1`): şema hatasında `error_code=schema_invalid` ve yalnız bilinen alan adı +
+  pydantic hata türü kaydedilir (model metni/değer yok). 196 test, Ruff, CI geçti.
+  Onaylı paket ([koşu 46400127543](https://github.com/yunussvnc/aisirket/actions/runs/46400127543))
+  dağıtıldı; web/worker `483e7c1`, restart 0, sağlık ok.
+- **Hedef 10 canlı kabul geçti (uçtan uca gerçek sağlayıcı).** Atlas planı OpenRouter `ok`
+  (3757 token); NIM Nemotron çalışan çağrıları **7/7 `ok`** (1148–2933 token), 7 iş öğesi
+  `done`, şema hatası yok; sentez OpenRouter kaynaklı, hedef `awaiting_approval`. Araçlar:
+  okuma araçları ve reports.write `done`; 2 araç talebi (web.search, discovery) `denied`.
+  Başarısız 4 öğe yapılandırılmış sınırlardan: 3'ü hedefin `max_agent_calls=8` sınırı,
+  1'i (yardım talebi) çalışanın günlük token bütçesi; 2 bağımlı öğe iptal. Toplam
+  20.763 token. Dış iletişim yok. Hedef 8/9/10 kayıtları silinmez.
+- Açık konular: tek başarısız öğenin bağımlı öğeleri iptal etmesi (hedef 9) ve
+  çalışan günlük token bütçeleri gerçek kullanımda gözden geçirilmeli.
+
 30 Kasım 2026: **Faz 11 (web sitesi analiz ve yenileme hattı) uygulandı, denetim sonrası düzeltmeler yapıldı;
 push/merge/dağıtım yapılmadı.** Migration `0020` (yalnız ekleme). Kod: `backend/site_fetch.py`, `site_audit.py`,
 `site_redesign.py`, `site_texts.py`, `site_service.py`, `site_api.py`; araçlar `web.audit_site` ve

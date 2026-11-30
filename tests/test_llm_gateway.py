@@ -14,7 +14,7 @@ from backend.agent_provider import AgentRequest, MockAgentProvider
 from backend.api import create_app
 from backend.evren import Diagnostic
 from backend.llm_gateway import (
-    OVER_LIMIT_MESSAGE, REGISTRY, CallOutcome, GatewayAgentProvider, LlmGateway, parse_ai_config, read_ai_config,
+    INVALID_OUTPUT_MESSAGE, OVER_LIMIT_MESSAGE, REGISTRY, CallOutcome, GatewayAgentProvider, LlmGateway, parse_ai_config, read_ai_config,
 )
 from backend.models import (
     AgentRun, Base, Company, DailyTokenBudget, ProviderHealth, ProviderUsage, Task, WorkItem,
@@ -175,6 +175,53 @@ def test_openrouter_requires_free_suffix():
     assert parse_ai_config({**good, "OPENROUTER_MODELS": "a:free, b:free"}).providers["openrouter"].models == ("a:free", "b:free")
 
 
+def test_openrouter_paid_approval_allows_paid_models_without_daily_free_verification():
+    now = datetime.now(UTC)
+    paid = {"PAID_API_ENABLED": "false", "OPENROUTER_ENABLED": "true", "OPENROUTER_API_KEY": SENTINEL,
+            "OPENROUTER_MODELS": "google/gemini-flash,deepseek/chat", "OPENROUTER_PAID_APPROVED": "true",
+            "OPENROUTER_DAILY_TOKEN_LIMIT": "300000"}
+    config = parse_ai_config(paid)
+    assert config.usable("openrouter", now)
+    # Onay yoksa eski ücretsiz kurallar aynen geçerli.
+    assert parse_ai_config({**paid, "OPENROUTER_PAID_APPROVED": "false"}).unusable_reason("openrouter", now) \
+        == "ucretsiz_olmayan_model"
+    assert parse_ai_config({**paid, "OPENROUTER_PAID_APPROVED": "TRUE"}).unusable_reason("openrouter", now) \
+        == "ucretsiz_olmayan_model"
+    # Kapalı başarısız kurallar korunur; tavan aşılırsa kullanılmaz.
+    for change, reason in ((({"PAID_API_ENABLED": "true"}), "ucretli_api_acik"),
+                           ({"OPENROUTER_DAILY_TOKEN_LIMIT": "0"}, "gunluk_limit_yok"),
+                           ({"OPENROUTER_DAILY_TOKEN_LIMIT": "1000001"}, "ucretli_limit_asimi"),
+                           ({"OPENROUTER_API_KEY": ""}, "anahtar_yok"),
+                           ({"OPENROUTER_ENABLED": "false"}, "kapali"),
+                           ({"OPENROUTER_MODELS": ""}, "model_yok")):
+        assert parse_ai_config({**paid, **change}).unusable_reason("openrouter", now) == reason
+    # Groq, NIM ve Gemini onayla günlük doğrulamasız çalışır; diğer sağlayıcılarda bayrak yok sayılır.
+    for name in ("groq", "nim", "gemini"):
+        prefix = name.upper() + "_"
+        approved = {**provider_values(name), prefix + "PAID_APPROVED": "true", prefix + "FREE_VERIFIED_UNTIL": ""}
+        assert parse_ai_config(approved).usable(name, now)
+        assert parse_ai_config({**approved, prefix + "PAID_APPROVED": "false"}).unusable_reason(name, now) \
+            == "ucretsiz_dogrulama_yok"
+    for name in ("ollama",):
+        prefix = name.upper() + "_"
+        ignored = {**provider_values(name), prefix + "PAID_APPROVED": "true", prefix + "FREE_VERIFIED_UNTIL": ""}
+        assert parse_ai_config(ignored).unusable_reason(name, now) == "ucretsiz_dogrulama_yok"
+    evren = {**provider_values("evren"), "EVREN_PAID_APPROVED": "true", "EVREN_ZERO_CR_APPROVED": "false"}
+    assert not parse_ai_config(evren).usable("evren", now)
+
+
+def test_openrouter_requests_require_parameter_support_and_others_do_not():
+    recorder = Recorder()
+    outcome = gateway(recorder, name="openrouter").call("openrouter", "meta/model:free", "sys", "{}")
+    assert outcome.status == "ok"
+    body = json.loads(recorder.requests[0].content)
+    assert body["provider"] == {"require_parameters": True}
+    assert body["response_format"] == {"type": "json_object"}
+    other = Recorder()
+    gateway(other).call("groq", "llama-3.1-8b-instant", "sys", "{}")
+    assert "provider" not in json.loads(other.requests[0].content)
+
+
 def test_ollama_must_be_loopback_http_and_other_urls_are_not_configurable():
     now = datetime.now(UTC)
     good = provider_values("ollama")
@@ -227,9 +274,12 @@ def test_openai_compatible_payload_shape(name, url):
     body = json.loads(request.content)
     assert str(request.url) == url and request.method == "POST"
     assert request.headers["authorization"] == f"Bearer {SENTINEL}"
-    assert body == {"model": "model-x", "max_tokens": 321, "stream": False,
-                    "response_format": {"type": "json_object"},
-                    "messages": [{"role": "system", "content": "sistem"}, {"role": "user", "content": "kullanıcı"}]}
+    expected = {"model": "model-x", "max_tokens": 321, "stream": False,
+                "response_format": {"type": "json_object"},
+                "messages": [{"role": "system", "content": "sistem"}, {"role": "user", "content": "kullanıcı"}]}
+    if name == "openrouter":
+        expected["provider"] = {"require_parameters": True}
+    assert body == expected
     assert not {"tools", "functions", "tool_choice", "function_call"} & set(body)
 
 
@@ -646,6 +696,35 @@ def test_invalid_model_output_is_a_fixed_error_and_does_not_trip_breaker(env):
         assert db.get(ProviderHealth, "groq") is None or db.get_one(ProviderHealth, "groq").consecutive_failures == 0
 
 
+def test_schema_invalid_output_records_safe_field_and_type_only(env):
+    # Canlı kabul hedefi 9: şema hatası nedeni görünmüyordu. Teşhis yalnız bilinen alan adı ve pydantic
+    # hata türünü taşır; model metni, bilinmeyen anahtar adı veya değer kaydedilmez.
+    engine, _ = env
+    set_budget(engine)
+    request = AgentRequest("A", "r", "Satış", "lead_research", "sistem", "hedef", "görev")
+    cases = (
+        ("düz metin GİZLİ", "şema: json:json_invalid"),
+        (json.dumps({"result": "x", "GİZLİ_ANAHTAR": 1}), "şema: ek_alan:extra_forbidden"),
+        (json.dumps({**GOOD, "result": "a" * 3501}), "şema: result:string_too_long"),
+        (json.dumps({**GOOD, "help_requests": [{"department": "Satış", "question": "q"}] * 3}),
+         "şema: help_requests:too_long"),
+        (json.dumps({**GOOD, "tool_requests": [{"tool": "x", "arguments": {"GİZLİ": ["liste"]}}]}),
+         "şema: tool_requests:"),
+    )
+    with Session(engine) as db:
+        company = db.scalar(select(Company.id))
+        for index, (content, expected) in enumerate(cases):
+            provider = GatewayAgentProvider(gateway(Recorder(completion(content))))
+            reservation = provider.select(db, request, company, 999_100 + index)
+            result = provider.run_reserved(request, reservation)
+            assert result.status == "error" and result.text == INVALID_OUTPUT_MESSAGE
+            diagnostic = reservation.record.outcome.diagnostic
+            assert diagnostic.error_code == "schema_invalid", content
+            assert diagnostic.error_message.startswith(expected), (content, diagnostic.error_message)
+            assert "GİZLİ" not in diagnostic.error_message and "liste" not in diagnostic.error_message
+            assert len(diagnostic.error_message) <= 256
+
+
 def test_server_failures_open_breaker_and_skip_provider_without_a_call(env):
     engine, client = env
     set_budget(engine)
@@ -975,6 +1054,19 @@ def test_thinking_is_never_sent_to_other_providers():
         recorder = Recorder()
         gateway(recorder, {"EVREN_THINKING": "false"}, name=name).call(name, f"{name}-model", "sistem", "{}")
         assert "thinking" not in json.loads(recorder.requests[0].content), name
+
+
+def test_nim_nemotron_disables_reasoning_and_other_models_do_not():
+    # Canlı kabul hedefi 8: Nemotron düşünme metni 2000 çıktı tokenını tüketip output_truncated verdi.
+    recorder = Recorder()
+    outcome = gateway(recorder, name="nim").call("nim", "nvidia/nemotron-3.5-super-vl-120b-a12b", "sistem", "{}")
+    assert outcome.status == "ok"
+    assert json.loads(recorder.requests[0].content)["chat_template_kwargs"] == {"enable_thinking": False}
+    for name, model in (("nim", "meta/llama-4-maverick"), ("groq", "nvidia/nemotron-x"),
+                        ("openrouter", "nvidia/nemotron-x"), ("gemini", "gemini-x")):
+        other = Recorder()
+        gateway(other, name=name).call(name, model, "sistem", "{}")
+        assert "chat_template_kwargs" not in json.loads(other.requests[0].content), (name, model)
 
 
 def _bad_body(content, finish="stop", completion_tokens=2000):
