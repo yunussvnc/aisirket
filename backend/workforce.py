@@ -763,7 +763,8 @@ def synthesize(db: Session, task: Task, attempt: int, summary: str | None = None
 # --- LLM tabanlı Atlas planı ve özeti (üç aşamalı: rezervasyon / işlem dışı çağrı / sonuç) ------
 
 ATLAS_INACTIVE_NOTE = "Atlas pasif; patron etkinleştirmeli"
-PLAN_OUTPUT_TOKENS, SUMMARY_OUTPUT_TOKENS = 2500, 1200
+# Plan: en çok 8 adım × 1000 karakter talimat; Türkçe JSON 2500 tokena sığmıyordu (canlı hedef 7: output_truncated).
+PLAN_OUTPUT_TOKENS, SUMMARY_OUTPUT_TOKENS = 5000, 2000
 MAX_PLAN_STEPS = 8
 REASON_REFUSED = "Sağlayıcı, kota veya hedef sınırları çağrıya izin vermedi; MOCK plan kullanıldı."
 REASON_FAILED = "LLM çağrısı başarısız oldu; MOCK plan kullanıldı."
