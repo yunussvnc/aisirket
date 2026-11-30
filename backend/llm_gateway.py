@@ -18,7 +18,7 @@ import json
 import logging
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace as dataclass_replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -660,6 +660,19 @@ class AgentOutput(BaseModel):
     tool_requests: list[ToolRequestModel] = Field(default_factory=list, max_length=2)
 
 
+def schema_error_summary(error: ValidationError) -> str:
+    """Şema hatasını güvenli özetler: yalnız bilinen üst alan adı ve pydantic hata türü (model metni yok)."""
+    parts: list[str] = []
+    for item in error.errors()[:4]:
+        loc = item.get("loc") or ()
+        head = loc[0] if loc else None
+        field = head if isinstance(head, str) and head in AgentOutput.model_fields else (
+            "ek_alan" if item.get("type") == "extra_forbidden" else "json")
+        kind = str(item.get("type", "bilinmiyor"))
+        parts.append(f"{field}:{kind if kind.replace('_', '').isalnum() and kind.isascii() else 'bilinmiyor'}"[:60])
+    return ("şema: " + ", ".join(parts))[:256]
+
+
 RULES = (
     "Türkçe ve yalnızca JSON ile yanıtla. Şema: "
     '{"result": "1-3500 karakter metin", "data_gaps": ["eksik veri"], '
@@ -800,8 +813,12 @@ class GatewayAgentProvider:
             return AgentResult("error", OVER_LIMIT_MESSAGE, source, reported)
         try:
             parsed = AgentOutput.model_validate_json(outcome.text)
-        except ValidationError:
+        except ValidationError as error:
             record.schema_invalid = True
+            record.outcome = dataclass_replace(outcome, diagnostic=Diagnostic(
+                outcome.diagnostic.http_status if outcome.diagnostic else None,
+                outcome.diagnostic.request_id if outcome.diagnostic else None,
+                "schema_invalid", schema_error_summary(error)))
             return AgentResult("error", INVALID_OUTPUT_MESSAGE, source, reported)
         gaps = "; ".join(gap.strip() for gap in parsed.data_gaps if gap.strip()) or "model veri boşluğu bildirmedi"
         gap_line = f"Veri boşlukları: {gaps}"[:MAX_GAP_LINE_CHARS]

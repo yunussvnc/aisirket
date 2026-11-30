@@ -14,7 +14,7 @@ from backend.agent_provider import AgentRequest, MockAgentProvider
 from backend.api import create_app
 from backend.evren import Diagnostic
 from backend.llm_gateway import (
-    OVER_LIMIT_MESSAGE, REGISTRY, CallOutcome, GatewayAgentProvider, LlmGateway, parse_ai_config, read_ai_config,
+    INVALID_OUTPUT_MESSAGE, OVER_LIMIT_MESSAGE, REGISTRY, CallOutcome, GatewayAgentProvider, LlmGateway, parse_ai_config, read_ai_config,
 )
 from backend.models import (
     AgentRun, Base, Company, DailyTokenBudget, ProviderHealth, ProviderUsage, Task, WorkItem,
@@ -694,6 +694,35 @@ def test_invalid_model_output_is_a_fixed_error_and_does_not_trip_breaker(env):
     with Session(engine) as db:
         assert set(db.scalars(select(ProviderUsage.status))) == {"invalid_response"}
         assert db.get(ProviderHealth, "groq") is None or db.get_one(ProviderHealth, "groq").consecutive_failures == 0
+
+
+def test_schema_invalid_output_records_safe_field_and_type_only(env):
+    # Canlı kabul hedefi 9: şema hatası nedeni görünmüyordu. Teşhis yalnız bilinen alan adı ve pydantic
+    # hata türünü taşır; model metni, bilinmeyen anahtar adı veya değer kaydedilmez.
+    engine, _ = env
+    set_budget(engine)
+    request = AgentRequest("A", "r", "Satış", "lead_research", "sistem", "hedef", "görev")
+    cases = (
+        ("düz metin GİZLİ", "şema: json:json_invalid"),
+        (json.dumps({"result": "x", "GİZLİ_ANAHTAR": 1}), "şema: ek_alan:extra_forbidden"),
+        (json.dumps({**GOOD, "result": "a" * 3501}), "şema: result:string_too_long"),
+        (json.dumps({**GOOD, "help_requests": [{"department": "Satış", "question": "q"}] * 3}),
+         "şema: help_requests:too_long"),
+        (json.dumps({**GOOD, "tool_requests": [{"tool": "x", "arguments": {"GİZLİ": ["liste"]}}]}),
+         "şema: tool_requests:"),
+    )
+    with Session(engine) as db:
+        company = db.scalar(select(Company.id))
+        for index, (content, expected) in enumerate(cases):
+            provider = GatewayAgentProvider(gateway(Recorder(completion(content))))
+            reservation = provider.select(db, request, company, 999_100 + index)
+            result = provider.run_reserved(request, reservation)
+            assert result.status == "error" and result.text == INVALID_OUTPUT_MESSAGE
+            diagnostic = reservation.record.outcome.diagnostic
+            assert diagnostic.error_code == "schema_invalid", content
+            assert diagnostic.error_message.startswith(expected), (content, diagnostic.error_message)
+            assert "GİZLİ" not in diagnostic.error_message and "liste" not in diagnostic.error_message
+            assert len(diagnostic.error_message) <= 256
 
 
 def test_server_failures_open_breaker_and_skip_provider_without_a_call(env):
