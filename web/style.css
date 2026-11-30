@@ -372,6 +372,7 @@ main { padding: 0; }
   .brand small, .clock, #hq-sync { display: none; }
   .topbar-status { flex: 1; justify-content: flex-end; }
   .topbar-actions button { padding: .45rem .6rem; font-size: .76rem; }
+  .topbar-actions { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
   #organization { grid-template-columns: 1fr; }
   .rail { position: fixed; z-index: 35; top: auto; bottom: 0; left: 0; right: 0; height: auto; flex-direction: row; justify-content: space-around; padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); background: rgba(5, 10, 26, .88); }
   :root[data-theme="light"] .rail { background: rgba(255, 255, 255, .9); }
