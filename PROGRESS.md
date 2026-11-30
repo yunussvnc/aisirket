@@ -281,3 +281,23 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     Hedef `awaiting_approval`; 56.715 token. Dış iletişim yok. Kayıtlar silinmez.
   - Açık: çalışan uzun rapor yazınca 3500 karakter sınırını aşabiliyor; CRM'e aday aktarımı
     (`crm.create_lead_draft`) bu hedefte kullanılmadı; Oracle SSH anahtarı yenilenmeli.
+
+- 30 Kasım 2026 gece (Claude): **Hedef 13-14, PR #13-#14.**
+  - PR #13 (`b449a03`): çalışanlara işletme `id` ve web adresi, ara çıktı işareti, kelime sınırında
+    kısaltma; panelde şifre değiştirme (Türkçe karakter, diğer oturumları düşürür, şifre değiştirmede
+    kullanıcı başına 5 hata / 15 dk; girişte uygulama kilidi yok, nginx IP sınırı), 422 girdi yansıtmaz.
+    Sonnet geliştirdi, Opus üç tur denetledi; 593 test; mobil üst çubuk taşması CI'da yakalanıp düzeltildi.
+    Dağıtımda oturum biçimi değişti: bir kez yeniden giriş gerekir.
+  - Hedef 13 (`b449a03`): zengin bağlamla çalışanlar `output_truncated` / `result:string_too_long`,
+    Atlas planı nedeni kaydedilmeyen validate_plan reddiyle MOCK; 15.420 token.
+  - PR #14 (`a2e0b1f`): uzun çalışan çıktısı 3500 karaktere kısaltılarak kabul (şema üst sınırı 20000),
+    ajan çıktı sınırı 3500 token; validate_plan ret kodu plan_note ve ProviderUsage'a yazılır, uzunluk
+    aşımları kısaltılır. Sonnet + Opus (ACCEPT); 598 test, CI yeşil, onaylı paketle dağıtıldı.
+  - **Hedef 14 (`a2e0b1f`): çalışanlar 4/4 `ok`**, `discovery.save_results` 5 yeni işletme (5 tekrar
+    atlandı; toplam serpapi 15), `web.audit_site` ilk kez çağrıldı ancak seçilen işletmede (id 1) web
+    adresi yoktu (`no_url`, doğru davranış). Atlas planı MOCK: "Sağlayıcı, kota veya hedef sınırları
+    çağrıya izin vermedi" — Atlas günlük sınırı (40.000, müdürsüz profil) gün içindeki testlerle doldu;
+    03:00'te sıfırlanır. 18.173 token. Dış iletişim yok.
+  - Açık: Atlas günlük sınırı (patron kararı: artırma veya bekleme); yeni alt çalışan profili varsayılanı
+    20.000 ve zamanlanmış hedef bütçesi 30.000 erken tükenebilir; özet/toplantı şema retleri neden
+    kaydetmiyor; çalışan web adresi olmayan işletmeyi denetime gönderebiliyor; Oracle SSH anahtarı yenilenmeli.
