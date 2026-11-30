@@ -1027,6 +1027,19 @@ def test_thinking_is_never_sent_to_other_providers():
         assert "thinking" not in json.loads(recorder.requests[0].content), name
 
 
+def test_nim_nemotron_disables_reasoning_and_other_models_do_not():
+    # Canlı kabul hedefi 8: Nemotron düşünme metni 2000 çıktı tokenını tüketip output_truncated verdi.
+    recorder = Recorder()
+    outcome = gateway(recorder, name="nim").call("nim", "nvidia/nemotron-3.5-super-vl-120b-a12b", "sistem", "{}")
+    assert outcome.status == "ok"
+    assert json.loads(recorder.requests[0].content)["chat_template_kwargs"] == {"enable_thinking": False}
+    for name, model in (("nim", "meta/llama-4-maverick"), ("groq", "nvidia/nemotron-x"),
+                        ("openrouter", "nvidia/nemotron-x"), ("gemini", "gemini-x")):
+        other = Recorder()
+        gateway(other, name=name).call(name, model, "sistem", "{}")
+        assert "chat_template_kwargs" not in json.loads(other.requests[0].content), (name, model)
+
+
 def _bad_body(content, finish="stop", completion_tokens=2000):
     body = completion(prompt=10, completion_tokens=completion_tokens)
     body["choices"][0]["message"]["content"] = content
