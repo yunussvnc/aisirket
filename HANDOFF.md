@@ -1,6 +1,6 @@
 # Devam noktası
 
-2 Aralık 2026 (Claude): **Onaylı dış iletişim, aşama 1 (PR #22).**
+1 Aralık 2026 akşam (Claude): **Onaylı dış iletişim, aşama 1 (PR #22).**
 - Patron kararı: HER mesaj patron onayıyla gider; kanallar e-posta (Gmail SMTP, uygulama şifresi) ve WhatsApp wa.me
   tıkla-gönder; Instagram ve otomatik gönderim yok. Migration 0021: `outreach_drafts.redesign_id` boş olabilir, `business_id`,
   `recipient`, `created_by`, `approved_by`, `sent_at`, `message_id`, `error_code`; yeni durumlar `sending/sent/failed/unknown`.
