@@ -1,5 +1,16 @@
 # Devam noktası
 
+1 Aralık 2026 öğleden sonra (Claude): **Panel Tailscale ile telefondan ve geçerli sertifikayla erişilebilir.**
+- Patron onayıyla Oracle'a Tailscale 1.104.7 kuruldu (makine adı `aisirket`, patronun tailnet'i).
+  `tailscale serve --bg --https=443 https+insecure://127.0.0.1:8443`: panel yalnız tailnet içinde
+  **https://aisirket.tail307546.ts.net** adresinde, Let's Encrypt sertifikasıyla (Tailscale otomatik yeniler).
+  Oracle'da port açılmadı; internete açık değil. Ayar tailscaled'de kalıcı; kapatmak için
+  `sudo tailscale serve --https=443 off`.
+- Doğrulama: sunucudan `https://aisirket.tail307546.ts.net/health` HTTP 200, sertifika Let's Encrypt (YE2).
+- Erişim: cihazda Tailscale uygulaması aynı hesapla bağlı olmalı (patronun iPhone'u tailnet'te).
+  SSH tüneli (127.0.0.1:8443) yedek yol olarak kalır; kendinden imzalı tünel sertifikası ~26 Aralık'ta dolar.
+- Not: nginx giriş hız sınırı IP başına; tailnet istekleri 127.0.0.1'den geldiği için tek kova paylaşılır.
+
 1 Aralık 2026 öğle (Claude): **PR #17-#19 dağıtıldı; hedef 17 uçtan uca geçti.**
 - Patron onayıyla: PR #17 (özet 4000 token) dağıtıldı; Atlas günlük sınırı 40.000 → 100.000, diğer 24
   çalışanın tamamı 60.000 (API ile, kayıt silinmedi). Onaylı paket ilk denemede PyPI'dan boş dosya
