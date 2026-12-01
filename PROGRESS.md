@@ -331,3 +331,13 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
   - Açık (iyileştirme): aynı işletme aynı hedefte tekrar denetleniyor (id 3 her seferinde 1 MB sınırı);
     çalışanlar bazen `discovery.read_businesses`/`sales.read_catalog`'a şemada olmayan parametre veriyor
     (reddediliyor); Oracle SSH anahtarı yenilenmeli; test hedefleri (#7-#17) patronca reddedilebilir.
+- 1 Aralık 2026 öğleden sonra (Claude): **Panel Tailscale ile telefondan ve geçerli sertifikayla erişilebilir.**
+  - Patron onayıyla Oracle'a Tailscale 1.104.7 kuruldu (makine adı `aisirket`, patronun tailnet'i).
+    `tailscale serve --bg --https=443 https+insecure://127.0.0.1:8443`: panel yalnız tailnet içinde
+    **https://aisirket.tail307546.ts.net** adresinde, Let's Encrypt sertifikasıyla (Tailscale otomatik yeniler).
+    Oracle'da port açılmadı; internete açık değil. Ayar tailscaled'de kalıcı; kapatmak için
+    `sudo tailscale serve --https=443 off`.
+  - Doğrulama: sunucudan `https://aisirket.tail307546.ts.net/health` HTTP 200, sertifika Let's Encrypt (YE2).
+  - Erişim: cihazda Tailscale uygulaması aynı hesapla bağlı olmalı (patronun iPhone'u tailnet'te).
+    SSH tüneli (127.0.0.1:8443) yedek yol olarak kalır; kendinden imzalı tünel sertifikası ~26 Aralık'ta dolar.
+  - Not: nginx giriş hız sınırı IP başına; tailnet istekleri 127.0.0.1'den geldiği için tek kova paylaşılır.
