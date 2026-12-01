@@ -318,3 +318,16 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     603 test, CI yeşil. **Henüz dağıtılmadı** (onaylı paket ve dağıtım patron onayı bekliyor).
   - Açık: PR #17 dağıtımı; Atlas günlük sınırı 40.000 (plan ~5k + özet ~4k rezervasyon; patron kararı);
     mevcut 20.000 sınırlı alt çalışan profilleri (yalnız yeni profiller 60.000 alır); Oracle SSH anahtarı.
+- 1 Aralık 2026 öğle (Claude): **PR #17-#19 dağıtıldı; hedef 17 uçtan uca geçti.**
+  - Patron onayıyla: PR #17 (özet 4000 token) dağıtıldı; Atlas günlük sınırı 40.000 → 100.000, diğer 24
+    çalışanın tamamı 60.000 (API ile, kayıt silinmedi). Onaylı paket ilk denemede PyPI'dan boş dosya
+    indirildiği için (hash `e3b0c442…`) düştü; yeniden koşuyla geçti.
+  - Hedef 16 (`0213ada`): Atlas planı OPENROUTER `ok`, NIM 15/15 `ok`, SerpAPI arama, denetim yalnız web'li
+    işletmelere; ancak 16 çağrının 15'i çalışanlara gitti, Atlas özeti çağrılamadı → PR #19.
+  - PR #19 (`e9e8fdc`): uzak planlı hedefte (sınır ≥ 3) çalışan ve bağlı toplantı çağrıları max-1
+    (`goal_call_cap`); son çağrı Atlas özetine kalır. Opus incelemesi uygun; 605 test, CI yeşil, dağıtıldı.
+  - **Hedef 17 (`e9e8fdc`): Atlas planı OPENROUTER `ok`, NIM 12/12 `ok`, Atlas özeti OPENROUTER `ok`**
+    (riskler ve doğrulanmamış veri uyarısıyla). Dış iletişim yok.
+  - Açık (iyileştirme): aynı işletme aynı hedefte tekrar denetleniyor (id 3 her seferinde 1 MB sınırı);
+    çalışanlar bazen `discovery.read_businesses`/`sales.read_catalog`'a şemada olmayan parametre veriyor
+    (reddediliyor); Oracle SSH anahtarı yenilenmeli; test hedefleri (#7-#17) patronca reddedilebilir.
