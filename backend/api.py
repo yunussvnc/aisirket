@@ -29,6 +29,7 @@ from backend.sales import catalog, suggestion
 from backend.security import hash_password, verify_password
 from backend.token_budget import daily_usage
 from backend.workflow import cancel_goal, create_goal, lock_operations, stop_running
+from backend.outreach_api import register as register_outreach
 from backend.site_api import register as register_site
 from backend.workforce_api import register as register_workforce
 
@@ -207,6 +208,7 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
     Patron = Annotated[User, Depends(current_user)]
     register_workforce(app, get_db, current_user)
     register_site(app, get_db, current_user)
+    register_outreach(app, get_db, current_user)
 
     @app.post("/api/goals", status_code=201)
     def submit_goal(payload: Instruction, db: Db, user: Patron) -> dict[str, int]:

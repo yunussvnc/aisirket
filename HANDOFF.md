@@ -1,5 +1,15 @@
 # Devam noktası
 
+1 Aralık 2026 akşam (Claude): **Onaylı dış iletişim, aşama 1 (PR #22).**
+- Patron kararı: HER mesaj patron onayıyla gider; kanallar e-posta (Gmail SMTP, uygulama şifresi) ve WhatsApp wa.me
+  tıkla-gönder; Instagram ve otomatik gönderim yok. Migration 0021: `outreach_drafts.redesign_id` boş olabilir, `business_id`,
+  `recipient`, `created_by`, `approved_by`, `sent_at`, `message_id`, `error_code`; yeni durumlar `sending/sent/failed/unknown`.
+- Çalışan aracı `crm.draft_outreach` (yalnız Satış temsilcisi): alıcı kayıttan alınır (model veremez), `no_contact` /
+  `opted_out` / `duplicate` ret; gövdeye imza ve çıkış satırı kodla eklenir; taslak `awaiting_approval`.
+- API `/api/outreach` (liste, düzenle, onayla, reddet, `send`, `mark-sent`); panelde "İletişim onayı" bölümü. Gönderim
+  idempotent, `sending` kilidi, çökme sonrası `unknown` (otomatik tekrar yok), günlük sınır. Ayrıntı: `backend/outreach.py`.
+- Yeni env: GMAIL_ADDRESS, GMAIL_APP_PASSWORD, OUTREACH_SENDER_NAME, OUTREACH_COMPANY, OUTREACH_PHONE, OUTREACH_DAILY_LIMIT
+  (DEPLOYMENT.md). Aşama 2 (IMAP gelen kutusu, yanıt taslakları) kapsam dışı.
 1 Aralık 2026 öğleden sonra (Claude): **Panel Tailscale ile telefondan ve geçerli sertifikayla erişilebilir.**
 - Patron onayıyla Oracle'a Tailscale 1.104.7 kuruldu (makine adı `aisirket`, patronun tailnet'i).
   `tailscale serve --bg --https=443 https+insecure://127.0.0.1:8443`: panel yalnız tailnet içinde

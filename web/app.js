@@ -52,6 +52,7 @@ async function loadOrganization() {
   });
   document.querySelector("#departments").replaceChildren(...departments);
   await Promise.all([loadGoals(), loadBusinesses(), loadCrm(), loadManagement()]);
+  await loadOutreach().catch((error) => { document.querySelector("#outreach-note").textContent = `İletişim onayı yüklenemedi: ${error.message}`; });
   showLogin(false);
   logout.hidden = false;
   passwordButton.hidden = false;
@@ -369,6 +370,150 @@ async function loadCrm() {
   document.querySelector("#crm").replaceChildren(...board);
 }
 
+const OUTREACH_STATUS = {
+  draft: "Taslak", awaiting_approval: "Onay bekliyor", approved: "Onaylandı", sending: "Gönderiliyor",
+  sent: "Gönderildi", sent_manual: "Elle gönderildi", failed: "Başarısız", unknown: "Belirsiz", rejected: "Reddedildi",
+};
+const OUTREACH_CHANNEL = {email: "E-posta", whatsapp: "WhatsApp"};
+
+async function outreachRequest(path, method = "POST", data) {
+  const response = await fetch(path, {
+    method, headers: {"Content-Type": "application/json"}, body: data && JSON.stringify(data),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : "İletişim işlemi tamamlanamadı.");
+  return result;
+}
+
+// Düzenleme penceresi: yerel <dialog> + textarea (satır sonları korunur; tarayıcı prompt kullanılmaz).
+function editOutreach(row) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "wf-dialog";
+  dialog.setAttribute("aria-labelledby", "out-edit-title");
+  const form = document.createElement("form");
+  form.method = "dialog";
+  const heading = element("h2", "İletişim taslağını düzenle");
+  heading.id = "out-edit-title";
+  form.append(heading);
+  let subject = null;
+  if (row.channel === "email") {
+    const wrap = element("label", "Konu");
+    subject = document.createElement("input");
+    subject.value = row.subject;
+    subject.maxLength = 200;
+    subject.required = true;
+    wrap.append(subject);
+    form.append(wrap);
+  }
+  const bodyWrap = element("label", "Gövde (çıkış satırı korunur)");
+  const body = document.createElement("textarea");
+  body.value = row.body;
+  body.rows = 12;
+  body.maxLength = 3600;
+  body.required = true;
+  bodyWrap.append(body);
+  const message = element("p", "");
+  message.setAttribute("role", "status");
+  const cancel = element("button", "Vazgeç");
+  cancel.type = "button";
+  cancel.className = "ghost";
+  const save = element("button", "Kaydet");
+  save.type = "submit";
+  save.className = "primary";
+  const buttons = element("div", "");
+  buttons.className = "row";
+  buttons.append(cancel, save);
+  form.append(bodyWrap, message, buttons);
+  dialog.append(form);
+  cancel.onclick = () => dialog.close();
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    save.disabled = true;
+    try {
+      const data = {body: body.value};
+      if (subject) data.subject = subject.value;
+      await outreachRequest(`/api/outreach/${row.id}`, "PATCH", data);
+      dialog.close();
+      await loadOutreach();
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      save.disabled = false;
+    }
+  });
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+const RETRYABLE = ["smtp_auth", "smtp_connect"];
+
+function outreachCard(row, channels) {
+  const card = element("article", "");
+  const channel = channels[row.channel] || {};
+  const source = row.recipient_source ? ` (${row.recipient_source})` : "";
+  card.append(
+    element("strong", `${row.business_name || "İşletme"} · ${OUTREACH_CHANNEL[row.channel] || row.channel}`),
+    element("small", `${OUTREACH_STATUS[row.status] || row.status} · alıcı: ${row.recipient || "-"}${source} · ${row.created_by || ""}`),
+  );
+  if (row.legacy_no_recipient) card.append(element("small", "Eski taslak – alıcı yok; onaylanamaz."));
+  if (row.channel === "email") card.append(element("p", `Konu: ${row.subject}`));
+  const text = element("p", row.body);
+  text.className = "outreach-body";
+  card.append(text);
+  if (row.error_code) card.append(element("small", `Hata kodu: ${row.error_code}`));
+  const actions = element("div", "");
+  actions.className = "outreach-actions";
+  const act = (label, path, method, data) => {
+    actions.append(crmButton(label, async () => { await outreachRequest(path, method, data); await loadOutreach(); }));
+  };
+  const base = `/api/outreach/${row.id}`;
+  if (row.status === "awaiting_approval" || row.status === "draft") {
+    if (!row.legacy_no_recipient) act("Onayla", `${base}/approve`);
+    act("Reddet", `${base}/reject`, "POST", {note: null});
+    actions.append(crmButton("Düzenle", async () => editOutreach(row)));
+  }
+  if (row.status === "approved" && row.needs_reconfirm) {
+    card.append(element("small", "Eski akışla, alıcı gösterilmeden onaylanmış. Alıcıyı kontrol edip yeniden onaylayın."));
+    if (!row.legacy_no_recipient) act("Yeniden onayla", `${base}/approve`);
+    act("Reddet", `${base}/reject`, "POST", {note: null});
+  } else if (row.status === "approved") {
+    if (row.channel === "email") {
+      if (!channel.configured) card.append(element("small", "E-posta kanalı yapılandırılmadı; gönderim kapalı."));
+      else if (!channel.sender_ready) card.append(element("small", "Gönderen kimliği eksik (OUTREACH_SENDER_NAME, OUTREACH_COMPANY)."));
+      else act("Gönder", `${base}/send`);
+    } else if (row.whatsapp_url && row.whatsapp_url.startsWith("https://wa.me/")) {
+      const link = element("a", "WhatsApp'ta aç");
+      link.href = row.whatsapp_url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      actions.append(link);
+      act("Gönderdim", `${base}/mark-sent`);
+    }
+    act("Reddet", `${base}/reject`, "POST", {note: null});
+  }
+  if (row.status === "unknown") {
+    card.append(element("small", "Gönderim sonucu belirsiz; otomatik tekrar edilmez. Gönderilmiş klasörünüzü kontrol edip seçin."));
+    act("Gönderilmiş", `${base}/resolve`, "POST", {outcome: "sent"});
+    act("Gönderilmemiş", `${base}/resolve`, "POST", {outcome: "not_sent"});
+  }
+  if (row.status === "failed") {
+    if (RETRYABLE.includes(row.error_code)) act("Tekrar dene", `${base}/resolve`, "POST", {outcome: "retry"});
+    act("Vazgeç", `${base}/resolve`, "POST", {outcome: "not_sent"});
+  }
+  if (actions.children.length) card.append(actions);
+  return card;
+}
+
+async function loadOutreach() {
+  const data = await outreachRequest("/api/outreach", "GET");
+  const email = data.channels.email;
+  document.querySelector("#outreach-note").textContent = email.configured
+    ? `E-posta hazır; bugün ${data.sent_today}/${email.daily_limit} gönderim. Her mesaj yalnız onayınızla gider.`
+    : "E-posta kanalı yapılandırılmadı (GMAIL_ADDRESS, GMAIL_APP_PASSWORD); WhatsApp bağlantısı kullanılabilir. Her mesaj yalnız onayınızla gider.";
+  const cards = data.items.map((row) => outreachCard(row, data.channels));
+  document.querySelector("#outreach").replaceChildren(...(cards.length ? cards : [element("p", "Onay bekleyen iletişim yok.")]));
+}
 
 async function managementRequest(path, method = "GET", data) {
   const response = await fetch(path, {

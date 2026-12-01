@@ -30,6 +30,12 @@ services:
       FIRECRAWL_ENABLED: ${FIRECRAWL_ENABLED:-0}
       FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
       FIRECRAWL_DAILY_LIMIT: ${FIRECRAWL_DAILY_LIMIT:-0}
+      GMAIL_ADDRESS: ${GMAIL_ADDRESS:-}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      OUTREACH_SENDER_NAME: ${OUTREACH_SENDER_NAME:-}
+      OUTREACH_COMPANY: ${OUTREACH_COMPANY:-}
+      OUTREACH_PHONE: ${OUTREACH_PHONE:-}
+      OUTREACH_DAILY_LIMIT: ${OUTREACH_DAILY_LIMIT:-20}
     command: ["sh", "-ec", "alembic upgrade head && python -m backend.seed && exec uvicorn backend.api:app_from_env --factory --host 0.0.0.0"]
     ports:
       - "127.0.0.1:8000:8000"

@@ -177,7 +177,7 @@ def test_end_to_end_audit_redesign_report_outreach_manual_send(env, web):
     assert "İSTEMİYORUM" in draft["body"] and draft["opt_out_line"] in draft["body"]
     assert "[Gönderen:" in draft["body"] and len(draft["subject"]) <= 200
     assert "ücret" not in draft["body"].lower() and "indirim" not in draft["body"].lower()
-    assert "uygulanmamıştır" in draft["sending"]
+    assert "patron onayıyla" in draft["sending"]
     did = draft["id"]
     # Gönderildi işareti onaydan önce verilemez.
     assert client.patch(f"/api/outreach-drafts/{did}/decision", json={"status": "sent_manual"}).status_code == 409
