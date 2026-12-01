@@ -407,6 +407,16 @@ class TransientRefusal(str):
     retry_at: datetime | None = None
 
 
+def goal_call_cap(run: GoalRun, provider: object) -> int:
+    """Çalışan ve toplantı çağrıları için hedef sınırı.
+
+    Atlas planı uzak modelden geldiyse son çağrı Atlas özetine bırakılır (canlı hedef 16: çalışanlar
+    15 çağrıyı tüketti, özet çağrılamadı). Sınır 3'ten küçükse ayrılmaz; aksi halde hiçbir çalışan çalışamaz.
+    """
+    keep = isinstance(provider, JsonProvider) and run.plan_source not in (None, "MOCK") and run.max_agent_calls >= 3
+    return run.max_agent_calls - (1 if keep else 0)
+
+
 def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, provider: AgentProvider,
              request: AgentRequest, task_id: int, attempt: int) -> tuple[Reservation | None, str | None]:
     """Çağrı ve token sınırlarını atomik olarak ayırır. (rezervasyon, hata nedeni) döner.
@@ -414,7 +424,7 @@ def _reserve(db: Session, run: GoalRun, item: WorkItem, profile: AgentProfile, p
     Gerçek sağlayıcılarda seçim, kota, eşzamanlılık, devre kesici ve şirket bütçesi de
     burada, aynı `lock_operations` işleminde denetlenir.
     """
-    if run.agent_calls >= run.max_agent_calls:
+    if run.agent_calls >= goal_call_cap(run, provider):
         return None, "Hedefin ajan çağrısı sınırı doldu."
     previous = db.scalar(select(AgentRun).where(AgentRun.work_item_id == item.id, AgentRun.provider != "mock",
                                                 AgentRun.status == "attempted").with_for_update().limit(1))
