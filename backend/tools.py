@@ -116,7 +116,7 @@ def _tool(id: str, title: str, access: Access, provider: str, args: str, approva
 
 
 REGISTRY: dict[str, Tool] = dict([
-    _tool("crm.read_leads", "CRM adaylarını oku", "read", "internal", "limit? (1-20), status? (discovered|awaiting_approval|qualified|opted_out)"),
+    _tool("crm.read_leads", "CRM adaylarını oku", "read", "internal", "limit? (1-20), status? (discovered|awaiting_approval|qualified|opted_out|hot)"),
     _tool("discovery.read_businesses", "Keşfedilen işletmeleri oku", "read", "internal", "limit? (1-20), source? (manual|csv|mock|serpapi)"),
     _tool("opportunities.read", "İş fırsatlarını oku", "read", "internal", "limit? (1-20), skills?"),
     _tool("finance.read_summary", "Finans özetini oku", "read", "internal", ""),
@@ -231,7 +231,7 @@ class LimitArgs(_Args):
 
 
 class LeadsArgs(LimitArgs):
-    status: Literal["discovered", "awaiting_approval", "qualified", "opted_out"] | None = None
+    status: Literal["discovered", "awaiting_approval", "qualified", "opted_out", "hot"] | None = None
 
 
 class BusinessesArgs(LimitArgs):

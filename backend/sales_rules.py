@@ -1,0 +1,138 @@
+"""Satış hattının saf kuralları (veritabanı ve ağ yok): segment dönüşü, içerik süzgeci, yanıt sınıflandırma, metin şablonları.
+
+Fiyat, indirim veya garanti vaadi yasaktır; süzgeç bunu kod ile zorlar (Atlas inceleme kapısı). Sınıflandırma önce
+kurallarla yapılır; yanıta otomatik cevap verilmez.
+"""
+
+import re
+from datetime import date
+
+SEGMENTS = ("Diş kliniği", "Veteriner kliniği", "Kafe", "Toptancı", "Güzellik salonu", "Klinik")
+DISTRICTS = ("Kadıköy", "Beşiktaş", "Şişli", "Üsküdar", "Ataşehir", "Maltepe", "Bakırköy", "Fatih", "Beyoğlu",
+             "Sarıyer", "Kartal", "Pendik", "Esenyurt")  # 13 ilçe, 6 segmentle aralarında asal: 78 ayrı birleşim
+SERVICES = ("Randevu otomasyonu, hasta/müşteri takibi, WhatsApp randevu asistanı ve web sitesi hizmetleri "
+            "sunuyoruz.")
+
+
+def lower_tr(text: str) -> str:
+    return text.replace("İ", "i").replace("I", "ı").lower()
+
+
+def workday_index(day: date) -> int:
+    """Hafta içi günleri sürekli sayar (hafta sonu atlanır); segment ve ilçe bu sayıdan türetilir."""
+    return (day.toordinal() - 1) // 7 * 5 + min(day.weekday(), 4)
+
+
+def focus(day: date) -> tuple[str, str]:
+    """(segment, ilçe): tarihe göre deterministik; her iş günü farklı segment, 78 iş gününde birleşim tekrarlanmaz."""
+    index = workday_index(day)
+    return SEGMENTS[index % len(SEGMENTS)], DISTRICTS[index % len(DISTRICTS)]
+
+
+def focus_text(day: date) -> str:
+    segment, district = focus(day)
+    return f"Bugünün odağı: İstanbul / {district} ilçesinde '{segment}' işletmeleri."
+
+
+# --- içerik süzgeci ----------------------------------------------------------------------------
+
+FORBIDDEN = re.compile(r"₺|%|\btl\b|\blira\b|fiyat|ücret|indirim|garanti|kampanya|bedava|yüzde")
+
+
+def forbidden_term(text: str) -> str | None:
+    """Gövdede fiyat/indirim/garanti/kampanya/ücretsiz/TL/₺/yüzde vaadi varsa ilk eşleşen terimi döner."""
+    found = FORBIDDEN.search(lower_tr(text))
+    return found.group(0) if found else None
+
+
+# --- yanıt sınıflandırma -----------------------------------------------------------------------
+
+BOUNCE_SENDER = re.compile(r"mailer-daemon|postmaster|mail delivery subsystem")
+BOUNCE_SUBJECT = re.compile(r"delivery status notification|undeliverable|mail delivery failed|returned mail|"
+                            r"teslim edilemedi|delivery failure|failure notice")
+AUTO_REPLY = re.compile(r"otomatik yanıt|otomatik cevap|out of office|auto-?reply|automatic reply|ofis dışında|"
+                        r"ofiste değil|yıllık izin")
+OPT_OUT = re.compile(r"istemiyorum|istemiyoruz|ilgilenmiyor|ilgimiz yok|ilgim yok|listeden çıkar|çıkarın|çıkar bizi|"
+                     r"rahatsız etmeyin|rahatsız etme|yazmayın|mail atmayın|e-?posta atmayın|aramayın|ihtiyacımız yok|"
+                     r"ihtiyacım yok|gerek yok|uygun değil|unsubscribe|remove me|\bstop\b|abonelikten")
+INTERESTED = re.compile(r"ilgileniyor|ilgimi çekti|ilgi çekici|görüşelim|görüşebiliriz|görüşmek isteriz|görüşmek isterim|"
+                        r"arayın|arayabilirsiniz|bilgi almak|bilgi verir|detay|teklif|toplantı|demo|sunum|"
+                        r"merak ettim|\bevet\b|\bolur\b|uygunuz|müsaitiz")
+QUESTION = re.compile(r"\?|nasıl|nedir|\bkaç\b|ne kadar|var mı|\bmı\b|\bmi\b|\bmu\b|\bmü\b")
+QUOTE_BREAK = re.compile(r"^(on .+ wrote:|.+ tarihinde .+ yazdı|.+ yazdı:|-{2,}\s*(original message|orijinal mesaj)|"
+                         r"from:|gönderen:|_{5,})")
+
+
+def reply_text(body: str) -> str:
+    """Yanıtın yalnız yeni yazılan kısmı: alıntı satırları, 'yazdı:' sonrası ve çıkış satırımız atılır."""
+    kept: list[str] = []
+    for line in body.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(">"):
+            continue
+        if QUOTE_BREAK.match(lower_tr(stripped)) or "Bu mesajı almak istemiyorsanız" in stripped:
+            break
+        kept.append(stripped)
+    return " ".join(part for part in kept if part)
+
+
+def classify_reply(subject: str, body: str, sender: str, auto_submitted: bool = False) -> str:
+    """bounce | auto_reply | opt_out | interested | question | other. Sıra önemlidir: olumsuz ifade olumludan önce."""
+    sender_l, subject_l = lower_tr(sender), lower_tr(subject)
+    if BOUNCE_SENDER.search(sender_l) or BOUNCE_SUBJECT.search(subject_l):
+        return "bounce"
+    text = lower_tr(reply_text(body))
+    if auto_submitted or AUTO_REPLY.search(subject_l) or AUTO_REPLY.search(text[:300]):
+        return "auto_reply"
+    if OPT_OUT.search(text):
+        return "opt_out"
+    if INTERESTED.search(text):
+        return "interested"
+    if QUESTION.search(text):
+        return "question"
+    return "other"
+
+
+# --- metin şablonları (LLM yok; deterministik) -------------------------------------------------
+
+PITCH = (
+    (("diş",), "Diş hekimliği muayenehaneleri için randevu hatırlatma ve hasta takibini otomatikleştiriyoruz; "
+               "boş kalan randevular ve unutulan kontroller azalıyor."),
+    (("veteriner", "pet"), "Veteriner klinikleri için randevu ve aşı hatırlatmalarını otomatikleştiriyoruz; "
+                           "hasta sahipleriyle iletişim daha az emek istiyor."),
+    (("kafe", "cafe", "kahve", "restoran"), "Kafeler için WhatsApp üzerinden rezervasyon alan bir asistan ve "
+                                            "düzenli müşterilere hatırlatma akışı kuruyoruz."),
+    (("toptan",), "Toptancılar için sipariş ve müşteri takibini WhatsApp üzerinden düzenleyen bir asistan "
+                  "kuruyoruz; tekrar eden siparişler daha az telefon trafiğiyle ilerliyor."),
+    (("güzellik", "kuaför", "berber", "estetik", "spa"), "Güzellik salonları için WhatsApp randevu asistanı ve "
+                                                          "müşteri hatırlatma akışı kuruyoruz; iptal ve boş "
+                                                          "saatler azalıyor."),
+    (("klinik", "poliklinik", "doktor", "sağlık"), "Klinikler için randevu otomasyonu ve hasta takibi kuruyoruz; "
+                                                   "hatırlatmalar otomatik gidiyor."),
+)
+GENERIC = "İşletmenizin randevu ve müşteri takibini WhatsApp üzerinden otomatikleştiriyoruz."
+
+
+def pitch_for(category: str) -> str:
+    lowered = lower_tr(category)
+    for keys, text in PITCH:
+        if any(key in lowered for key in keys):
+            return text
+    return GENERIC
+
+
+def first_message(name: str, category: str) -> tuple[str, str]:
+    subject = f"{name} için randevu ve müşteri takibi"
+    body = (f"Merhaba {name} ekibi,\n\n{pitch_for(category)}\n\n{SERVICES}\n\n"
+            "İsterseniz işletmenize nasıl uyarlanabileceğini kısa bir görüşmede anlatmak isterim. "
+            "Uygun olduğunuzda yanıtlamanız yeterli.\n\nİyi çalışmalar dilerim.")
+    return subject[:200], body
+
+
+def follow_up_message(name: str, first_subject: str) -> tuple[str, str]:
+    subject = ("Re: " + first_subject)[:200]
+    body = (f"Merhaba {name} ekibi,\n\nGeçen günlerde ilettiğim mesajı hatırlatmak istedim. "
+            "Randevu otomasyonu, WhatsApp asistanı veya web sitesi konusunda ihtiyacınız varsa kısa bir "
+            "görüşmeyle anlatabilirim. İlgilenmiyorsanız yanıtlamanız yeterli, tekrar yazmayacağım.\n\n"
+            "İyi çalışmalar dilerim.")
+    return subject, body

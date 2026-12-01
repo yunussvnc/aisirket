@@ -240,7 +240,7 @@ def create_draft(db: Session, company_id: int, created_by: str, business_id: int
     row = OutreachDraft(
         company_id=company_id, redesign_id=None, business_id=business.id, lead_id=lead.id, channel=channel,
         subject=clean_line(subject or f"{name} için iletişim", 200) if channel == "email" else "",
-        body=compose_body(body), source="EMPLOYEE" if created_by.startswith("employee") else "PATRON",
+        body=compose_body(body), source="EMPLOYEE" if created_by.startswith("employee") else "PIPELINE" if created_by == "pipeline" else "PATRON",
         opt_out_line=OPT_OUT_LINE, status="awaiting_approval", consent_confirmed=False, recipient=contact[0],
         recipient_source=contact[1], created_by=created_by[:40])
     db.add(row)

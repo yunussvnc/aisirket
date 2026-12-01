@@ -34,7 +34,7 @@
   const workerName = (task) => (task.kind === "agent_work" && /^(?:\[[A-Z]+\]\s*)+(\S+) \(/.exec(task.result || "")?.[1]) || null;
   const TASK_STATUS = {queued: "kuyrukta", running: "çalışıyor", done: "tamamlandı", failed: "başarısız", cancelled: "iptal edildi"};
   const ASSIGN_STATUS = {assigned: "Atandı", completed: "Tamamlandı", failed: "Başarısız", cancelled: "İptal edildi"};
-  const LEAD_STATUS = {discovered: "yeni aday", awaiting_approval: "teklif onay bekliyor", qualified: "nitelikli", opted_out: "iletişim kapalı"};
+  const LEAD_STATUS = {discovered: "yeni aday", awaiting_approval: "teklif onay bekliyor", qualified: "nitelikli", opted_out: "iletişim kapalı", hot: "SICAK ADAY"};
 
   const hq = {
     org: null, goals: [], assignments: new Map(), usage: new Map(), ops: null, finance: null,

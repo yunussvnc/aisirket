@@ -53,6 +53,7 @@ async function loadOrganization() {
   document.querySelector("#departments").replaceChildren(...departments);
   await Promise.all([loadGoals(), loadBusinesses(), loadCrm(), loadManagement()]);
   await loadOutreach().catch((error) => { document.querySelector("#outreach-note").textContent = `İletişim onayı yüklenemedi: ${error.message}`; });
+  await loadPipeline().catch((error) => { document.querySelector("#pipeline").textContent = `Satış hattı yüklenemedi: ${error.message}`; });
   showLogin(false);
   logout.hidden = false;
   passwordButton.hidden = false;
@@ -313,7 +314,7 @@ async function loadCrm() {
   const leads = await response.json();
   const columns = {
     discovered: "Yeni aday", awaiting_approval: "Onay bekliyor",
-    qualified: "Nitelikli", opted_out: "İletişim kapalı",
+    qualified: "Nitelikli", opted_out: "İletişim kapalı", hot: "Sıcak aday",
   };
   const board = await Promise.all(Object.entries(columns).map(async ([status, name]) => {
     const column = element("section", "");
@@ -497,10 +498,44 @@ async function loadOutreach() {
   const data = await outreachRequest("/api/outreach", "GET");
   const email = data.channels.email;
   document.querySelector("#outreach-note").textContent = email.configured
-    ? `E-posta hazır; bugün ${data.sent_today}/${email.daily_limit} gönderim. Her mesaj yalnız onayınızla gider.`
-    : "E-posta kanalı yapılandırılmadı (GMAIL_ADDRESS, GMAIL_APP_PASSWORD); WhatsApp bağlantısı kullanılabilir. Her mesaj yalnız onayınızla gider.";
+    ? `E-posta hazır; bugün ${data.sent_today}/${email.daily_limit} gönderim. Satış hattı mesajları Atlas kural kapısından geçince otomatik gider; elle hazırlananlar onayınızla.`
+    : "E-posta kanalı yapılandırılmadı (GMAIL_ADDRESS, GMAIL_APP_PASSWORD); WhatsApp bağlantısı kullanılabilir. Satış hattı mesajları Atlas kural kapısından geçince otomatik gider; elle hazırlananlar onayınızla.";
   const cards = data.items.map((row) => outreachCard(row, data.channels));
   document.querySelector("#outreach").replaceChildren(...(cards.length ? cards : [element("p", "Onay bekleyen iletişim yok.")]));
+}
+
+const PIPELINE_STATE = {running: "Çalışıyor", paused: "Duraklatıldı", disabled: "Kapalı (SALES_PIPELINE_ENABLED=1 değil)"};
+
+async function loadPipeline() {
+  const data = await outreachRequest("/api/sales-pipeline", "GET");
+  const today = data.today;
+  const lines = [
+    element("strong", `Durum: ${PIPELINE_STATE[data.state] || data.state}`),
+    element("p", `Bugün: ${today.sent}/${data.daily_limit} gönderildi · ${today.approved} Atlas onayı · ${today.rejected} ret · ${today.queued} sırada · ${today.replies} yanıt`),
+    element("small", data.in_send_window ? "Gönderim penceresi açık (hafta içi 11:30-17:00)." : "Gönderim penceresi kapalı (hafta içi 11:30-17:00)."),
+  ];
+  if (data.pause_reason) lines.push(element("p", `Duraklatma nedeni: ${data.pause_reason}`));
+  if (data.last_error) lines.push(element("small", `Son gönderim hatası: ${data.last_error}`));
+  const paused = data.kill_switch || data.auto_paused;
+  lines.push(crmButton(paused ? "Hattı devam ettir" : "Acil durdur", async () => {
+    await outreachRequest("/api/sales-pipeline/switch", "POST", {paused: !paused});
+    await loadPipeline();
+  }));
+  lines.push(element("small", data.auto_send
+    ? "Otomatik gönderim AÇIK: Atlas onaylı taslaklar pencerede kendiliğinden gider."
+    : `Otomatik gönderim KAPALI: ${today.queued} onaylı taslak gönderime hazır bekliyor.`));
+  if (!data.auto_send_env || !data.auto_send) {
+    lines.push(crmButton(data.auto_send ? "Otomatik gönderimi kapat" : "Otomatik gönderimi aç", async () => {
+      await outreachRequest("/api/sales-pipeline/auto-send", "POST", {enabled: !data.auto_send});
+      await loadPipeline();
+    }));
+  }
+  const report = data.last_report;
+  lines.push(element("h3", report ? `Son gün sonu raporu (${report.day})` : "Son gün sonu raporu"));
+  const text = element("p", report ? report.text : "Henüz rapor yok.");
+  text.className = "outreach-body";
+  lines.push(text);
+  document.querySelector("#pipeline").replaceChildren(...lines);
 }
 
 async function managementRequest(path, method = "GET", data) {

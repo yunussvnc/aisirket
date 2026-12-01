@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from backend import finance, meetings, workforce
+from backend import finance, meetings, sales_rules, workforce
 from backend.agents import ensure_profiles, require_human
 from backend.models import (
     AgentMessage, AgentRun, Department, Employee, GoalRun, Meeting, MeetingDecision, Operations, Schedule,
@@ -62,13 +62,17 @@ LABELS = {
     "weekly_finance_review": "Haftalık finans değerlendirmesi", "weekly_strategy_meeting": "Haftalık strateji toplantısı",
 }
 NO_LIVE_DATA = (
-    "Canlı veri kaynakları (web arama, harita, iş ilanı siteleri) bağlı DEĞİLDİR; yapılandırılmış bir entegrasyon "
-    "yoksa gerçek işletme, kişi, ilan veya rakam UYDURMA. Çıktıyı MOCK/plan olarak etiketle: aranacak kaynaklar, "
-    "ölçütler ve bir sonraki adımlar. Dış iletişim, harcama, yayın ve başvuru yapma."
+    "Gerçek işletme, kişi, ilan veya rakam UYDURMA; yalnız araç sonuçlarındaki kayıtlara dayan. Bağlı olmayan veya kotası "
+    "dolan bir kaynak için çıktıyı MOCK/plan olarak etiketle. Dış iletişimi yalnız crm.draft_outreach taslağıyla hazırla; "
+    "gönderimi sistemin Atlas kural kapısı ve göndericisi yapar. Fiyat, indirim, garanti veya kampanya vaadi yazma."
 )
 INSTRUCTIONS = {
-    "daily_lead_research": "Günlük potansiyel müşteri araştırma planı hazırla: hedef işletme türleri, puanlama "
-                           "ölçütleri ve öncelikli adaylar için araştırma adımları. " + NO_LIVE_DATA,
+    "daily_lead_research": "Günlük potansiyel müşteri araştırması yap. Hizmetlerimiz: randevu otomasyonu, hasta/müşteri "
+                           "takibi, WhatsApp randevu asistanı ve web sitesi. Adımlar: (1) discovery.save_results ile (SerpAPI) "
+                           "bugünün odağındaki işletmeleri bul ve kaydet; (2) web sitesi olanlar için web.audit_site ve "
+                           "web.fetch (Firecrawl) ile iletişim e-postasını doğrula; yalnız işletmenin kendi alan adındaki "
+                           "veya iletişim sayfasında açıkça yazan adresi kullan; (3) adresi bulunanlar için crm.draft_outreach "
+                           "ile kısa, kişiselleştirilmiş taslak hazırla. " + NO_LIVE_DATA,
     "daily_opportunity_research": "Günlük iş ve freelance fırsat araştırma planı hazırla: taranacak kaynak türleri, "
                                   "uygunluk ölçütleri ve takip adımları. " + NO_LIVE_DATA,
     "weekly_finance_review": "Finans departmanı için haftalık finans değerlendirmesi hazırla: gelir/gider/rezerv "
@@ -293,6 +297,8 @@ def _produce(db: Session, schedule: Schedule, row: ScheduleRun, now: datetime) -
         row.status, row.note = "skipped", "Önceki çalışmadan açık iş sürüyor; yenisi oluşturulmadı."
     elif kind in RESEARCH:
         instruction = INSTRUCTIONS[kind]
+        if kind == "daily_lead_research":  # gün bazlı segment+ilçe dönüşü (backend/sales_rules.py)
+            instruction = f"{instruction} {sales_rules.focus_text(now.astimezone(zone(schedule.timezone)).date())}"
         if kind == "weekly_finance_review":  # yalnız kayıtlı rakamlar; canlı veri uydurma yasağı eklenir
             instruction = f"{instruction} {finance_block(db, schedule.company_id)} {NO_LIVE_DATA}"
         goal = workforce.create_goal(db, schedule.company_id, instruction,
