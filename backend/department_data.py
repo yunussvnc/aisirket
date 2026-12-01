@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from backend import finance, tools
 from backend.agents import effective_tools
+from backend.outreach import normalize_phone
 from backend.models import (
     AgentProfile, AgentRun, Business, ConversationMessage, DailyTokenBudget, Employee, FinanceEntry, Goal, Lead,
     Opportunity, ProviderUsage, Task, ToolCall, WorkItem,
@@ -48,6 +49,8 @@ SKILL_SOURCES: dict[str, tuple[str, ...]] = {
 }
 WEB_TOOL = "web.audit_site"  # bu aracı kullanabilen çalışan işletmenin herkese açık web adresini de görür
 WEB_SKILLS = frozenset({"tech_analysis", "web_review", "seo", "quality", "automation", "project_plan"})
+PHONE_TOOL = "crm.draft_outreach"  # bu aracı kullanabilen (veya satış/araştırma becerili) çalışan telefon DURUMUNU görür
+PHONE_SKILLS = frozenset({"campaign", "content", "market_research"})
 
 
 @dataclass(frozen=True)
@@ -112,10 +115,17 @@ def leads_summary(db: Session, company_id: int, limit: int) -> tuple[str, int]:
     return _fit(head, parts, limit, len(parts)), total
 
 
-def businesses_summary(db: Session, company_id: int, limit: int, web: bool = False) -> tuple[str, int]:
+def phone_status(value: object) -> str:
+    """Numarayı sızdırmadan durum: cep (geçerli Türk cep numarası), sabit (var ama cep değil), yok."""
+    if normalize_phone(value) is not None:
+        return "cep"
+    return "sabit" if isinstance(value, str) and re.search(r"\d", value) else "yok"
+
+
+def businesses_summary(db: Session, company_id: int, limit: int, web: bool = False, phone: bool = False) -> tuple[str, int]:
     """İşletme özeti. Her satırda `id N` bulunur: kimlik tabanlı araçlar (web.audit_site, crm.create_lead_draft)
     bunu business_id olarak kullanır. Web adresi (işletmenin herkese açık sitesi; kişisel veri değil) yalnız `web`
-    açıksa yazılır."""
+    açıksa yazılır. Telefon numarasının kendisi asla yazılmaz; `phone` açıksa yalnız durum (cep/sabit/yok) eklenir."""
     tool = _label("discovery.read_businesses")
     rows = list(db.scalars(
         select(Business).outerjoin(Lead, Lead.business_id == Business.id)
@@ -138,6 +148,8 @@ def businesses_summary(db: Session, company_id: int, limit: int, web: bool = Fal
                  for item in (found if isinstance(found, list) else [])[:2] if isinstance(item, dict)]
         text = (f"id {row.id} {_clean(data.get('name'), 60)} ({_clean(data.get('city'), 30)}, {_clean(data.get('category'), 30)}, "
                 f"puan {data.get('score', '?')}, kaynak {row.source}")
+        if phone:
+            text += f", tel: {phone_status(data.get('phone'))}"
         if web:
             text += f", web {_clean(data.get('website'), 80) or 'yok (web.audit_site isteme)'}"
             if notes:
@@ -264,7 +276,8 @@ def gather(db: Session, employee: Employee, profile: AgentProfile, skill: str) -
         pending.remove(tool_id)
         reader = READERS[tool_id]
         if tool_id == "discovery.read_businesses":
-            summary, count = reader(db, employee.company_id, share, skill in WEB_SKILLS or WEB_TOOL in allowed)
+            summary, count = reader(db, employee.company_id, share, skill in WEB_SKILLS or WEB_TOOL in allowed,
+                                    skill in PHONE_SKILLS or PHONE_TOOL in allowed)
         else:
             summary, count = reader(db, employee.company_id, share)
         remaining -= len(summary)

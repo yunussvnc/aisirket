@@ -53,12 +53,18 @@ async function run() {
     assert.equal(await page.locator("#departments li, #atlas li").count(), 25);
     await nav("Komuta");
     const instruction = "[YEREL TEST] Tarayıcı görev kontrolü " + Date.now();
-    await page.getByLabel("Hedef", { exact: true }).fill(instruction);
-    await page.getByRole("button", { name: "Görev oluştur" }).click();
+    // Panelde eski (MOCK) görev oluşturan form yoktur; geçmiş kayıt listesi için kayıt API ile eklenir.
+    assert.equal(await page.locator("#instruction, #submit-goal").count(), 0);
+    assert.equal(await page.locator("#wf-goal-form").count(), 1);
+    await page.evaluate(async (text) => {
+      const response = await fetch("/api/goals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction: text }) });
+      if (!response.ok) throw new Error("legacy goal");
+    }, instruction);
+    await page.getByRole("button", { name: "Geçmişi yenile" }).click();
     const goal = page.locator("#goals li").filter({ hasText: instruction });
     await goal.waitFor();
     for (let attempt = 0; attempt < 10; attempt++) {
-      await page.getByRole("button", { name: "Görevleri yenile" }).click();
+      await page.getByRole("button", { name: "Geçmişi yenile" }).click();
       await page.locator("#refresh:enabled").waitFor();
       if ((await goal.innerText()).includes("mock_review · done")) break;
       await page.waitForTimeout(300);
@@ -148,8 +154,8 @@ async function run() {
         }
       }
     });
-    await page.getByLabel("Otonom hedef talimatı").fill(kadikoy);
-    await page.getByRole("button", { name: "Otonom hedef oluştur" }).click();
+    await page.getByLabel("Atlas’a hedef", { exact: true }).fill(kadikoy);
+    await page.getByRole("button", { name: "Atlas’a hedef ver", exact: true }).click();
     const detail = page.locator("#wf-goal-detail");
     const refreshUntil = async (predicate, what) => {
       for (let attempt = 0; attempt < 40; attempt++) {

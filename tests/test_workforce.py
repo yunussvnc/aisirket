@@ -423,3 +423,29 @@ def test_fit_text_tiny_limit_returns_plain_slice():
     assert fit_text("abcdefghij" * 5, 5) == "abcde"
     assert fit_text("abcdefghij", len(CUT_MARK) - 1) == "abcdefghij"[: len(CUT_MARK) - 1]
     assert fit_text("abc", 0) == "" and fit_text("abc", -3) == ""
+
+
+def test_action_tool_step_goes_to_employee_with_that_tool(env):
+    engine, _ = env
+    with Session(engine) as db, db.begin():
+        mert = db.scalar(select(Employee).where(Employee.name == "Mert"))
+        selin = db.scalar(select(Employee).where(Employee.name == "Selin"))
+        workforce.ensure_profiles(db, mert.company_id)
+        assert "crm.draft_outreach" in workforce.action_tools(db, db.get_one(AgentProfile, selin.id))
+        assert "crm.draft_outreach" not in workforce.action_tools(db, db.get_one(AgentProfile, mert.id))
+        moved = workforce.reassign_for_tool(db, mert.company_id, mert, "5 işletme için crm.draft_outreach ile taslak hazırla")
+        assert moved.id == selin.id
+        # araç kimliği yoksa veya sahibi zaten uygunsa atama değişmez
+        assert workforce.reassign_for_tool(db, mert.company_id, mert, "Siteyi incele").id == mert.id
+        assert workforce.reassign_for_tool(db, mert.company_id, selin, "crm.draft_outreach kullan").id == selin.id
+
+
+def test_plan_prompt_lists_action_tools_per_employee(env):
+    engine, client = env
+    goal_id = client.post("/api/workforce/goals", json={"instruction": "Kadıköy taslak hazırla"}).json()["id"]
+    with Session(engine) as db, db.begin():
+        goal = db.get_one(workforce.Goal, goal_id)
+        workforce.ensure_profiles(db, goal.company_id)
+        system, user = workforce.plan_prompt(db, goal)
+    assert "yalnız o araca sahip" in system
+    assert '"tools"' in user and "crm.draft_outreach" in user

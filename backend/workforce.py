@@ -113,8 +113,41 @@ def pick_employee(db: Session, company_id: int, department_id: int, skill: str) 
     return min(candidates, key=rank)[0]
 
 
+def action_tools(db: Session, profile: AgentProfile) -> list[str]:
+    """Çalışanın yazma/dış iletişim araçları (okuma araçları hariç)."""
+    return [tool_id for tool_id in effective_tools(db, profile)
+            if tool_id in tools.REGISTRY and tools.REGISTRY[tool_id].access != "read"]
+
+
+def required_action_tool(instruction: str) -> str | None:
+    """Talimat bir yazma/dış iletişim aracının kimliğini açıkça içeriyorsa o aracı döndürür."""
+    return next((tool_id for tool_id, tool in tools.REGISTRY.items()
+                 if tool.access != "read" and tool_id in instruction), None)
+
+
+def reassign_for_tool(db: Session, company_id: int, employee: Employee, instruction: str) -> Employee:
+    """Atanan çalışanda talimatın istediği yazma aracı yoksa, aynı şirkette o araca sahip etkin (en az yüklü)
+    çalışana verir; yoksa mevcut atama korunur."""
+    needed = required_action_tool(instruction)
+    if needed is None:
+        return employee
+    candidates = list(db.execute(
+        select(Employee, AgentProfile).join(AgentProfile, AgentProfile.employee_id == Employee.id)
+        .where(Employee.company_id == company_id, Employee.active.is_(True)).order_by(Employee.number)).tuples())
+    capable = [row for row, profile in candidates if needed in action_tools(db, profile)]
+    if not capable or employee.id in {row.id for row in capable}:
+        return employee
+    load = dict(db.execute(
+        select(WorkItem.employee_id, func.count()).where(
+            WorkItem.employee_id.in_([row.id for row in capable]),
+            WorkItem.status.in_(("blocked", "queued", "running"))).group_by(WorkItem.employee_id)).tuples().all())
+    return min(capable, key=lambda row: (load.get(row.id, 0), row.number))
+
+
 def assign(db: Session, run: GoalRun, item: WorkItem, atlas_id: int | None) -> None:
     employee = pick_employee(db, run.company_id, item.department_id, item.skill)
+    if employee is not None:
+        employee = reassign_for_tool(db, run.company_id, employee, item.instruction)
     if employee is None:
         item.status = "unstaffed"
         department = db.get_one(Department, item.department_id)
@@ -821,7 +854,10 @@ PLAN_RULES = (
     '"skill": "izin verilen beceri adı", "title": "en çok 200 karakter", "instruction": "en çok 1000 karakter", '
     '"depends_on": ["yalnız önceki adımların key değerleri"]}], "notes": "en çok 500 karakter"}. '
     "En az 1, en çok 8 adım üret (fazlası reddedilir); title ve instruction kısa tutulmalı, sınırı aşan metin kesilir. Bilgi uydurma, harici işlem (mesaj, satın alma, reklam, başvuru) önerme; "
-    "araç çağırma. Yalnızca verilen departman ve becerileri kullan."
+    "araç çağırma. Yalnızca verilen departman ve becerileri kullan. Çalışanların 'tools' alanı yazma/dış iletişim "
+    "araçlarını gösterir; araç gerektiren adımı (ör. crm.draft_outreach) yalnız o araca sahip çalışanın departmanına "
+    "ver ve talimatta aracın kimliğini yaz; taslak adımını gereksiz bağımlılık zincirine sokma, yalnız gerçekten "
+    "ihtiyaç duyduğu önceki adıma bağla."
 )
 SUMMARY_RULES = (
     "Sen Atlas'sın. Çalışan çıktılarından patron için kısa bir yönetici özeti yaz. Türkçe ve yalnızca JSON ile yanıtla. "
@@ -977,14 +1013,15 @@ def plan_prompt(db: Session, goal: Goal) -> tuple[str, str]:
     departments = list(db.scalars(select(Department).where(Department.company_id == goal.company_id)
                                   .order_by(Department.id)))
     staff: dict[int, list[dict[str, object]]] = {}
-    for employee, skills in db.execute(
-        select(Employee, AgentProfile.skills).join(AgentProfile, AgentProfile.employee_id == Employee.id)
+    for employee, profile in db.execute(
+        select(Employee, AgentProfile).join(AgentProfile, AgentProfile.employee_id == Employee.id)
         .where(Employee.company_id == goal.company_id, Employee.active.is_(True), Employee.department_id.is_not(None))
         .order_by(Employee.number)
     ).tuples():
         assert employee.department_id is not None
         staff.setdefault(employee.department_id, []).append(
-            {"name": employee.name, "role": employee.role, "skills": list(skills)})
+            {"name": employee.name, "role": employee.role, "skills": list(profile.skills),
+             "tools": action_tools(db, profile)})
     payload: dict[str, object] = {
         "goal": goal.instruction[:2000],
         "departments": [{"name": row.name, "active_employees": staff.get(row.id, [])} for row in departments],
