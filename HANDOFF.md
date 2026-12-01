@@ -1,6 +1,6 @@
 # Devam noktası
 
-2 Aralık 2026 (Claude): **Onaylı dış iletişim, aşama 1 (dal `feat/outreach-send`, henüz commit/push yok).**
+2 Aralık 2026 (Claude): **Onaylı dış iletişim, aşama 1 (PR #22).**
 - Patron kararı: HER mesaj patron onayıyla gider; kanallar e-posta (Gmail SMTP, uygulama şifresi) ve WhatsApp wa.me
   tıkla-gönder; Instagram ve otomatik gönderim yok. Migration 0021: `outreach_drafts.redesign_id` boş olabilir, `business_id`,
   `recipient`, `created_by`, `approved_by`, `sent_at`, `message_id`, `error_code`; yeni durumlar `sending/sent/failed/unknown`.
@@ -10,6 +10,16 @@
   idempotent, `sending` kilidi, çökme sonrası `unknown` (otomatik tekrar yok), günlük sınır. Ayrıntı: `backend/outreach.py`.
 - Yeni env: GMAIL_ADDRESS, GMAIL_APP_PASSWORD, OUTREACH_SENDER_NAME, OUTREACH_COMPANY, OUTREACH_PHONE, OUTREACH_DAILY_LIMIT
   (DEPLOYMENT.md). Aşama 2 (IMAP gelen kutusu, yanıt taslakları) kapsam dışı.
+1 Aralık 2026 öğleden sonra (Claude): **Panel Tailscale ile telefondan ve geçerli sertifikayla erişilebilir.**
+- Patron onayıyla Oracle'a Tailscale 1.104.7 kuruldu (makine adı `aisirket`, patronun tailnet'i).
+  `tailscale serve --bg --https=443 https+insecure://127.0.0.1:8443`: panel yalnız tailnet içinde
+  **https://aisirket.tail307546.ts.net** adresinde, Let's Encrypt sertifikasıyla (Tailscale otomatik yeniler).
+  Oracle'da port açılmadı; internete açık değil. Ayar tailscaled'de kalıcı; kapatmak için
+  `sudo tailscale serve --https=443 off`.
+- Doğrulama: sunucudan `https://aisirket.tail307546.ts.net/health` HTTP 200, sertifika Let's Encrypt (YE2).
+- Erişim: cihazda Tailscale uygulaması aynı hesapla bağlı olmalı (patronun iPhone'u tailnet'te).
+  SSH tüneli (127.0.0.1:8443) yedek yol olarak kalır; kendinden imzalı tünel sertifikası ~26 Aralık'ta dolar.
+- Not: nginx giriş hız sınırı IP başına; tailnet istekleri 127.0.0.1'den geldiği için tek kova paylaşılır.
 
 1 Aralık 2026 öğle (Claude): **PR #17-#19 dağıtıldı; hedef 17 uçtan uca geçti.**
 - Patron onayıyla: PR #17 (özet 4000 token) dağıtıldı; Atlas günlük sınırı 40.000 → 100.000, diğer 24
