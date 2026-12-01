@@ -562,7 +562,7 @@ class IntegrationUsage(Base):
 
 SITE_AUDIT_STATUSES = ("queued", "fetched", "failed", "robots_blocked", "blocked_url")
 REDESIGN_STATUSES = ("draft", "awaiting_approval", "approved", "rejected")
-OUTREACH_STATUSES = ("draft", "awaiting_approval", "approved", "rejected", "sent_manual")
+OUTREACH_STATUSES = ("draft", "awaiting_approval", "approved", "sending", "sent", "sent_manual", "failed", "unknown", "rejected")
 
 
 class SiteAudit(Base):
@@ -610,15 +610,18 @@ class SiteRedesign(Base):
 
 
 class OutreachDraft(Base):
-    """Müşteri adayına gönderilecek taslak. GÖNDERİM YOKTUR: patron kendisi gönderir ve `sent_manual` işaretler."""
+    """Müşteri adayına gidecek iletişim taslağı. Her mesaj patron onayıyla gider: e-posta patron `send` deyince SMTP ile
+    (`sent`), WhatsApp wa.me bağlantısıyla patronun telefonundan (`sent_manual`). Otomatik gönderim yoktur."""
     __tablename__ = "outreach_drafts"
     __table_args__ = (
         CheckConstraint("channel IN ('email','whatsapp')"),
-        CheckConstraint("status IN ('draft','awaiting_approval','approved','rejected','sent_manual')"),
+        CheckConstraint("status IN ('draft','awaiting_approval','approved','sending','sent','sent_manual','failed',"
+                        "'unknown','rejected')"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
-    redesign_id: Mapped[int] = mapped_column(ForeignKey("site_redesigns.id"), index=True)
+    redesign_id: Mapped[int | None] = mapped_column(ForeignKey("site_redesigns.id"), index=True)  # genel taslakta boş
+    business_id: Mapped[int | None] = mapped_column(ForeignKey("businesses.id"), index=True)
     lead_id: Mapped[int | None] = mapped_column(ForeignKey("leads.id"), index=True)
     channel: Mapped[str] = mapped_column(String(12))
     subject: Mapped[str] = mapped_column(String(200))
@@ -630,3 +633,13 @@ class OutreachDraft(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     sent_manual_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Onaylı dış iletişim (aşama 1): alıcı kayıttan gelir, gönderim yalnız patron onayından sonra.
+    recipient: Mapped[str | None] = mapped_column(String(254))  # e-posta adresi veya E.164 telefon (+905...)
+    recipient_source: Mapped[str | None] = mapped_column(String(12))  # "kayıt" | "site"
+    created_by: Mapped[str | None] = mapped_column(String(40))  # "patron" | "employee:<id>"
+    approved_by: Mapped[str | None] = mapped_column(String(120))
+    decision_note: Mapped[str | None] = mapped_column(String(500))
+    sending_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    message_id: Mapped[str | None] = mapped_column(String(300))
+    error_code: Mapped[str | None] = mapped_column(String(64))

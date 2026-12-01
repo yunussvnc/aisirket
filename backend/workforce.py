@@ -673,6 +673,8 @@ def request_tools(db: Session, run: GoalRun, item: WorkItem, requests: tuple[Too
                 code = "depth_limit"
             elif tool.id == "web.audit_site":
                 code = tools.precheck_audit(db, run.company_id, parsed)  # kayıt yok/web adresi yok: iş kuyruğa girmez
+            elif tool.id == "crm.draft_outreach":
+                code = tools.precheck_outreach(db, run.company_id, parsed)  # iletişim yok/çıkış/tekrar: iş kuyruğa girmez
         if code is not None or tool is None:
             call.error_code, call.result_summary, call.finished_at = code, tools.reason(code or "unknown_tool"), now
             db.add(call)

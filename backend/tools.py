@@ -26,7 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from backend import finance, memory, site_fetch, site_service
+from backend import finance, memory, outreach, site_fetch, site_service
 from backend.discovery import parse_serpapi_maps, save_listings
 from backend.models import Business, IntegrationUsage, Lead, Opportunity, Proposal, SiteAudit
 from backend.opportunities import match_skills
@@ -68,6 +68,9 @@ REASONS: dict[str, str] = {
     "no_url": "İşletme kaydında web adresi yok; çağrı yapılmadı.",
     "content_rejected": "İçerik kaydedilemedi (boş veya gizli bilgi içeriyor).",
     "apply_error": "Araç sonucu kaydedilemedi.",
+    "no_contact": "İşletme/aday kaydında bu kanal için geçerli iletişim bilgisi yok; taslak oluşturulmadı.",
+    "opted_out": "Aday iletişimden çıkmış; taslak oluşturulmadı.",
+    "duplicate": "Bu aday ve kanal için onay bekleyen veya onaylı açık bir taslak zaten var; yenisi oluşturulmadı.",
     "employee_inactive": "Atanan çalışan etkin değil; çağrı yapılmadı.",
 }
 
@@ -131,6 +134,9 @@ REGISTRY: dict[str, Tool] = dict([
     _tool("crm.draft_proposal", "Teklif taslağı oluştur", "write", "internal", "lead_id | business_id",
           approval=True),  # müşteriye dönük kayıt: taslak 'awaiting_approval' kalır, patron karar verir
     _tool("reports.write", "Rapor kaydet", "write", "internal", "title, body"),
+    _tool("crm.draft_outreach", "Müşteriye iletişim taslağı yaz (e-posta/WhatsApp; patron onayı bekler, gönderilmez)", "write",
+          "internal", "business_id | lead_id, channel (email|whatsapp), subject? (yalnız email), body (en çok 1500 karakter; "
+          "alıcıyı sistem kayıttan alır, adres/numara verme)", approval=True),
     _tool("crm.create_lead_draft", "Mevcut işletmeden CRM aday taslağı oluştur", "write", "internal", "business_id"),
     _tool("discovery.save_results", "SerpAPI sonuçlarını işletme olarak kaydet", "write", "serpapi",
           "city, category (ikisi zorunlu), limit? (1-20)"),
@@ -281,6 +287,21 @@ class DraftArgs(_Args):
         return self
 
 
+class OutreachArgs(_Args):
+    """Alıcı alanı YOKTUR (extra=forbid): adres/numara kayıttan alınır, model veremez."""
+    business_id: int | None = Field(default=None, ge=1)
+    lead_id: int | None = Field(default=None, ge=1)
+    channel: Literal["email", "whatsapp"]
+    subject: str | None = Field(default=None, min_length=1, max_length=120, pattern=r"\S")
+    body: str = Field(min_length=1, max_length=outreach.MAX_BODY, pattern=r"\S")
+
+    @model_validator(mode="after")
+    def one_target(self) -> "OutreachArgs":
+        if (self.lead_id is None) == (self.business_id is None):
+            raise ValueError("lead_id veya business_id verilmeli")
+        return self
+
+
 class AuditSiteArgs(_Args):
     business_id: int = Field(ge=1)
 
@@ -316,7 +337,7 @@ ARG_MODELS: dict[str, type[BaseModel]] = {
     "crm.read_leads": LeadsArgs, "discovery.read_businesses": BusinessesArgs, "opportunities.read": OpportunityArgs,
     "finance.read_summary": NoArgs, "sales.read_catalog": NoArgs, "finance.api_usage": NoArgs,
     "support.read_conversations": LimitArgs, "crm.create_lead_draft": LeadDraftArgs, "memory.read": MemoryArgs, "web.search": SearchArgs, "web.fetch": FetchArgs,
-    "crm.draft_proposal": DraftArgs, "reports.write": ReportArgs, "web.audit_site": AuditSiteArgs,
+    "crm.draft_proposal": DraftArgs, "crm.draft_outreach": OutreachArgs, "reports.write": ReportArgs, "web.audit_site": AuditSiteArgs,
     "site.generate_redesign": RedesignArgs, "discovery.save_results": SaveArgs,
 }
 SCALARS = (str, int, float, bool, type(None))
@@ -587,6 +608,13 @@ def precheck_audit(db: Session, company_id: int, args: BaseModel) -> str | None:
     return "no_url" if site_service.business_website(business) is None else None
 
 
+def precheck_outreach(db: Session, company_id: int, args: BaseModel) -> str | None:
+    """`crm.draft_outreach` ön kontrolü (kayıt yok, iletişim bilgisi yok, çıkış, tekrar): sorun varsa ret kodu; reddedilen
+    talep kuyruğa girmez ve araç kotasını tüketmez."""
+    assert isinstance(args, OutreachArgs)
+    return outreach.check_target(db, company_id, args.business_id, args.lead_id, args.channel)[0]
+
+
 def fetch(tool: Tool, args: BaseModel, prepared: Fetched | None = None) -> Fetched:
     """Ağ çağrısı (işlem dışında). SerpAPI/Firecrawl ve kendi güvenli site çekicimiz; diğerleri None verisi döner."""
     if tool.id == "web.audit_site":
@@ -709,6 +737,9 @@ def apply(db: Session, ctx: Context, tool: Tool, args: BaseModel, fetched: Fetch
         case "crm.draft_proposal":
             assert isinstance(args, DraftArgs)
             return _draft_proposal(db, ctx, args)
+        case "crm.draft_outreach":
+            assert isinstance(args, OutreachArgs)
+            return _draft_outreach(db, ctx, args)
         case "reports.write":
             assert isinstance(args, ReportArgs)
             return _write_report(db, ctx, args)
@@ -777,6 +808,16 @@ def _create_lead_draft(db: Session, ctx: Context, args: LeadDraftArgs) -> ToolRe
     db.flush()
     return ToolResult("done", (f"CRM aday taslağı #{lead.id} oluşturuldu (işletme #{business.id}, durum: discovered). "
                                "Müşteriyle iletişim kurulmadı."), "DB")
+
+
+def _draft_outreach(db: Session, ctx: Context, args: OutreachArgs) -> ToolResult:
+    """Alıcı işletme/aday kaydından alınır; taslak `awaiting_approval` olur. Hiçbir şey gönderilmez."""
+    code, row = outreach.create_draft(db, ctx.company_id, f"employee:{ctx.employee_id}", args.business_id, args.lead_id,
+                                      args.channel, args.subject, args.body)
+    if code is not None or row is None:
+        return _failed(code or "not_found", "DB")
+    return ToolResult("done", (f"İletişim taslağı #{row.id} oluşturuldu ({args.channel}, durum: awaiting_approval). "
+                               "Gönderilmedi; patron onayı bekliyor."), "DB")
 
 
 def _search_summary(args: SearchArgs, payload: object) -> ToolResult:

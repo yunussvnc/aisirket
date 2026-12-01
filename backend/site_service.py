@@ -13,7 +13,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend import site_fetch, site_redesign, site_texts
+from backend import outreach, site_fetch, site_redesign, site_texts
 from backend.models import Business, Lead, OutreachDraft, SiteAudit, SiteRedesign
 from backend.site_audit import analyze
 
@@ -156,7 +156,10 @@ def create_outreach(db: Session, redesign: SiteRedesign, channel: Literal["email
     items = [item for item in audit.findings.get("items", []) if isinstance(item, dict)]  # type: ignore[attr-defined]
     name = site_redesign.pick_name(audit.facts) or str(business.data.get("name") or "İşletme")
     subject, body, source, opt_out = site_texts.outreach_text(name, audit.score, items, channel, TEXT_PROVIDER)
-    draft = OutreachDraft(company_id=redesign.company_id, redesign_id=redesign.id, lead_id=lead.id, channel=channel,
+    contact = outreach.resolve_contact(db, business, channel)
+    draft = OutreachDraft(company_id=redesign.company_id, redesign_id=redesign.id, business_id=business.id,
+                          lead_id=lead.id, channel=channel, created_by="patron",
+                          recipient=contact[0] if contact else None, recipient_source=contact[1] if contact else None,
                           subject=subject, body=body, source=source[:24], opt_out_line=opt_out,
                           status="awaiting_approval", consent_confirmed=True)
     db.add(draft)
@@ -170,4 +173,4 @@ def outreach_view(row: OutreachDraft) -> dict[str, object]:
             "status": row.status, "consent_confirmed": row.consent_confirmed, "created_at": row.created_at.isoformat(),
             "decided_at": row.decided_at.isoformat() if row.decided_at else None,
             "sent_manual_at": row.sent_manual_at.isoformat() if row.sent_manual_at else None,
-            "sending": "Gönderim sistemde uygulanmamıştır; patron kendisi gönderir ve sent_manual olarak işaretler."}
+            "sending": "Gönderim yalnız patron onayıyla olur: e-posta İletişim onayı bölümünden gönderilir, WhatsApp elle gönderilip işaretlenir."}

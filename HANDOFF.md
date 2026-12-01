@@ -1,5 +1,16 @@
 # Devam noktası
 
+2 Aralık 2026 (Claude): **Onaylı dış iletişim, aşama 1 (dal `feat/outreach-send`, henüz commit/push yok).**
+- Patron kararı: HER mesaj patron onayıyla gider; kanallar e-posta (Gmail SMTP, uygulama şifresi) ve WhatsApp wa.me
+  tıkla-gönder; Instagram ve otomatik gönderim yok. Migration 0021: `outreach_drafts.redesign_id` boş olabilir, `business_id`,
+  `recipient`, `created_by`, `approved_by`, `sent_at`, `message_id`, `error_code`; yeni durumlar `sending/sent/failed/unknown`.
+- Çalışan aracı `crm.draft_outreach` (yalnız Satış temsilcisi): alıcı kayıttan alınır (model veremez), `no_contact` /
+  `opted_out` / `duplicate` ret; gövdeye imza ve çıkış satırı kodla eklenir; taslak `awaiting_approval`.
+- API `/api/outreach` (liste, düzenle, onayla, reddet, `send`, `mark-sent`); panelde "İletişim onayı" bölümü. Gönderim
+  idempotent, `sending` kilidi, çökme sonrası `unknown` (otomatik tekrar yok), günlük sınır. Ayrıntı: `backend/outreach.py`.
+- Yeni env: GMAIL_ADDRESS, GMAIL_APP_PASSWORD, OUTREACH_SENDER_NAME, OUTREACH_COMPANY, OUTREACH_PHONE, OUTREACH_DAILY_LIMIT
+  (DEPLOYMENT.md). Aşama 2 (IMAP gelen kutusu, yanıt taslakları) kapsam dışı.
+
 1 Aralık 2026 öğle (Claude): **PR #17-#19 dağıtıldı; hedef 17 uçtan uca geçti.**
 - Patron onayıyla: PR #17 (özet 4000 token) dağıtıldı; Atlas günlük sınırı 40.000 → 100.000, diğer 24
   çalışanın tamamı 60.000 (API ile, kayıt silinmedi). Onaylı paket ilk denemede PyPI'dan boş dosya

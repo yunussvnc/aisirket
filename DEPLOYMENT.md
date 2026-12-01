@@ -43,3 +43,19 @@ Hetzner VPS profili, test komutu ve işletim adımları
 
 Oracle Always Free ARM64 için ayrı profil ve adımlar
 [ORACLE_DEPLOYMENT.md](ORACLE_DEPLOYMENT.md) dosyasındadır.
+
+## Onaylı dış iletişim ortam değişkenleri
+
+E-posta kanalı için `/secure/aisirket.env` içine eklenir (değerler repoya yazılmaz; yalnız web servisi okur,
+değişiklikten sonra web yeniden başlatılır). Her mesaj patron onayıyla gider; otomatik gönderim yoktur.
+
+- `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`: Gmail SMTP (smtp.gmail.com:465) hesabı ve Google "uygulama şifresi".
+  İkisi de yoksa e-posta kanalı panelde "yapılandırılmadı" görünür ve gönderim reddedilir.
+- `OUTREACH_SENDER_NAME`, `OUTREACH_COMPANY`: gönderen imzası (zorunlu; eksikse e-posta gönderimi `sender_missing`
+  ile reddedilir). `OUTREACH_PHONE`: isteğe bağlı imza satırı.
+- `OUTREACH_DAILY_LIMIT`: şirket başına günlük (Türkiye günü, UTC+3) e-posta gönderim sınırı, varsayılan 20.
+
+WhatsApp için yapılandırma gerekmez: onaylı taslak için `wa.me` bağlantısı açılır ve patron kendi telefonundan gönderir.
+
+Geri dönüş notu: migration 0021 `downgrade` işlemi yenilemeye bağlı olmayan (genel) iletişim taslaklarını SİLER;
+`sending`/`unknown`/`failed` taslaklar `rejected`, `sent` taslaklar `sent_manual` olur. Geri dönüşten önce yedek alın.

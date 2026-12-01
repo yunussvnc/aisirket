@@ -154,7 +154,8 @@ def test_role_tools_effective_at_runtime_and_human_only_removed(env):
     engine, client = env
     agents = {row["name"]: row for row in client.get("/api/workforce/agents").json()}
     assert {"web.search", "web.fetch", "discovery.save_results", "crm.read_leads"} <= set(agents["Arda"]["tools"])
-    assert "web.search" not in agents["Selin"]["tools"] and "email.send" in agents["Selin"]["tools"]
+    assert "web.search" not in agents["Selin"]["tools"] and "crm.draft_outreach" in agents["Selin"]["tools"]
+    assert not {"email.send", "whatsapp.send"} & {tool for row in agents.values() for tool in row["tools"]}  # alıcı seçen araç yok
     assert {"crm.read_leads", "crm.draft_proposal"} <= set(agents["Kerem"]["tools"])
     assert "finance.read_summary" in agents["İrem"]["tools"] and {"opportunities.read", "web.search"} <= set(agents["Deniz"]["tools"])
     for row in agents.values():

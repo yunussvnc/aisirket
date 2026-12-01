@@ -271,9 +271,38 @@ async function run() {
     const phone = await context.newPage();
     collect(phone);
     await phone.setViewportSize({ width: 390, height: 844 });
+    // Satış > İletişim onayı: gerçek taslak üretimi araç/ağ gerektirdiğinden liste yanıtı, uzun gövdeli ve tüm düğme
+    // durumlarını içeren kartlarla taklit edilir (yalnız yerleşim denetimi).
+    const longBody = `${"Merhaba, web sitenizi inceledik ve şunları gördük. ".repeat(50)}
+
+${"u".repeat(120)}
+
+Yunus Sevinç
+Sevinç Web
+
+Bu mesajı almak istemiyorsanız 'İSTEMİYORUM' yazarak yanıtlayın.`;
+    const fakeRow = (id, channel, status, extra = {}) => ({
+      id, channel, status, business_name: "Çok Uzun İsimli Örnek İşletme Lokantası ve Pastanesi", recipient: channel === "email" ? "cok.uzun.bir.adres.musteri@ornek-alan-adi.example" : "+905321234567",
+      recipient_source: "site", subject: "Web sitesi hakkında kısa bir not ".repeat(4), body: longBody, created_by: "employee:1",
+      error_code: null, whatsapp_url: null, legacy_no_recipient: false, ...extra,
+    });
+    await phone.route("**/api/outreach", (route) => route.request().method() !== "GET" ? route.continue() : route.fulfill({
+      json: {
+        channels: { email: { configured: true, sender_ready: true, daily_limit: 20 }, whatsapp: { configured: true, sender_ready: true } }, sent_today: 1,
+        items: [fakeRow(1, "email", "awaiting_approval"), fakeRow(2, "email", "approved"),
+          fakeRow(3, "whatsapp", "approved", { whatsapp_url: `https://wa.me/905321234567?text=${"x".repeat(300)}` }),
+          fakeRow(4, "email", "unknown"), fakeRow(5, "email", "failed", { error_code: "smtp_auth" }),
+          fakeRow(6, "email", "awaiting_approval", { recipient: null, legacy_no_recipient: true })],
+      },
+    }));
     await phone.goto(new URL("/", page.url()).href);
     await phone.locator("#hq-office .ws[data-employee]").first().waitFor();
-    for (const view of ["merkez", "komuta", "toplanti", "finans", "ekip"]) {
+    for (const view of ["merkez", "komuta", "toplanti", "finans", "satis", "ekip"]) {
+      if (view === "satis") {
+        await phone.evaluate(() => { location.hash = "satis"; });
+        await phone.locator("#outreach article").first().waitFor();
+        assert.equal(await phone.locator("#outreach article").count(), 6);
+      }
       await phone.evaluate((name) => { location.hash = name; }, view);
       await phone.waitForTimeout(250);
       assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth) <= 390, `${view} 390 px genişlikte yatay kaydırma yapıyor`);

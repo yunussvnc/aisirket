@@ -52,8 +52,8 @@ ROLES: dict[str, Role] = {
         "Satış stratejisi ve müşteri takip planı",
         ("Satış stratejisi önermek", "Takip planı hazırlamak", "CRM kaydı taslağı"),
         ("sales_strategy", "lead_research", "follow_up"),
-        ("crm:read", "crm:draft", "crm.read_leads", "discovery.read_businesses", "email.send", "whatsapp.send",
-         "crm.contact_customer", "sales.read_catalog", "crm.create_lead_draft"),
+        ("crm:read", "crm:draft", "crm.read_leads", "discovery.read_businesses",
+         "crm.contact_customer", "sales.read_catalog", "crm.create_lead_draft", "crm.draft_outreach"),
     ),
     "Teklif uzmanı": Role(
         "Teklif taslakları", ("Kapsam ve teklif metni taslağı", "Teklifi fiyatla eşleştirmek"),
@@ -106,7 +106,7 @@ ROLES: dict[str, Role] = {
     "Tahsilat uzmanı": Role(
         "Tahsilat ve bütçe takibi", ("Tahsilat planı", "Bütçe takibi"),
         ("collections", "budget_tracking"),
-        ("finance:read", "finance.read_summary", "email.send", "sales.read_catalog", "finance.api_usage"),
+        ("finance:read", "finance.read_summary", "sales.read_catalog", "finance.api_usage"),
     ),
     "Destek temsilcisi": Role(
         "Müşteri taleplerinin sınıflandırılması", ("Talep sınıflandırma", "Destek yanıtı taslağı"),

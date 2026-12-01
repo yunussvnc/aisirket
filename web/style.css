@@ -506,3 +506,16 @@ dialog.wf-dialog .row { justify-content: flex-end; }
 
 .budget-notice { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--amber); color: var(--amber); background: rgba(255, 181, 71, .08); font-size: .9rem; }
 .budget-notice[hidden] { display: none; }
+
+/* İletişim onayı (Satış): tek sütun, uzun metin satır kırar, 390 px'te yatay kaydırma yok */
+.outreach-panel { margin-top: 1rem; min-width: 0; }
+.outreach-note { margin: 0 0 .6rem; color: var(--ink-2); font-size: .82rem; overflow-wrap: anywhere; }
+#outreach { display: grid; gap: .7rem; min-width: 0; }
+#outreach > article { display: grid; gap: .35rem; min-width: 0; padding: .8rem .9rem; border-radius: 12px; border: 1px solid var(--line); background: var(--glass-2); font-size: .83rem; overflow-wrap: anywhere; }
+#outreach p { margin: 0; color: var(--ink-2); }
+#outreach .outreach-body { white-space: pre-wrap; color: var(--ink); max-height: 14rem; overflow: auto; }
+#outreach .outreach-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+#outreach .outreach-actions button, #outreach .outreach-actions a { padding: .4rem .75rem; font-size: .78rem; }
+#outreach textarea, #outreach input { width: 100%; max-width: 100%; box-sizing: border-box; }
+#outreach .outreach-actions a { border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
+dialog.wf-dialog textarea, dialog.wf-dialog input { width: 100%; max-width: 100%; box-sizing: border-box; }
