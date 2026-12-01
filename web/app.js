@@ -214,18 +214,6 @@ async function displayErrors(action) {
   try { await action(); } catch (error) { status.textContent = error.message; }
 }
 
-document.querySelector("#submit-goal").onclick = () => displayErrors(async () => {
-  const input = document.querySelector("#instruction");
-  if (!input.value.trim()) throw new Error("Bir hedef girin.");
-  const response = await fetch("/api/goals", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({instruction: input.value.trim()}),
-  });
-  if (!response.ok) throw new Error("Görev oluşturulamadı.");
-  input.value = "";
-  await loadGoals();
-});
 const refreshGoals = document.querySelector("#refresh");
 refreshGoals.onclick = () => displayErrors(async () => {
   refreshGoals.disabled = true;

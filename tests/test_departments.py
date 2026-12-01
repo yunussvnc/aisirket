@@ -54,9 +54,9 @@ def seed_records(engine):
         specs = [("Salon Gül", "Kadıköy", "Güzellik salonu", 90, "https://salongul.example", "no_https"),
                  ("Kuaför Elmas", "Kadıköy", "Kuaför", 70, "", "no_website"),
                  ("Kafe Nar", "Moda", "Kafe", 40, "https://kafenar.example", "slow_mobile")]
-        for name, city, category, score, website, code in specs:
+        for (name, city, category, score, website, code), phone in zip(specs, ("0532 123 45 67", "0216 345 67 89", ""), strict=True):
             business = Business(company_id=company, source="manual", data={
-                "name": name, "city": city, "category": category, "score": score, "website": website,
+                "name": name, "city": city, "category": category, "score": score, "website": website, "phone": phone,
                 "findings": [{"code": code, "evidence": f"{name} bulgu kanıtı"}]})
             db.add(business)
             db.flush()
@@ -186,7 +186,7 @@ def test_context_is_bounded_and_marks_truncation(env):
         for index in range(60):
             business = Business(company_id=company, source="manual", data={
                 "name": f"Uzun Adlı Örnek İşletme Numara {index} " + "x" * 40, "city": "Kadıköy", "category": "Kafe ve restoran",
-                "score": index, "website": f"https://ornek{index}.example/" + "y" * 40,
+                "score": index, "website": f"https://ornek{index}.example/" + "y" * 40, "phone": "0532 123 45 67",
                 "findings": [{"code": "no_https", "evidence": "e" * 60}, {"code": "slow", "evidence": "f" * 60}]})
             db.add(business)
             db.flush()
@@ -375,3 +375,16 @@ def test_business_summary_carries_ids_and_web_only_when_allowed(env):
         assert f"id {business_id} {name} (" in plain
     assert "web https://" not in plain and "web https://salongul.example" in web
     assert "business_id" in DATA_RULE and "web.audit_site" in DATA_RULE
+
+
+def test_business_summary_shows_phone_status_not_number(env):
+    engine, _ = env
+    names = seed_records(engine)
+    company = company_id(engine)
+    with Session(engine) as db:
+        plain, _ = department_data.businesses_summary(db, company, 2000, False)
+        withphone, _ = department_data.businesses_summary(db, company, 2000, False, True)
+    assert "tel:" not in plain
+    assert f"id {names['Salon Gül']} Salon Gül (" in withphone
+    assert withphone.count("tel: cep") == 1 and withphone.count("tel: sabit") == 1 and withphone.count("tel: yok") == 1
+    assert "0532" not in withphone and "123 45 67" not in withphone and "0216" not in withphone

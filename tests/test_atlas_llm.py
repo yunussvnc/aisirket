@@ -116,7 +116,7 @@ def test_valid_llm_plan_creates_items_and_dependencies(env):
     prompt = json.loads(request["messages"][1]["content"])
     assert {row["name"] for row in prompt["departments"]} >= {"Satış", "Finans"}
     sales = next(row for row in prompt["departments"] if row["name"] == "Satış")
-    assert sales["active_employees"] and set(sales["active_employees"][0]) == {"name", "role", "skills"}
+    assert sales["active_employees"] and set(sales["active_employees"][0]) == {"name", "role", "skills", "tools"}
     assert "lead_research" in prompt["allowed_skills"] and prompt["max_steps"] == 8
     assert "tools" not in request and "functions" not in request
     with Session(engine) as db:

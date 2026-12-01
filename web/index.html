@@ -103,10 +103,12 @@
           <div class="view-head"><div><p class="eyebrow">Patron komuta merkezi</p><h1 id="cmd-title">Atlas’a emir ver</h1></div></div>
           <div class="cmd-grid">
             <article class="glass panel command">
-              <h2>Yeni stratejik hedef</h2>
+              <h2>Atlas’a hedef ver</h2>
               <p class="muted">Atlas hedefi planlar, departmanlara dağıtır. Dış iletişim ve ücretli işlemler patron onayı ister.</p>
-              <label>Hedef <input id="instruction" maxlength="2000" placeholder="Örnek: İstanbul’daki kafeler için dijital menü kampanyası hazırla"></label>
-              <div class="row"><button id="submit-goal" class="primary">Görev oluştur</button> <button id="refresh" class="ghost">Görevleri yenile</button></div>
+              <form id="wf-goal-form">
+                <label>Atlas’a hedef<textarea id="wf-instruction" rows="3" maxlength="2000" placeholder="Örnek: Kadıköy’deki kuaförler için müşteri araştırma ve teklif planı hazırla"></textarea></label>
+                <div class="row"><button class="primary" id="wf-goal-submit" type="submit">Atlas’a hedef ver</button></div>
+              </form>
             </article>
             <article class="glass panel"><h2>Operasyon</h2><div id="operations"></div></article>
           </div>
@@ -114,10 +116,6 @@
             <header class="panel-head"><h2 id="wf-title">Otonom hedef (Atlas ekibi)</h2><button id="wf-refresh" class="ghost" type="button">Listeyi yenile</button></header>
             <p class="muted">Atlas hedefi iş öğelerine böler; her iş etkin bir çalışana atanır. Etkin çalışan yoksa iş “Personel bekliyor” durumunda kalır. Çıktılar MOCK ise doğrulanmamıştır; dış iletişim yapılmaz.</p>
             <p class="budget-notice" id="wf-budget-notice" role="status" hidden>Şirket günlük token bütçesi tanımlı değil; yapay zeka sağlayıcısı etkin olsa bile ajanlar MOCK kullanır. Finans bölümünden günlük token bütçesi belirleyin.</p>
-            <form id="wf-goal-form">
-              <label>Otonom hedef talimatı<textarea id="wf-instruction" rows="3" maxlength="2000" placeholder="Örnek: Kadıköy’deki kuaförler için müşteri araştırma ve teklif planı hazırla"></textarea></label>
-              <div class="row"><button class="primary" id="wf-goal-submit" type="submit">Otonom hedef oluştur</button></div>
-            </form>
             <div class="wf-split">
               <ul id="wf-goals" class="wf-list" aria-label="Otonom hedefler"></ul>
               <div id="wf-goal-detail" class="wf-detail"></div>
@@ -127,7 +125,7 @@
             <header class="panel-head"><h2 id="wf-tools-title">Araç onayları</h2></header>
             <ul id="wf-tools" class="wf-list"></ul>
           </article>
-          <article class="glass panel"><h2>Hedefler ve görev zinciri</h2><ul id="goals" class="goals"></ul></article>
+          <article class="glass panel"><h2>Geçmiş hedefler ve görev zinciri</h2><div class="row"><button id="refresh" class="ghost" type="button">Geçmişi yenile</button></div><ul id="goals" class="goals"></ul></article>
           <article class="glass panel" id="wf-schedules-panel" aria-labelledby="wf-sched-title">
             <header class="panel-head"><h2 id="wf-sched-title">Planlı işler</h2></header>
             <p class="muted">Tüm zamanlamalar varsayılan olarak kapalıdır; yalnız siz açarsınız. Açık zamanlama hedef veya toplantı oluşturabilir, dışarıya hiçbir şey göndermez.</p>
