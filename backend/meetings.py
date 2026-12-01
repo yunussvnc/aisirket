@@ -29,7 +29,8 @@ from backend.models import (
 )
 from backend.workflow import finish, lock_operations
 from backend.workforce import (
-    ACTIVE_RUN, _call_json, _employee_used_today, atlas_of, locked_task, log_event, neutralise, send_message,
+    ACTIVE_RUN, _call_json, _employee_used_today, atlas_of, goal_call_cap, locked_task, log_event, neutralise,
+    send_message,
 )
 
 ROUND, CONCLUDE = "meeting_round", "meeting_conclude"
@@ -402,7 +403,7 @@ def _reserve(db: Session, meeting: Meeting, run: GoalRun | None, provider: Agent
         return None, "unknown", None
     if run is not None and run.status not in ACTIVE_RUN:
         return None, "goal", None  # bağlı hedef durdu/bitti: çağrı yapılmaz
-    if meeting.agent_calls >= meeting.max_agent_calls or (run is not None and run.agent_calls >= run.max_agent_calls):
+    if meeting.agent_calls >= meeting.max_agent_calls or (run is not None and run.agent_calls >= goal_call_cap(run, provider)):
         return None, "limit", None
     llm = provider if isinstance(provider, JsonProvider) else None
     if llm is None:

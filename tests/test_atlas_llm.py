@@ -236,6 +236,28 @@ def test_plan_call_counts_against_goal_and_atlas_limits(env):
     assert detail(client, third)["plan_note"] == workforce.REASON_REFUSED and "plan" not in router.hits
 
 
+def test_last_agent_call_is_kept_for_atlas_summary(env):
+    engine, client = env
+    set_budget(engine)
+    router = Router(plan={"steps": [step("research"), step("tech", "Yazılım ve Ürün", "tech_analysis")], "notes": ""})
+    goal = new_goal(client, max_agent_calls=3)
+    drain(engine, router.provider())
+    info = detail(client, goal)
+    assert router.hits.count("agent") == 1 and router.hits[-1] == "summary"  # plan + 1 ajan + özet
+    assert info["usage"]["agent_calls"] == 3 and "Atlas yönetici özeti [GROQ]" in info["final_report"]
+    assert sorted(item["review_note"] or "" for item in info["items"])[-1] == "Hedefin ajan çağrısı sınırı doldu."
+
+
+def test_goal_call_cap_keeps_summary_slot_only_for_remote_plan():
+    gateway = Router().provider()
+    def cap(source, limit, provider=gateway):
+        return workforce.goal_call_cap(GoalRun(plan_source=source, max_agent_calls=limit), provider)
+    assert cap("GROQ", 16) == 15 and cap("OPENROUTER", 3) == 2
+    assert cap("MOCK", 16) == cap(None, 16) == 16  # yerel plan: özet de yerel, slot ayrılmaz
+    assert cap("GROQ", 2) == 2 and cap("GROQ", 1) == 1  # küçük sınırda çalışanlar aç kalmaz
+    assert cap("GROQ", 16, MockAgentProvider()) == 16
+
+
 class CrashOnCall(GatewayAgentProvider):
     def call_json(self, reservation, system, user, max_output_tokens):
         raise SystemExit("worker çalışırken çöktü")
