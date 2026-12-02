@@ -1,5 +1,14 @@
 # İlerleme
 
+- 2 Aralık 2026 22:55 İstanbul (Codex): SALES-PIPELINE-01 gönderim kapalı canlı
+  kabulü geçti. Patronun açık onayıyla d522d38, onaylı/imzalı 46857049721 paketi
+  üzerinden Oracle'a uygulandı. Web/worker aynı SHA, restart 0, migration 0022,
+  iki TLS sağlık yolu ok. Hat running; SALES_AUTO_SEND_ENABLED=0 ve DB auto_send
+  false; gerçek gönderici auto_send_off, gönderim 0. Keşif done, zenginleştirme
+  running. Eski DB ve imaj korundu; yedek sales-before-20261202T100315Z.
+  Yeni istek: demo tasarımları ve uzman yazılımcı rolü; WhatsApp talep/randevu
+  öncelikli. Patronun WhatsApp API hesabı yok; gerçek bağlantı kapalı hazırlanır.
+
 - 2 Aralık 2026 (Codex): SALES-PIPELINE-01 kod/test/main kabulü tamamlandı;
   canlı kabul onay beklediği için faz kısmi.
   Ana hat `8eb7742`; bekleyen zamanlama talimatı ve test beklentisi tamamlandı.

@@ -378,6 +378,22 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
 
 # Satış hattı doğrulaması — 2 Aralık 2026 (Codex)
 
+Canlı kabul güncellemesi (22:55 İstanbul): patron açık onay verdi; önceki
+otomatik inceleme engeli bu onayla giderildi. Onaylı iş akışı
+[46857049721](https://github.com/yunussvnc/aisirket/actions/runs/46857049721)
+test/arm64/approve-oracle success; imaj SHA256
+fb224cc3390bd5463255e6aa834fefc02e8fbb076c262a1f3758ab26f1c11353.
+Paket Oracle'da manifest ve GitHub attestation ile doğrulandı; checkout ve
+web/worker revision d522d38f327cd1f6a0c730f08c36c7bba1aeb8d9, restart 0,
+running. Migration 0022. Mevcut rollout eski DB'yi saklayıp kopyada yükseltti.
+Önceki DB aisirket_r_92a032eb74bc_1796141661 ve yedek
+/var/backups/aisirket/sales-before-20261202T100315Z korundu (dump 311778 byte,
+root:root 0600). localhost:8443 ve Tailscale /health sertifika doğrulamalı ok.
+Hat state=running/env_enabled=true; auto_send=false/auto_send_env=false;
+sender gate=auto_send_off. İlk canlı ölçümde keşif done, enrich running;
+sent/approved/queued/replies 0. Gerçek müşteri mesajı gönderilmedi.
+evren.env özeti önce/sonra aynı (309d4b1976bb7fbe7278b4ece818d5bbb1adee0e2af5690cc086d2f0ac6c2872).
+
 - Aday: `2474944a26dfd85f37e5fa0c43f88d57d91be9cf`, PR #24.
 - Kabul: zamanlama talimatı güncel; gönderim varsayılan kapalıyken keşif,
   zenginleştirme, taslak, Atlas kural denetimi, IMAP ve rapor çalışır. Bekleyen

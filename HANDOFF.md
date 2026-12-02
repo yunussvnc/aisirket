@@ -1,5 +1,21 @@
 # Devam noktası
 
+2 Aralık 2026 22:55 İstanbul (Codex): Patron açık canlı onay verdi. Satış hattı
+Oracle'da d522d38 ile AÇIK, otomatik müşteri gönderimi KAPALI. 46857049721
+approve-oracle success; attestation doğrulandı. Migration 0022, web/worker aynı
+SHA/restart 0, localhost ve Tailscale TLS sağlık ok. DB auto_send=false,
+ortam SALES_AUTO_SEND_ENABLED=0, gerçek gönderici auto_send_off; gönderim 0.
+Keşif done; zenginleştirme gerçek sitelerden çalışıyor. Eski DB
+aisirket_r_92a032eb74bc_1796141661 ve eski imaj silinmez; korumalı yedek:
+/var/backups/aisirket/sales-before-20261202T100315Z. evren.env SHA256
+309d4b1976bb7fbe7278b4ece818d5bbb1adee0e2af5690cc086d2f0ac6c2872 korundu.
+Önceki onay bekleme notları tarihseldir; bu sürümün canlı onayı kullanıldı.
+
+Aktif yeni iş: tüm demoları yenile, Full Stack Developer uzman rolünü güçlendir,
+WhatsApp talep/randevu akışını hazırla. Patronun WhatsApp API hesabı YOK.
+Gerçek WhatsApp bağlama/gönderme açılmaz; örnek akış açıkça etiketlenir.
+DEMO_QUALITY_PLAN.md kabul planı; demo değişiklikleri henüz üretimde değil.
+
 2 Aralık 2026 (Codex): `feat/sales-pipeline` üzerindeki bekleyen zamanlama/test
 değişiklikleri tamamlandı. Satış hattı gönderim öncesi yeniden denetleniyor;
 gelen kutusu tick içinde önce işleniyor; `unknown` mesajın yanıtı `sending_at`

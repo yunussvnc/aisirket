@@ -2,7 +2,8 @@
 
 | Kimlik | Faz | Öncelik | Durum | Bağımlılık | Kabul ve kanıt | Dosyalar / eksikler |
 | --- | --- | --- | --- | --- | --- | --- |
-| SALES-PIPELINE-01 | 10 | P0 | partially_implemented | COMMS-01, OPS-01 | Kod/test/main kabulü geçti: yerel 93 test; GitHub 46846965962 tam 730 test + 155 alt kontrol, Ruff/mypy, standart/ARM64 Chromium, üretim/yedek/geri dönüş; PR #24 main 734409f | backend/pipeline.py, backend/autopilot.py, backend/inbox.py, tests/test_pipeline.py, DEPLOYMENT.md, TEST_REPORT.md; açık canlı onay, dağıtım ve gönderim kapalı hat etkinleştirme kabulü bekliyor |
+| SALES-PIPELINE-01 | 10 | P0 | tested | COMMS-01, OPS-01 | 730 test + 155 alt kontrol; 46857049721 imzalı paketle onaylı d522d38 Oracle'da. Migration 0022, TLS, web/worker revision/restart kabulü; hat running, gönderici auto_send_off, gönderim 0 | TEST_REPORT.md; istenen gönderim kapalı canlı kabul tamam. Gerçek müşteriye otomatik gönderim açılmadı |
+| DEMO-QUALITY-02 | 06/11 | P0 | in_progress | DEMO-01, SITE-11 | Restoran/berber/güzellik/genel tasarımlar, uzman yazılımcı kalite sözleşmesi ve WhatsApp talep/randevu akışı | DEMO_QUALITY_PLAN.md; görsel/işlev testleri ve teslim bekliyor. Patronun WhatsApp API hesabı yok; gerçek bağlantı kapalı |
 | AUDIT-01 | 00 | P0 | tested | — | Git ve çalışma ortamı incelendi | AGENTS, MASTER_PLAN, PROGRESS |
 | CORE-01 | 01 | P0 | partially_implemented | AUDIT-01 | PostgreSQL üzerinde giriş, 6 departman, 25 profil doğrulandı | backend, migrations, compose, web; genişletilmiş profil ve yetki yönetimi bekliyor |
 | QUEUE-01 | 02 | P0 | tested | CORE-01 | Görev, bağımlılık, tekrar, kurtarma ve iptal doğrulandı | backend/workflow.py, backend/worker.py, tests/test_company.py |
