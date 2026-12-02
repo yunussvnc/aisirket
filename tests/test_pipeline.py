@@ -536,7 +536,8 @@ def test_approved_follow_up_is_rechecked_after_late_reply(env, smtp, kind):
     assert pipeline.review(engine, company, later)["approved"] == 1
     with Session(engine) as db, db.begin():
         db.add(SalesReply(company_id=company, business_id=business, draft_id=first_id,
-                          message_id="<late-reply>", from_address="info@gul.example", classification=kind))
+                          message_id="<late-reply>", from_address="info@gul.example",
+                          subject="Re: Konu", excerpt="Yanıt", classification=kind))
     smtp.sent.clear()
     assert pipeline.send_next(engine, company, WED_NOON + timedelta(days=7)) == "rejected"
     assert smtp.sent == []
