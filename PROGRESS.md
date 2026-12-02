@@ -1,12 +1,19 @@
 # İlerleme
 
-- 2 Aralık 2026 (Codex): SALES-PIPELINE-01 yerel tamamlama/inceleme sürüyor.
+- 2 Aralık 2026 (Codex): SALES-PIPELINE-01 kod/test/main kabulü tamamlandı;
+  canlı kabul onay beklediği için faz kısmi.
   Ana hat `8eb7742`; bekleyen zamanlama talimatı ve test beklentisi tamamlandı.
   Gönderim öncesi içerik/yanıt denetimi, gelen kutusunun önce işlenmesi ve
   `unknown` gönderimde `sending_at` ile yanıt eşleme eklendi. Ruff ve 41 backend
-  dosyasında mypy, üç JavaScript dosyasında sözdizimi geçti. İzole Docker +
-  PostgreSQL 17 tam paket ve satış/zamanlama regresyonları çalışıyor; bitmeden
-  başarılı sayılmayacak. Canlı dağıtım ve hat etkinleştirmesi henüz yapılmadı.
+  dosyasında mypy, üç JavaScript dosyasında sözdizimi geçti. Son yerel satış/
+  zamanlama paketi 93/93; GitHub koşusu 46846965962 temiz tam pakette 730 test
+  ve 155 alt kontrolü, iki mimaride Chromium'u, ARM64 üretim/yedek/geri dönüş
+  provasını geçti. PR #24 Türkçe başlık/açıklamayla main'e birleşti:
+  `734409f37f20723c109f6e6be1668498a021ca66`; adayın uygulama ağacı birebir aynı.
+  Oracle salt okunur kontrolde 92a032e, sağlıklı; Gmail/keşif ayarları hazır,
+  hat bayrakları tanımsız. Otomatik onay incelemesi açık canlı dağıtım onayı
+  bulunmadığı ve CI o sırada beklediği için yedek/config hazırlığını reddetti;
+  sunucuda değişiklik olmadı. Dağıtım ve hattı açma için açık onay bekleniyor.
 
 - Faz 00 tamamlandı. Başlangıçtaki `work` dalı commitsizdi. Uzak `main` ve
   diğer ref'ler mevcut değildi. Kaynak, test ve mevcut entegrasyon bulunmadı.

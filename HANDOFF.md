@@ -4,10 +4,21 @@
 değişiklikleri tamamlandı. Satış hattı gönderim öncesi yeniden denetleniyor;
 gelen kutusu tick içinde önce işleniyor; `unknown` mesajın yanıtı `sending_at`
 ile eşleşiyor. Yeni regresyonlar `tests/test_pipeline.py` içinde. Ruff, mypy
-(41 dosya), JavaScript sözdizimi geçti; tam PostgreSQL paketi sürüyor.
-Dağıtım/etkinleştirme yok; otomatik gönderim varsayılan kapalı. İlk canlı açılışta
+(41 dosya), JavaScript sözdizimi geçti. Son yerel satış/zamanlama paketi 93/93;
+GitHub 46846965962: 730 test + 155 alt kontrol, standart/ARM64 Chromium ve ARM64
+üretim/yedek/geri dönüş provası geçti. PR #24 main'e `734409f` olarak birleşti;
+uygulama kaynakları testli `2474944` ile birebir aynı. Dağıtım/etkinleştirme yok;
+otomatik gönderim varsayılan kapalı. İlk canlı açılışta
 hem `SALES_AUTO_SEND_ENABLED=0` hem DB `auto_send=false` doğrulanmalı.
 Çalışma alanındaki `.claude/` mevcut başka çalışma içeriğidir; commit'e eklenmez.
+Oracle anahtarı `C:\Users\eruru\Downloads\oracle-dagitim\ssh-key-2026-11-26.key`;
+anahtarın aslına dokunmadan mevcut oracle-windows.ps1 gibi korumalı geçici kopya
+kullanılmalı. Sabit host anahtarı doğrulandı; sunucu 92a032e ve sağlıklı.
+Otomatik onay incelemesi canlı yedek/config değişikliğini açık dağıtım onayı
+olmadığı ve CI o sırada beklediği için reddetti; üretimde değişiklik yok.
+Yeni açık canlı onaydan önce üretim config/DB/deploy veya hat etkinleştirme yok.
+Onay sonrası main SHA'sı için approve_oracle workflow paketi/attestation,
+korumalı yedek, mevcut kopyalı DB rollout ve kapalı gönderim kabulü uygulanır.
 
 1 Aralık 2026 akşam (Claude): **Onaylı dış iletişim, aşama 1 (PR #22).**
 - Patron kararı: HER mesaj patron onayıyla gider; kanallar e-posta (Gmail SMTP, uygulama şifresi) ve WhatsApp wa.me

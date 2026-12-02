@@ -375,3 +375,36 @@ Bu paket production-approved değildir; main/provenance kapısı korunuyor.
 Otomatik onay incelemesi aday push ve draft PR işlemini ayrı yayınlama
 onayı gerekçesiyle reddetti. Yayınlama, main merge ve deploy yapılmadı.
 Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onayı bekleniyor.
+
+# Satış hattı doğrulaması — 2 Aralık 2026 (Codex)
+
+- Aday: `2474944a26dfd85f37e5fa0c43f88d57d91be9cf`, PR #24.
+- Kabul: zamanlama talimatı güncel; gönderim varsayılan kapalıyken keşif,
+  zenginleştirme, taslak, Atlas kural denetimi, IMAP ve rapor çalışır. Bekleyen
+  takip yanıt/çıkış sonrası gönderilmez; belirsiz gönderime gelen yanıt eşleşir.
+- Son satış/zamanlama koşusu: izole Docker ağı + PostgreSQL 17, Python 3.12;
+  **93 passed**, 128,68 saniye, mevcut Starlette/httpx deprecation uyarısı 1.
+  SMTP/IMAP/SerpAPI/Firecrawl/site çekimi sahtedir; gerçek müşteri mesajı yok.
+- Ruff geçti; mypy 41 backend dosyasında geçti. `node --check` app.js, hq.js,
+  workforce.js için geçti. `git diff --check` geçti.
+- İlk yerel tam koşu temiz kabul değildir: **5 failed, 725 passed,
+  155 subtests passed**, 620,72 saniye. Dört hata düzeltmeden önce kopyalanmış
+  yeni test verisindeki zorunlu konu/özet eksikliğiydi; son 93 testte geçti.
+  Bir hata test kopyasında compose.yaml/infra olmamasıydı; tam kaynakla ayrı
+  koşuda **1 passed**, 1,47 saniye. Bu sonuçlar tek temiz tam koşu diye sunulmaz.
+- Temiz tam kabul: [GitHub koşusu 46846965962](https://github.com/yunussvnc/aisirket/actions/runs/46846965962)
+  **730 passed, 155 subtests passed**, 542,74 saniye, mevcut uyarı 1. Ruff ve
+  mypy (41 dosya) geçti. Standart iş 11m57s, ARM64 iş 2m42s, ikisi success.
+  İki mimaride Chromium; ARM64 HTTPS, yedek geri yükleme ve hatalı imajda geri
+  dönüş/geçerli verinin korunması geçti. Üretim onay işi PR koşusunda atlandı.
+- PR #24 main'e `734409f37f20723c109f6e6be1668498a021ca66` ile birleşti;
+  backend/migrations/tests/web/compose/.env.example/DEPLOYMENT.md ağaçları
+  testli `2474944` ile `git diff --quiet` üzerinden birebir doğrulandı.
+- Oracle salt okunur kabul: mevcut checkout/web/worker `92a032e`; web healthy,
+  worker up, TLS doğrulamalı `/health` ok. ARM64, 2 CPU, 9,7 GiB RAM; disk 79 GiB
+  boş. Hattın iki ortam anahtarı tanımsız; Gmail/gönderen kimliği yapılandırılmış.
+  Özel anahtar içerikleri ve ortam sırları çıktıya alınmadı.
+- Otomatik onay incelemesi üretimde yedek/config hazırlığını açık canlı onay
+  olmadığı ve CI o sırada beklediği için reddetti. Bu adım çalışmadı; yeni
+  yedek, config değişikliği, dağıtım, hat açılışı veya müşteri mesajı yok.
+  Canlı kabul açık kullanıcı onayı bekliyor. Yerel test konteyneri/ağı temizlendi.

@@ -2,7 +2,7 @@
 
 | Kimlik | Faz | Öncelik | Durum | Bağımlılık | Kabul ve kanıt | Dosyalar / eksikler |
 | --- | --- | --- | --- | --- | --- | --- |
-| SALES-PIPELINE-01 | 10 | P0 | partially_implemented | COMMS-01, OPS-01 | Keşif/zenginleştirme/Atlas kapısı/gönderici/IMAP/rapor kodu ve varsayılan kapalı gönderim var; Ruff, mypy ve JS sözdizimi geçti; tam test çalışıyor | backend/pipeline.py, backend/autopilot.py, backend/inbox.py, tests/test_pipeline.py, DEPLOYMENT.md; tam test, CI, main ve canlı kabul bekliyor |
+| SALES-PIPELINE-01 | 10 | P0 | partially_implemented | COMMS-01, OPS-01 | Kod/test/main kabulü geçti: yerel 93 test; GitHub 46846965962 tam 730 test + 155 alt kontrol, Ruff/mypy, standart/ARM64 Chromium, üretim/yedek/geri dönüş; PR #24 main 734409f | backend/pipeline.py, backend/autopilot.py, backend/inbox.py, tests/test_pipeline.py, DEPLOYMENT.md, TEST_REPORT.md; açık canlı onay, dağıtım ve gönderim kapalı hat etkinleştirme kabulü bekliyor |
 | AUDIT-01 | 00 | P0 | tested | — | Git ve çalışma ortamı incelendi | AGENTS, MASTER_PLAN, PROGRESS |
 | CORE-01 | 01 | P0 | partially_implemented | AUDIT-01 | PostgreSQL üzerinde giriş, 6 departman, 25 profil doğrulandı | backend, migrations, compose, web; genişletilmiş profil ve yetki yönetimi bekliyor |
 | QUEUE-01 | 02 | P0 | tested | CORE-01 | Görev, bağımlılık, tekrar, kurtarma ve iptal doğrulandı | backend/workflow.py, backend/worker.py, tests/test_company.py |
