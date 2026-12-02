@@ -108,7 +108,7 @@ class Business(Base):
 class Lead(Base):
     __tablename__ = "leads"
     __table_args__ = (
-        CheckConstraint("status IN ('discovered','awaiting_approval','qualified','opted_out')"),
+        CheckConstraint("status IN ('discovered','awaiting_approval','qualified','opted_out','hot')"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), unique=True)
@@ -643,3 +643,51 @@ class OutreachDraft(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     message_id: Mapped[str | None] = mapped_column(String(300))
     error_code: Mapped[str | None] = mapped_column(String(64))
+    # Satış hattı: 1 = ilk mesaj, 2 = takip; takip ilk taslağa bağlanır (iş parçacığı için).
+    step: Mapped[int] = mapped_column(default=1, server_default="1")
+    follow_up_of: Mapped[int | None] = mapped_column(ForeignKey("outreach_drafts.id"))
+
+
+class SalesPipelineState(Base):
+    """Şirket başına satış hattı durumu: acil durdurma anahtarı, otomatik duraklatma ve zamanlayıcı izleri."""
+    __tablename__ = "sales_pipeline_state"
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), primary_key=True)
+    kill_switch: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    auto_paused: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    auto_send: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # otomatik gönderim, varsayılan kapalı
+    pause_reason: Mapped[str | None] = mapped_column(String(300))
+    next_send_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_inbox_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SalesPipelineRun(Base):
+    """Günlük aşama kaydı (araştırma, zenginleştirme, taslak, rapor); (şirket, aşama, gün) benzersizdir."""
+    __tablename__ = "sales_pipeline_runs"
+    __table_args__ = (UniqueConstraint("company_id", "stage", "day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    stage: Mapped[str] = mapped_column(String(24))
+    day: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(12), default="running")
+    attempts: Mapped[int] = mapped_column(default=1, server_default="1")
+    result: Mapped[dict[str, object]] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SalesReply(Base):
+    """Gelen kutusundan okunan ve bir taslağa eşlenen yanıt; `message_id` ile tekilleştirilir."""
+    __tablename__ = "sales_replies"
+    __table_args__ = (UniqueConstraint("company_id", "message_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    draft_id: Mapped[int | None] = mapped_column(ForeignKey("outreach_drafts.id"), index=True)
+    business_id: Mapped[int | None] = mapped_column(ForeignKey("businesses.id"), index=True)
+    message_id: Mapped[str] = mapped_column(String(300))
+    from_address: Mapped[str] = mapped_column(String(254))
+    subject: Mapped[str] = mapped_column(String(300))
+    excerpt: Mapped[str] = mapped_column(String(2000))
+    classification: Mapped[str] = mapped_column(String(16))
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -16,7 +16,7 @@ from backend.llm_gateway import GatewayAgentProvider, LlmGateway, parse_ai_confi
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
-from backend import meetings, schedules, workforce
+from backend import autopilot, meetings, schedules, workforce
 from backend.agent_provider import AgentProvider, MockAgentProvider
 
 logger = logging.getLogger("aisirket.worker")
@@ -75,6 +75,23 @@ def evren_plan(
     return outcome
 
 
+PIPELINE_TICK_SECONDS = 15
+_last_pipeline_tick = 0.0
+
+
+def pipeline_tick(engine: Engine) -> bool:
+    """Satış hattı zamanlayıcısı en çok 15 saniyede bir çalışır; hata worker'ı durdurmaz."""
+    global _last_pipeline_tick
+    if time.monotonic() - _last_pipeline_tick < PIPELINE_TICK_SECONDS:
+        return False
+    _last_pipeline_tick = time.monotonic()
+    try:
+        return autopilot.tick(engine)
+    except Exception as error:
+        log_event("pipeline_tick_failed", error_type=type(error).__name__)
+        return False
+
+
 def run_once(
     engine: Engine, gateway: Gateway | None = None,
     evren: tuple[EvrenClient, str] | None = None,
@@ -86,11 +103,12 @@ def run_once(
         kind = db.get_one(Task, work[0]).kind if work else None
     if work is None:
         workforce.sweep(engine)  # toplantı görevlerini de mutabakata alır
+        pipeline_worked = pipeline_tick(engine)  # otomatik satış hattı (SALES_PIPELINE_ENABLED=1 değilse boş)
         try:  # planlı operasyonlar: yalnız patronun açtığı zamanlamalar; hata worker'ı durdurmaz
-            return schedules.run_due_schedules(engine) > 0
+            return schedules.run_due_schedules(engine) > 0 or pipeline_worked
         except Exception as error:
             log_event("schedule_tick_failed", error_type=type(error).__name__)
-            return False
+            return pipeline_worked
     task_id, attempt = work
     log_event("task_claimed", task_id=task_id, attempt=attempt)
     if kind in meetings.KINDS:

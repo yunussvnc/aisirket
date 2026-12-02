@@ -1,5 +1,13 @@
 # İlerleme
 
+- 2 Aralık 2026 (Codex): SALES-PIPELINE-01 yerel tamamlama/inceleme sürüyor.
+  Ana hat `8eb7742`; bekleyen zamanlama talimatı ve test beklentisi tamamlandı.
+  Gönderim öncesi içerik/yanıt denetimi, gelen kutusunun önce işlenmesi ve
+  `unknown` gönderimde `sending_at` ile yanıt eşleme eklendi. Ruff ve 41 backend
+  dosyasında mypy, üç JavaScript dosyasında sözdizimi geçti. İzole Docker +
+  PostgreSQL 17 tam paket ve satış/zamanlama regresyonları çalışıyor; bitmeden
+  başarılı sayılmayacak. Canlı dağıtım ve hat etkinleştirmesi henüz yapılmadı.
+
 - Faz 00 tamamlandı. Başlangıçtaki `work` dalı commitsizdi. Uzak `main` ve
   diğer ref'ler mevcut değildi. Kaynak, test ve mevcut entegrasyon bulunmadı.
   Python 3.12 ve Docker daemon çalıştı.
