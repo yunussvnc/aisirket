@@ -56,6 +56,7 @@ jobs:
           .venv/bin/python -c 'import secrets; print("BOSS_PASSWORD="+secrets.token_urlsafe(24)); print("SESSION_KEY="+secrets.token_urlsafe(48))' > .env
           docker compose up -d --build --wait --wait-timeout 90
           NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/browser-smoke.cjs
+          NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/demo-browser.cjs
 
   arm64:
     runs-on: ubuntu-24.04-arm
@@ -90,6 +91,7 @@ jobs:
           .venv/bin/python -c 'import secrets; print("BOSS_PASSWORD="+secrets.token_urlsafe(24)); print("SESSION_KEY="+secrets.token_urlsafe(48))' > .env
           docker compose up -d --build --wait --wait-timeout 90
           NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/browser-smoke.cjs
+          NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/demo-browser.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: oracle-arm64-tested

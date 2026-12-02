@@ -98,7 +98,7 @@ def test_full_site_from_good_facts():
                   "address": {"@type": "PostalAddress", "streetAddress": "Moda Cad. No: 5, Kadıköy"}}
     assert missing == ["hizmet listesi teyidi", "çalışma saatleri"]  # saatler hiçbir zaman çıkarılmaz
     assert "[Bilgi eksik: çalışma saatleri]" in html
-    assert "#254b6a" in html  # berber şablonu
+    assert "#18323d" in html  # berber şablonu
 
 
 def test_missing_facts_become_visible_placeholders_not_inventions():

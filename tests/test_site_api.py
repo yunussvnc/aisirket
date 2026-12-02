@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from backend import site_service, site_texts, tools
 from backend.agents import HUMAN_ONLY, PermissionDenied, effective_tools, require_human
 from backend.api import create_app
+from backend.demo import demo_csp
 from backend.models import AgentProfile, Company, Employee, Lead, OutreachDraft, SiteAudit, SiteRedesign, ToolCall, User
 from backend.security import hash_password
 from backend.seed import seed
@@ -144,7 +145,9 @@ def test_end_to_end_audit_redesign_report_outreach_manual_send(env, web):
     preview = client.get(f"/api/site-redesigns/{rid}/preview")
     demo = client.get(f"/api/businesses/{business_id}/demo", params={"template": "barber"})
     assert preview.status_code == 200 and preview.headers["content-type"].startswith("text/html")
-    assert preview.headers["content-security-policy"] == DEMO_CSP == demo.headers["content-security-policy"]
+    assert preview.headers["content-security-policy"] == DEMO_CSP
+    assert demo.headers["content-security-policy"] == demo_csp()
+    assert 'allow-same-origin' not in demo.headers["content-security-policy"]
     assert preview.headers["cache-control"] == "private, no-store"
     assert "Kötü Berber" in preview.text and "[Bilgi eksik: telefon]" in preview.text and "<script>" not in preview.text.replace(
         '<script type="application/ld+json">', "")

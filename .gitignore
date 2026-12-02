@@ -5,5 +5,7 @@ __pycache__/
 .mypy_cache/
 .env
 artifacts/oracle-candidate/
+artifacts/demo-quality/
+.playwright-mcp/
 
 .claude/settings.local.json

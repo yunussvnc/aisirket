@@ -1,5 +1,17 @@
 # İlerleme
 
+- 2 Aralık 2026 (Codex): DEMO-QUALITY-02 kod adayı hazır. Sekiz sektör demosu
+  (restoran, berber, güzellik, diş, veteriner, toptancı, klinik, genel) ve sekiz
+  olgu tabanlı yenileme görünümü eklendi. Form/WhatsApp örnek akışı aynı saat
+  listesini kullanır; değişiklik/iptal ve geç onay çakışması denetlenir. Panel
+  kategoriye göre şablon seçer; web taslağı/rapor/ZIP üretimine erişim eklendi.
+  Yazılım uzmanı/UX/QA kalite sözleşmesi eski profillere de çağrı sırasında
+  uygulanır ve profilde görünür; patron prompt/bütçe ayarları ezilmez.
+  Yerel 65 PostgreSQL regresyonu ve 16 sayfa × 3 genişlik Chromium kontrolü
+  geçti. Meta adaptörü yalnız kapalı hazırlıktır; API hesabı ve gerçek takvim/
+  webhook kuyruğu olmadığı için gerçek WhatsApp otomasyonu tamamlanmış sayılmaz.
+  Tam CI/main ve yeni demo sürümünün canlı dağıtımı henüz yapılmadı.
+
 - 2 Aralık 2026 22:55 İstanbul (Codex): SALES-PIPELINE-01 gönderim kapalı canlı
   kabulü geçti. Patronun açık onayıyla d522d38, onaylı/imzalı 46857049721 paketi
   üzerinden Oracle'a uygulandı. Web/worker aynı SHA, restart 0, migration 0022,

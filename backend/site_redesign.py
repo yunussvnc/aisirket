@@ -17,15 +17,20 @@ from urllib.parse import quote
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from backend.demo import TEMPLATES
+from backend.demo_ui import CSS, artwork
 from backend.site_audit import analyze, clean, safe_url, whatsapp_url
 
 MAX_HTML = 300_000
-SITE_TEMPLATES = ("restaurant", "barber", "beauty", "generic")
+SITE_TEMPLATES = tuple(TEMPLATES)
 ACCENTS: dict[str, str] = {**{key: value[2] for key, value in TEMPLATES.items()}, "generic": "#1f4d5c"}
 CATEGORY_KEYWORDS = (
+    ("dental", ("diş", "dis hekim", "dental")),
+    ("veterinary", ("veteriner", "veterinary", "pet")),
+    ("wholesale", ("toptan", "wholesale")),
     ("restaurant", ("restoran", "restaurant", "lokanta", "kafe", "cafe", "kahve", "pastane", "fırın", "yemek")),
     ("barber", ("berber", "barber")),
     ("beauty", ("güzellik", "guzellik", "kuaför", "kuafor", "beauty", "salon", "spa", "makyaj", "nail", "tırnak")),
+    ("clinic", ("klinik", "poliklinik", "clinic", "doktor")),
 )
 WA_RE = re.compile(r"https://wa\.me/(?:\+?\d{7,15}|message/[A-Za-z0-9]{6,40})")
 EMAIL_OK = re.compile(r"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9\-]{1,63}(?:\.[A-Za-z0-9\-]{1,63}){1,5}")
@@ -144,6 +149,8 @@ def render_site(facts: dict[str, object], category: str | None = None, city: str
         service_html = f"<p>{badge('hizmetler')} Hizmet listesi işletmeden alınmalıdır.</p>"
 
     contact_lines: list[str] = []
+    if phone_link:
+        contact_lines.append(f'<a class="btn" href="{e(phone_link, 40)}">Randevu için arayın</a>')
     if email_link:
         contact_lines.append(f'<a class="btn" href="{e(email_link, 160)}">E-posta gönderin</a>')
     if wa_link:
@@ -203,44 +210,29 @@ def render_site(facts: dict[str, object], category: str | None = None, city: str
 <meta property="og:locale" content="tr_TR">
 <meta name="robots" content="noindex">
 <script type="application/ld+json">{ld_json}</script>
-<style>
-*{{box-sizing:border-box}}
-body{{margin:0;background:#f7f5f1;color:#1f2020;font:1rem/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}}
-a{{color:#0b4f7a}}
-a:focus-visible,.btn:focus-visible{{outline:3px solid #ffbf47;outline-offset:2px}}
-.skip{{position:absolute;left:-999px}}.skip:focus{{left:1rem;top:1rem;background:#fff;color:#000;padding:.5rem;z-index:9}}
-header{{background:{accent};color:#fff;padding:2.5rem 1rem}}
-header>div,main,footer{{max-width:52rem;margin:auto;padding-left:1rem;padding-right:1rem}}
-header>div{{padding:0}}
-h1{{font-size:clamp(1.8rem,7vw,3.2rem);line-height:1.15;margin:.2em 0;overflow-wrap:anywhere}}
-h2{{font-size:1.35rem;margin:0 0 .5rem}}
-section{{background:#fff;border-radius:1rem;padding:1.25rem;margin:1rem 0;overflow-wrap:anywhere}}
-.cta{{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1rem;align-items:center}}
-.btn{{display:inline-block;background:#fff;color:#14304a;padding:.75rem 1.1rem;border-radius:.6rem;font-weight:600;text-decoration:none;min-height:2.75rem}}
-.btn.alt{{background:#14304a;color:#fff}}
-section .btn{{background:#14304a;color:#fff;margin:.25rem .5rem .25rem 0}}
-section .btn.alt{{background:#0b4f7a}}
-.eksik{{display:inline-block;background:#fff3cd;color:#5c4400;border:1px dashed #8a6d00;border-radius:.4rem;padding:.2rem .5rem;font-size:.9rem}}
-header .eksik{{background:#fff3cd;color:#5c4400}}
-ul{{padding-left:1.2rem;margin:.25rem 0}}
-footer{{padding-top:1rem;padding-bottom:2rem;color:#4a4a45;font-size:.9rem}}
+<style>{CSS}
+body{{--brand:{accent}}}
 </style>
 </head>
-<body>
+<body class="{chosen} site-preview">
 <a class="skip" href="#icerik">İçeriğe geç</a>
-<header><div>
-<p>İşletme tanıtım taslağı{location}</p>
+<p class="demo-note">İşletme tanıtım taslağı · Mevcut sayfanın doğrulanabilir bilgileriyle hazırlanmıştır.</p>
+<header class="shell"><div class="topbar"><a class="brand" href="#">{e(shown_name, 80)}<span>{e(city or '', 60)}</span></a>
+<div class="nav" role="navigation" aria-label="Ana gezinme"><a href="#hizmetler">Hizmetler</a><a href="#adres">Konum</a><a class="nav-book" href="#randevu">İletişim</a></div></div>
+<div class="hero"><div class="hero-copy"><p class="location">Hizmetler ve iletişim{location}</p>
 <h1>{e(shown_name, 80)}</h1>
+<p class="intro">{e(description, 160)}</p>
 <div class="cta">{"".join(buttons)}</div>
-</div></header>
-<main id="icerik">
+<p class="fine">İçerik işletmenin mevcut sitesinden alınmıştır; eksik bilgiler aşağıda işaretlidir.</p>
+</div>{artwork(chosen)}</div></header>
+<main id="icerik" class="shell">
 <section aria-labelledby="hizmetler"><h2 id="hizmetler">Sitenizde öne çıkan başlıklar</h2>{service_html}</section>
 <section aria-labelledby="randevu"><h2 id="randevu">Randevu ve iletişim</h2>{"".join(contact_lines)}</section>
 <section aria-labelledby="adres"><h2 id="adres">Adres ve konum</h2>{place}</section>
 <section aria-labelledby="saatler"><h2 id="saatler">Çalışma saatleri</h2>{hours}</section>
 {social_html}
 </main>
-<footer><p>Bu sayfa taslaktır. İçerik işletmenin mevcut web sitesinden alınan bilgilerle hazırlanmıştır; yayımlanmadan önce işletme sahibi tarafından doğrulanmalıdır. Eksik bilgiler işaretlenmiştir.</p></footer>
+<footer class="footer shell"><p>Bu sayfa taslaktır. İçerik işletmenin mevcut web sitesinden alınan bilgilerle hazırlanmıştır; yayımlanmadan önce işletme sahibi tarafından doğrulanmalıdır. Eksik bilgiler işaretlenmiştir. Dekoratif çizimler işletme fotoğrafı değildir.</p></footer>
 </body>
 </html>
 """

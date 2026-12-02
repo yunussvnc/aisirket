@@ -194,7 +194,7 @@ def test_demo_preview_and_export(database):
         client.post("/api/businesses", json={"name": "<script>alert(1)</script>", "category": "Kafe", "city": "Mersin"}).raise_for_status()
         business_id = client.get("/api/businesses").json()[0]["id"]
         path = f"/api/businesses/{business_id}/demo"
-        for template in ("restaurant", "barber", "beauty"):
+        for template in ("restaurant", "barber", "beauty", "dental", "veterinary", "wholesale", "clinic", "generic"):
             query = {"template": template}
             html = client.get(path, params=query).raise_for_status()
             assert "<script>" not in html.text
