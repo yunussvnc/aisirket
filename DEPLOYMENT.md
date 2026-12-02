@@ -47,7 +47,8 @@ Oracle Always Free ARM64 için ayrı profil ve adımlar
 ## Onaylı dış iletişim ortam değişkenleri
 
 E-posta kanalı için `/secure/aisirket.env` içine eklenir (değerler repoya yazılmaz; yalnız web servisi okur,
-değişiklikten sonra web yeniden başlatılır). Her mesaj patron onayıyla gider; otomatik gönderim yoktur.
+değişiklikten sonra ilgili servisler yeniden oluşturulur). Manuel gönderim patron onayı ister.
+Satış hattının otomatik gönderimi ayrı anahtarla açılır ve varsayılan olarak kapalıdır.
 
 - `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`: Gmail SMTP (smtp.gmail.com:465) hesabı ve Google "uygulama şifresi".
   İkisi de yoksa e-posta kanalı panelde "yapılandırılmadı" görünür ve gönderim reddedilir.
@@ -59,3 +60,32 @@ WhatsApp için yapılandırma gerekmez: onaylı taslak için `wa.me` bağlantıs
 
 Geri dönüş notu: migration 0021 `downgrade` işlemi yenilemeye bağlı olmayan (genel) iletişim taslaklarını SİLER;
 `sending`/`unknown`/`failed` taslaklar `rejected`, `sent` taslaklar `sent_manual` olur. Geri dönüşten önce yedek alın.
+
+## Satış hattı (0022)
+
+`SALES_PIPELINE_ENABLED=1` worker'da keşif, e-posta zenginleştirme, taslak,
+deterministik Atlas kural denetimi, gelen kutusu ve akşam raporunu çalıştırır.
+İstanbul saatine göre hafta içi 09:00 keşif, 10:00 zenginleştirme, 11:00 taslak,
+18:00 rapor; gelen kutusu 30 dakikada bir okunur. Kaçırılan aşamalar aynı gün
+worker boşaldığında işlenir. Atlas kapısı bu hatta model çağrısı yapmaz.
+
+İlk açılışta `SALES_AUTO_SEND_ENABLED=0` ve şirketin `sales_pipeline_state.auto_send=false`
+değerleri birlikte doğrulanmalıdır: ortam veya panel bayrağından biri açık olursa
+otomatik gönderim açılır. Kapalıyken onaylı taslaklar kuyrukta bekler; patrona
+rapor/yanıt bildirimleri e-posta gönderebilir. Manuel gönderim ayrı bir işlemdir.
+`BOSS_NOTIFY_EMAIL` patronun adresi, `PANEL_URL` panel bağlantısıdır; bildirim
+adresi verilmezse Gmail hesabı kullanılır. SMTP ve IMAP için aynı uygulama şifresi
+worker'a da aktarılır. Gerçek keşif mevcut SerpAPI/Firecrawl yapılandırması ve
+kotalarına tabidir; yapılandırılmamış keşif atlanır.
+
+Gönderim açılırsa yalnız hafta içi 11:30–17:00 arasında, günlük sınırla ve
+3–9 dakika aralıkla çalışır. Tek takip en erken üç gün sonra hazırlanır.
+Gelen kutusu gönderimden önce işlenir; kuyruktaki takip için yanıt/çıkış ve
+içerik kuralları gönderim öncesi yeniden denetlenir. Belirsiz SMTP sonucu
+otomatik tekrarlanmaz; bu mesaja gelen yanıt yine eşleştirilir.
+
+Dağıtımdan önce yedek, test edilmiş ARM64 paket ve canlı dağıtım onayı gerekir.
+`0022` geri alındığında satış hattı durum/aşama/yanıt tabloları silinir;
+eski veritabanı ve yedek saklanmalıdır. Kabul: web/worker aynı SHA, migration
+0022, sağlık başarılı, panelde hat durumu ve otomatik gönderim KAPALI,
+kuyruktaki taslakta `approved` durumu ve dış müşteriye gönderim 0.

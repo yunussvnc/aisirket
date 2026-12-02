@@ -380,7 +380,8 @@ def test_research_goal_has_limits_and_completes_with_mock(env):
         run = db.get_one(GoalRun, goal_id)
         assert (run.max_agent_calls, run.token_budget) == (9, 4321)
         instruction = db.get_one(Goal, goal_id).instruction
-    assert "bağlı DEĞİLDİR" in instruction and "UYDURMA" in instruction and "MOCK" in instruction
+    assert "discovery.save_results" in instruction and "UYDURMA" in instruction and "MOCK" in instruction
+    assert "Bugünün odağı: İstanbul /" in instruction and "bağlı DEĞİLDİR" not in instruction
     drain(engine)
     with Session(engine) as db:
         run = db.get_one(GoalRun, goal_id)

@@ -26,7 +26,8 @@ def tick_company(engine: Engine, company_id: int, now: datetime) -> bool:
         return False
     moment = pipeline.local(now)
     clock = (moment.hour, moment.minute)
-    worked = False
+    # Yeni yanıtlar/çıkışlar, kuyruktaki takip mesajlarından önce uygulanır.
+    worked = inbox.run_inbox(engine, company_id, now) is not None
     if pipeline.is_workday(now) and not held:
         for stage, at, work in (
             ("research", RESEARCH_AT, lambda: pipeline.research(engine, company_id, now)),
@@ -38,8 +39,6 @@ def tick_company(engine: Engine, company_id: int, now: datetime) -> bool:
         decided = pipeline.review(engine, company_id, now)
         worked |= bool(decided["approved"] or decided["rejected"])
         worked |= pipeline.send_next(engine, company_id, now) == "sent"
-    if inbox.run_inbox(engine, company_id, now) is not None:
-        worked = True
     if pipeline.is_workday(now) and clock >= REPORT_AT and pipeline_report.run_report(engine, company_id, now) is not None:
         worked = True
     return worked

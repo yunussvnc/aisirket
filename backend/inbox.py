@@ -17,7 +17,7 @@ from email.message import EmailMessage, Message
 from email.utils import parseaddr
 from typing import Any
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -54,7 +54,8 @@ def load_index(engine: Engine, company_id: int, now: datetime) -> Index:
         rows = db.execute(select(OutreachDraft.id, OutreachDraft.business_id, OutreachDraft.message_id,
                                  OutreachDraft.recipient).where(
             OutreachDraft.company_id == company_id, OutreachDraft.channel == "email",
-            OutreachDraft.status.in_(("sent", "unknown")), OutreachDraft.sent_at >= now - SENT_WINDOW)
+            OutreachDraft.status.in_(("sent", "unknown")),
+            func.coalesce(OutreachDraft.sent_at, OutreachDraft.sending_at) >= now - SENT_WINDOW)
             .order_by(OutreachDraft.id).limit(2000)).all()
     for draft_id, business_id, message_id, recipient in rows:
         if message_id:

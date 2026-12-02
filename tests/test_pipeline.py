@@ -526,6 +526,24 @@ def test_interested_reply_marks_hot_stops_sequence_and_notifies_boss(sent_one, s
     assert again == {"stored": 0} and len(smtp.sent) == 1  # aynı ileti tekrar işlenmez, tekrar bildirilmez
 
 
+@pytest.mark.parametrize("kind", ["interested", "question", "opt_out", "bounce"])
+def test_approved_follow_up_is_rechecked_after_late_reply(env, smtp, kind):
+    engine, company = env
+    business, first_id = approved_draft(engine, company)
+    pipeline.send_next(engine, company, WED_NOON)
+    later = datetime.now(UTC) + timedelta(days=4)
+    assert pipeline.draft(engine, company, later)["follow_up"] == 1
+    assert pipeline.review(engine, company, later)["approved"] == 1
+    with Session(engine) as db, db.begin():
+        db.add(SalesReply(company_id=company, business_id=business, draft_id=first_id,
+                          message_id="<late-reply>", from_address="info@gul.example", classification=kind))
+    smtp.sent.clear()
+    assert pipeline.send_next(engine, company, WED_NOON + timedelta(days=7)) == "rejected"
+    assert smtp.sent == []
+    with Session(engine) as db:
+        assert db.scalar(select(OutreachDraft.status).where(OutreachDraft.step == 2)) == "rejected"
+
+
 def test_reply_matched_by_sender_address_and_question_notifies(sent_one, smtp, monkeypatch):
     engine, company, business, _ = sent_one
     smtp.sent.clear()
@@ -539,6 +557,30 @@ def test_optout_reply_marks_lead_opted_out_without_notification(sent_one, smtp, 
     engine, company, business, sent = sent_one
     smtp.sent.clear()
     run_inbox(engine, company, monkeypatch, [mail("info@gul.example", "Re: Konu", "Lütfen listeden çıkarın, istemiyorum.", "<o1@gul>", sent.message_id)])
+    assert lead_status(engine, business) == "opted_out" and smtp.sent == []
+
+
+def test_unknown_delivery_without_sent_at_still_matches_reply(sent_one, monkeypatch):
+    engine, company, business, sent = sent_one
+    with Session(engine) as db, db.begin():
+        row = db.get_one(OutreachDraft, sent.id)
+        row.status, row.sent_at = "unknown", None
+    result, _ = run_inbox(engine, company, monkeypatch, [mail(
+        "info@gul.example", "Re: Konu", "Listeden çıkarın, istemiyorum", "<unknown-reply>", sent.message_id)])
+    assert result == {"stored": 1}
+    assert lead_status(engine, business) == "opted_out"
+
+
+def test_tick_reads_optout_before_sending_queued_follow_up(sent_one, smtp, monkeypatch):
+    engine, company, business, sent = sent_one
+    later = datetime.now(UTC) + timedelta(days=4)
+    pipeline.draft(engine, company, later)
+    pipeline.review(engine, company, later)
+    monkeypatch.setenv("SALES_PIPELINE_ENABLED", "1")
+    monkeypatch.setattr(inbox, "IMAP_FACTORY", FakeImap([mail(
+        "info@gul.example", "Re: Konu", "Listeden çıkarın, istemiyorum", "<tick-optout>", sent.message_id)]).factory)
+    smtp.sent.clear()
+    assert autopilot.tick(engine, WED_NOON + timedelta(days=7)) is True
     assert lead_status(engine, business) == "opted_out" and smtp.sent == []
 
 

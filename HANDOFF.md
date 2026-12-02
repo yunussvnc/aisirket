@@ -1,5 +1,14 @@
 # Devam noktası
 
+2 Aralık 2026 (Codex): `feat/sales-pipeline` üzerindeki bekleyen zamanlama/test
+değişiklikleri tamamlandı. Satış hattı gönderim öncesi yeniden denetleniyor;
+gelen kutusu tick içinde önce işleniyor; `unknown` mesajın yanıtı `sending_at`
+ile eşleşiyor. Yeni regresyonlar `tests/test_pipeline.py` içinde. Ruff, mypy
+(41 dosya), JavaScript sözdizimi geçti; tam PostgreSQL paketi sürüyor.
+Dağıtım/etkinleştirme yok; otomatik gönderim varsayılan kapalı. İlk canlı açılışta
+hem `SALES_AUTO_SEND_ENABLED=0` hem DB `auto_send=false` doğrulanmalı.
+Çalışma alanındaki `.claude/` mevcut başka çalışma içeriğidir; commit'e eklenmez.
+
 1 Aralık 2026 akşam (Claude): **Onaylı dış iletişim, aşama 1 (PR #22).**
 - Patron kararı: HER mesaj patron onayıyla gider; kanallar e-posta (Gmail SMTP, uygulama şifresi) ve WhatsApp wa.me
   tıkla-gönder; Instagram ve otomatik gönderim yok. Migration 0021: `outreach_drafts.redesign_id` boş olabilir, `business_id`,

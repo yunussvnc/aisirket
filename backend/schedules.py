@@ -64,7 +64,7 @@ LABELS = {
 NO_LIVE_DATA = (
     "Gerçek işletme, kişi, ilan veya rakam UYDURMA; yalnız araç sonuçlarındaki kayıtlara dayan. Bağlı olmayan veya kotası "
     "dolan bir kaynak için çıktıyı MOCK/plan olarak etiketle. Dış iletişimi yalnız crm.draft_outreach taslağıyla hazırla; "
-    "gönderimi sistemin Atlas kural kapısı ve göndericisi yapar. Fiyat, indirim, garanti veya kampanya vaadi yazma."
+    "gönderimi sistemin Atlas kural kapısı ve göndericisi yapar. Taslaklarda parasal vaat, indirim veya sonuç taahhüdü yazma."
 )
 INSTRUCTIONS = {
     "daily_lead_research": "Günlük potansiyel müşteri araştırması yap. Hizmetlerimiz: randevu otomasyonu, hasta/müşteri "

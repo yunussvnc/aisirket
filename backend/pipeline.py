@@ -395,6 +395,8 @@ def check_draft(db: Session, row: OutreachDraft) -> str | None:
     lead = db.get(Lead, row.lead_id) if row.lead_id else None
     if lead is not None and lead.status == "opted_out":
         return "aday iletişimden çıkmış"
+    if row.step > 1 and row.business_id is not None and reply_exists(db, row.business_id):
+        return "yanıt geldiği için takip durduruldu"
     if row.business_id is not None and db.scalar(select(SalesReply.id).where(
             SalesReply.business_id == row.business_id, SalesReply.classification == "bounce").limit(1)) is not None:
         return "adres geri döndü (bounce)"
@@ -496,6 +498,10 @@ def send_next(engine: Engine, company_id: int, now: datetime) -> str:
             OutreachDraft.approved_by == "atlas").order_by(OutreachDraft.id).limit(1).with_for_update(skip_locked=True))
         if row is None:
             return "empty"
+        reason = check_draft(db, row)
+        if reason is not None:
+            row.status, row.decision_note = "rejected", f"Atlas reddetti: {reason}"[:500]
+            return "rejected"
         try:
             outreach.reserve_send(db, row)
         except outreach.SendRefused as error:
