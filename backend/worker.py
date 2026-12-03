@@ -16,7 +16,7 @@ from backend.llm_gateway import GatewayAgentProvider, LlmGateway, parse_ai_confi
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
-from backend import autopilot, meetings, schedules, workforce
+from backend import autopilot, meetings, schedules, workforce, social, social_dm
 from backend.agent_provider import AgentProvider, MockAgentProvider
 
 logger = logging.getLogger("aisirket.worker")
@@ -77,6 +77,7 @@ def evren_plan(
 
 PIPELINE_TICK_SECONDS = 15
 _last_pipeline_tick = 0.0
+_last_social_tick = 0.0
 
 
 def pipeline_tick(engine: Engine) -> bool:
@@ -98,6 +99,14 @@ def run_once(
     agents: AgentProvider | None = None,
 ) -> bool:
     gateway = gateway or Gateway(MockPlanner())
+    global _last_social_tick
+    if time.monotonic() - _last_social_tick >= 10:
+        _last_social_tick = time.monotonic()
+        try:
+            social_dm.enqueue(engine)
+            social.publish_due(engine)
+        except Exception as error:
+            log_event("social_tick_failed", error_type=type(error).__name__)
     with Session(engine) as db, db.begin():
         work = claim(db)
         kind = db.get_one(Task, work[0]).kind if work else None
@@ -111,6 +120,9 @@ def run_once(
             return pipeline_worked
     task_id, attempt = work
     log_event("task_claimed", task_id=task_id, attempt=attempt)
+    if kind == social_dm.KIND:
+        social_dm.run_task(engine, agents or MockAgentProvider(), task_id, attempt)
+        return True
     if kind in meetings.KINDS:
         meetings.run_task(engine, agents or MockAgentProvider(), task_id, attempt, kind)
         return True

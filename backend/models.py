@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, LargeBinary, String, Text, UniqueConstraint, func
 from sqlalchemy.types import JSON
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -30,6 +30,51 @@ class InstagramMessage(Base):
     reply_error: Mapped[str | None] = mapped_column(String(40))
     reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"))
+    auto_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"), unique=True)
+    ai_source: Mapped[str | None] = mapped_column(String(24))
+    ai_error: Mapped[str | None] = mapped_column(String(48))
+
+
+class SocialSettings(Base):
+    __tablename__ = "social_settings"
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), primary_key=True)
+    dm_auto: Mapped[bool] = mapped_column(Boolean, default=False)
+    dm_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    publishing: Mapped[bool] = mapped_column(Boolean, default=False)
+    daily_dm_limit: Mapped[int] = mapped_column(default=25)
+    brand_context: Mapped[str] = mapped_column(String(2000), default="")
+
+
+class SocialAsset(Base):
+    __tablename__ = "social_assets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    token: Mapped[str] = mapped_column(String(64), unique=True)
+    mime: Mapped[str] = mapped_column(String(32))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    public_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SocialPost(Base):
+    __tablename__ = "social_posts"
+    __table_args__ = (CheckConstraint("status IN ('draft','creating','processing','ready','publishing','published','failed','unknown','cancelled')"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    account_id: Mapped[str] = mapped_column(String(40))
+    asset_id: Mapped[int | None] = mapped_column(ForeignKey("social_assets.id"))
+    caption: Mapped[str] = mapped_column(String(2200))
+    media_type: Mapped[str] = mapped_column(String(16))
+    ai_generated: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    container_id: Mapped[str | None] = mapped_column(String(40))
+    media_id: Mapped[str | None] = mapped_column(String(40))
+    error: Mapped[str | None] = mapped_column(String(48))
+    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Company(Base):

@@ -50,6 +50,7 @@ jobs:
           .venv/bin/python tests/meta-ingress-smoke.py
           node --check web/app.js
           node --check web/instagram.js
+          node --check web/social.js
       - name: Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/aisirket-playwright" --no-save playwright@1.57.0
@@ -60,6 +61,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/browser-smoke.cjs
           NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/demo-browser.cjs
           NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/instagram-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/social-browser.cjs
 
   arm64:
     runs-on: ubuntu-24.04-arm
@@ -96,6 +98,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/browser-smoke.cjs
           NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/demo-browser.cjs
           NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/instagram-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/aisirket-playwright/node_modules" node tests/social-browser.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: oracle-arm64-tested

@@ -1093,7 +1093,7 @@
   }
 
   // ---------------------------------------------------------------- gezinme, yakınlaştırma
-  const VIEWS = ["merkez", "komuta", "toplanti", "finans", "satis", "kesif", "firsat", "ekip"];
+  const VIEWS = ["merkez", "komuta", "toplanti", "finans", "satis", "sosyal", "kesif", "firsat", "ekip"];
   function route() {
     const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "merkez";
     document.querySelectorAll(".view").forEach((section) => { section.hidden = section.dataset.view !== view; });

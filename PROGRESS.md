@@ -1,5 +1,19 @@
 # İlerleme
 
+- 3 Aralık 2026: SOCIAL-MEDIA-01 geliştirme kabulü kısmi. Patron gerçek test
+  yanıtını gördü; sosyal medya paylaşma/düzenleme/içerik yönetimini açmamızı ve
+  yeni DM'lere AI yanıtını istedi. Marka/konu: butikai.app; web sitesi, WhatsApp
+  randevu otomasyonu, AI işletme desteği. Ayrı stüdyo, özel medya yükleme,
+  JPEG/MP4, taslak/edit/zamanlama/onay/iptal, Instagram listeleme ve Atlas
+  içerik planı eklendi. Yayında açıklama edit'i Meta API'de yok; panel bunu
+  Instagram'a yönlendirir. Kalıcı create/publish ve AI sending rezervasyonu,
+  gerçek-provider/şirket/Atlas bütçesi, handoff/mock engeli ve eski DM'leri
+  yeniden işlememe eklendi. Sosyal10 test ve Chromium3 genişlik geçti;
+  Nginx süreli GET/HEAD medya + özel yol/POST engeli geçti, Ruff/mypy49 geçti.
+  Son genişletilmiş paket37/37 (50,92 sn) geçti; tam CI/ARM64/canlı kabul henüz yok.
+  Gerçek Meta yayın kotası GET'i başarılı: 0/100 (24 saat). Önceki üretim
+  0018775 ve genel gönderim kapalı; bu yeni sürüm henüz dağıtılmadı.
+
 - 3 Aralık 2026: patron aynı test hesabına somut metinle tek yanıtı onayladı.
   Instagram id=2 için kilit/24 saat/acil durdurma ve kalıcı sending rezervasyonu
   üzerinden yalnız bir Graph API POST yapıldı; Meta message_id döndürdü ve kayıt

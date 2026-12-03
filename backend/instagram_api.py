@@ -1,6 +1,7 @@
 """Verified public ingress; all inbox/actions require the existing patron session."""
 
 from collections.abc import Callable, Iterator
+import os
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -13,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from backend import instagram
-from backend.models import Company, InstagramMessage, Operations, User
+from backend.models import Company, InstagramMessage, Operations, SocialSettings, User
 from backend.workforce import create_goal
 from backend.workflow import lock_operations
 
@@ -26,7 +27,8 @@ class Reply(BaseModel):
 def message_view(row: InstagramMessage) -> dict[str, object]:
     return {"id": row.id, "sender_id": row.sender_id, "text": row.text, "kind": row.kind,
             "received_at": row.received_at.isoformat(), "reply_status": row.reply_status,
-            "reply_text": row.reply_text, "reply_error": row.reply_error, "goal_id": row.goal_id}
+            "reply_text": row.reply_text, "reply_error": row.reply_error, "goal_id": row.goal_id,
+            "ai_source": row.ai_source, "ai_error": row.ai_error}
 
 
 def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user: Callable[..., User]) -> None:
@@ -85,13 +87,15 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
     def status(db: Db, user: Patron) -> dict[str, object]:
         config = instagram.Settings.from_env()
         own = user.company_id == config.company_id
+        social = db.get(SocialSettings, user.company_id)
         latest = db.scalar(select(InstagramMessage).where(InstagramMessage.company_id == user.company_id)
                            .order_by(InstagramMessage.stored_at.desc()).limit(1))
         return {"configured": config.ready and own, "send_enabled": config.ready and own and config.send_enabled,
                 "api_mode": config.api_mode if own else None,
                 "account_id": config.account_id if own else None, "webhook_path": "/webhooks/instagram",
                 "last_received_at": latest.stored_at.isoformat() if latest else None,
-                "automatic_replies": False, "publishing_enabled": False}
+                "automatic_replies": bool(own and config.send_enabled and social and social.dm_auto),
+                "publishing_enabled": bool(own and social and social.publishing and os.getenv("INSTAGRAM_PUBLISH_ENABLED") == "1")}
 
     @app.get("/api/integrations/instagram/messages")
     def inbox(db: Db, user: Patron) -> list[dict[str, object]]:

@@ -1,5 +1,20 @@
 # Devam noktası
 
+AKTİF SOCIAL-MEDIA-01: kullanıcı sosyal medya bölümünü canlı açmamızı istedi;
+AI otomatik DM ve butikai.app konuları asenkron cevapla açık seçildi. Yeni
+backend/social.py, social_api.py, social_dm.py; migration0024, Sosyal Medya
+sekmesi (web/social.*), worker instagram_reply task'ı ve publish tick eklendi.
+SOCIAL_MEDIA_PLAN.md kabul planı. Genel yayın gönderimi hâlâ üretimde kapalı;
+bu kod henüz dağıtılmadı. İlk10 sosyal test, Chromium3 genişlik ve gerçek Nginx
+süreli medya/izolasyon testi geçti; Ruff/mypy49 geçti. Son hedefli paket37/37,
+50,92 sn geçti.
+Gerçek publishing limit GET 0/100 döndü; yayın POST yetkisi henüz denenmedi.
+Tam CI/ARM64, imzalı paket, yedek/rollout, yeni public Nginx reload, yeni env
+(INSTAGRAM_PUBLISH_ENABLED=1, SOCIAL_PUBLIC_ORIGIN), web+worker IG sırları,
+dm_auto/publishing DB ayarı ve gerçek yeni DM/ilk gönderi kabulü bekliyor.
+Eski testler dm_enabled_at nedeniyle otomatik yeniden yanıtlanmaz. 25 günlük
+AI sınırı, mevcut şirket/provider/Atlas bütçesi ve acil durdurma korunur.
+
 3 Aralık 2026 SON GÖNDERİM: kullanıcı somut tek test yanıtını açıkça onayladı.
 id=2 "merhaba test" alıcısına yalnız bir API POST yapıldı; Meta message_id verdi,
 DB reply_status=sent. Metin: "Merhaba! Test mesajın ulaştı; Instagram bağlantımız

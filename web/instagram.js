@@ -21,7 +21,7 @@
       const [config, messages] = await Promise.all([api(""), api("/messages")]);
       if (!active || own !== generation) return;
       note.textContent = config.configured
-        ? `Yapılandırma hazır · Hesap ${config.account_id} · ${config.send_enabled ? "Patron onayıyla yanıt açık" : "Gönderim kapalı"}. Otomatik yanıt ve içerik yayını henüz açık değil.`
+        ? `Yapılandırma hazır · Hesap ${config.account_id} · ${config.send_enabled ? "Patron onayıyla yanıt açık" : "Gönderim kapalı"}. AI yanıt: ${config.automatic_replies ? "açık" : "kapalı"}. İçerik yayını: ${config.publishing_enabled ? "açık" : "kapalı"}.`
         : "Instagram yapılandırması bekleniyor. Token ve uygulama sırrı yalnız sunucuda saklanır.";
       const refresh = el("button", "Gelen kutusunu yenile");
       refresh.type = "button";

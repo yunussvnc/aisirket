@@ -531,3 +531,17 @@ Yerel test kaynakları temizlendi.
 - Üretim salt okunur kontrol: d522d38, mevcut 443 Serve tailnet-only, şirket 1,
   Instagram token/App Secret/verify token yapılandırılmamış. Yeni canlı değişim,
   Meta challenge/abonelik, gerçek DM/AI veya içerik yayın kabulü YAPILMADI.
+# SOCIAL-MEDIA-01 — hazırlık, kısmi kabul
+
+- İlk sosyal PostgreSQL paketi10/10 (35,80 sn); Instagram ile önceki koşu30
+  geçti/1 yanlış test beklentisi (oturumlu ../ URL normalleştirmesi) düzeltildi.
+- Chromium3 genişlik: upload/create/edit, güvenli metin/XSS, iptal/onay,
+  AI ayarı, Atlas içerik planı, Instagram history ve logout geçti; API sahte.
+- Gerçek izole Nginx: media GET/HEAD, media POST403, özel yollar404 ve verify
+  token log koruması geçti. İlk regex tırnaksızlığı başlatma testinde bulundu,
+  tırnaklanınca geçti. Yerel test kaynakları temizlendi.
+- Ruff ve49 backend dosyasında mypy geçti; son sosyal/Instagram/WhatsApp paketi
+  37/37,50,92 sn geçti (AI çalışırken kapatma ve araçsız içerik planı dahil).
+- Gerçek Meta content_publishing_limit GET başarılı: quota_usage0, total100,
+  duration86400. Bu, gerçek yayın POST başarısı yerine geçmez.
+- Yeni sürüm için tam CI/ARM64 ve canlı uygulama henüz yapılmadı.

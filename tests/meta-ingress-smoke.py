@@ -21,6 +21,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200); self.end_headers(); self.wfile.write(b'upstream')
     def do_POST(self):
         self.send_response(204); self.end_headers()
+    def do_HEAD(self):
+        self.send_response(200); self.end_headers()
     def log_message(self, *args): pass
 HTTPServer(('0.0.0.0', 8000), Handler).serve_forever()
 """
@@ -43,6 +45,16 @@ HTTPServer(('0.0.0.0', 8000), Handler).serve_forever()
             raise AssertionError("Webhook proxy did not become ready")
         with urllib.request.urlopen(urllib.request.Request(base + "/webhooks/instagram", data=b"{}"), timeout=3) as response:
             assert response.status == 204
+        media = base + "/public/social-media/" + "a" * 64
+        with urllib.request.urlopen(media, timeout=3) as response:
+            assert response.read() == b"upstream"
+        with urllib.request.urlopen(urllib.request.Request(media, method="HEAD"), timeout=3) as response:
+            assert response.status == 200
+        try:
+            urllib.request.urlopen(urllib.request.Request(media, data=b"blocked"), timeout=3)
+            raise AssertionError("Public media allowed POST")
+        except urllib.error.HTTPError as error:
+            assert error.code == 403
         for path in ["/", "/api/integrations/instagram", "/api/organization", "/docs", "/assets/app.js",
                      "/webhooks/instagram/", "/webhooks/instagram/../api/session"]:
             try:
