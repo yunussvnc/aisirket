@@ -394,6 +394,26 @@ sender gate=auto_send_off. İlk canlı ölçümde keşif done, enrich running;
 sent/approved/queued/replies 0. Gerçek müşteri mesajı gönderilmedi.
 evren.env özeti önce/sonra aynı (309d4b1976bb7fbe7278b4ece818d5bbb1adee0e2af5690cc086d2f0ac6c2872).
 
+Canlı takip: tüm dört aşama (research/enrich/draft/report) done; 9 Atlas onaylı
+taslak kuyrukta, sent=0. Sender gate hâlâ auto_send_off; iki servis restart=0.
+
+## Demo kalite adayı (2 Aralık 2026)
+
+- İzole PostgreSQL 17 + Python 3.12: **65 passed**, 72,46 saniye, mevcut uyarı 1.
+  Demo HTML/API/ZIP, site yenileme, Meta hazırlık ve iş gücü regresyonları.
+- Önceki saf testlerde 17 passed; ilk yeni güvenlik testindeki üç hata,
+  kaçışlı kullanıcı metnini regex ile gerçek src özniteliği sayan testten çıktı;
+  HTMLParser ile gerçek etiket/öznitelik kontrolüne düzeltildi.
+- Chromium: sekiz sektör demosu ve sekiz site görünümü × 360/768/1440 px:
+  48 ölçümde yatay taşma/kırık bölüm bağlantısı yok. Sekiz demoda geçersiz
+  telefon, metinden HTML çalışmaması, talep, saat doluluğu, değişiklik, iptal,
+  WhatsApp konuşması, geç onay çakışması, sıfırlama geçti. Restoran menü filtresi
+  geçti. Sayfa yürütme hatası 0. Tekrarlanabilir test CI'ın iki mimarisine eklendi.
+- Masaüstü restoran/berber/güzellik/genel ve mobil güzellik görüntüleri gözle
+  incelendi; tasarım rengi, tipografi ve sektör çizimleri ayrıştırıldı.
+- Gerçek Meta isteği/müşteri mesajı yok. Adaptör kapalı; canlı webhook/kuyruk ve
+  takvim tamamlanmadı. Tam CI sonucu aday PR'da beklenecek.
+
 - Aday: `2474944a26dfd85f37e5fa0c43f88d57d91be9cf`, PR #24.
 - Kabul: zamanlama talimatı güncel; gönderim varsayılan kapalıyken keşif,
   zenginleştirme, taslak, Atlas kural denetimi, IMAP ve rapor çalışır. Bekleyen

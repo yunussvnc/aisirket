@@ -19,7 +19,7 @@ from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
 from backend import schedules, tools
-from backend.demo import DemoTemplate, render_demo, zip_demo
+from backend.demo import DemoTemplate, demo_csp, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
 from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
 from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Meeting, Operations, Opportunity, OutreachDraft, Proposal, ProviderUsage, Task, User
@@ -513,7 +513,7 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
     @app.get("/api/businesses/{business_id}/demo", response_class=HTMLResponse)
     def preview_demo(business_id: int, template: DemoTemplate, db: Db, user: Patron) -> HTMLResponse:
         return HTMLResponse(business_demo(db, user.company_id, business_id, template), headers={
-            "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+            "Content-Security-Policy": demo_csp(),
             "Cache-Control": "private, no-store",
         })
 

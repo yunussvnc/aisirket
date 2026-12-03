@@ -1,5 +1,15 @@
 # Devam noktası
 
+DEMO-QUALITY-02 adayı: sekiz sektör demosu + sekiz statik yenileme, sabit hash
+ile izinli demo JS'i (opaque sandbox, connect/form kapalı), ortak örnek saat
+takvimi, randevu değişiklik/iptal ve WhatsApp örnek konuşması. Dış siteden
+üretilen yenilemelerde JS hâlâ kapalı. Panelden web taslağı/rapor/ZIP hazırlanır;
+eski onaylı HTML kayıtları değiştirilmez. Uzman kalite standardı mevcut profil
+talimatına runtime eklenir; API/profile görünür. Yerel 65 regresyon ve 48 ekran
+ölçümü + sekiz tam akış geçti; tam CI bekliyor. WHATSAPP_READINESS.md gerçek
+Meta entegrasyonunun kalan hesap, callback ve kalıcı takvim/kuyruk işini açıklar.
+Bu demo adayını onaylı ve üretimde açık d522d38 satış sürümüyle karıştırmayın.
+
 2 Aralık 2026 22:55 İstanbul (Codex): Patron açık canlı onay verdi. Satış hattı
 Oracle'da d522d38 ile AÇIK, otomatik müşteri gönderimi KAPALI. 46857049721
 approve-oracle success; attestation doğrulandı. Migration 0022, web/worker aynı

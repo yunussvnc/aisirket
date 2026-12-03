@@ -864,6 +864,7 @@
       section("Sorumluluklar", list(detail.responsibilities, "Tanımlı sorumluluk yok.")),
       section("Araçlar", chips(detail.tools, "cyan", "Tanımlı araç yok.")),
       section("Yasaklı işlemler", chips(detail.forbidden, "red", "Yasaklı işlem tanımlı değil."))];
+    if (detail.delivery_standard) out.push(section("Yazılım teslim standardı", h("p", "", detail.delivery_standard)));
 
     // Patron işlemleri
     const controls = h("div", "wf-section");

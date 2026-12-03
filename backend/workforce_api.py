@@ -10,7 +10,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from backend import department_data, meetings, memory, schedules, tools, workforce
-from backend.agents import HUMAN_ONLY, PermissionDenied, effective_tools, ensure_profiles, require_human
+from backend.agents import HUMAN_ONLY, SOFTWARE_QUALITY, SOFTWARE_ROLES, PermissionDenied, effective_tools, ensure_profiles, require_human
 from backend.workflow import lock_operations
 from backend.models import (
     AgentMemory, AgentMessage, AgentProfile, AgentRun, Department, Employee, Goal, GoalRun, Meeting, MeetingDecision,
@@ -261,6 +261,7 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
             "forbidden": sorted(set(profile.forbidden) | HUMAN_ONLY), "model_preference": profile.model_preference,
             "denied_tools": sorted(tool_id for tool_id in profile.forbidden if tool_id in tools.REGISTRY),
             "daily_token_limit": profile.daily_token_limit, "system_prompt": profile.system_prompt,
+            "delivery_standard": SOFTWARE_QUALITY if employee.role in SOFTWARE_ROLES else None,
         }
 
     @router.get("/agents")

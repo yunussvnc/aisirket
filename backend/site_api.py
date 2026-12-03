@@ -17,7 +17,8 @@ from backend import site_redesign, site_service
 from backend.agents import PermissionDenied, require_human
 from backend.models import Business, Lead, OutreachDraft, SiteAudit, SiteRedesign, User
 
-# Demo önizlemesiyle AYNI korumalı kutu politikası (backend/api.py: preview_demo).
+# Dış site olgularından üretilen yenilemeler betik çalıştırmaz. Etkileşimli örnek
+# demolar ise backend.demo.demo_csp ile yalnız sabit hash'li betiğini çalıştırır.
 SANDBOX_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'"
 
 

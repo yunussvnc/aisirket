@@ -76,7 +76,9 @@ ROLES: dict[str, Role] = {
         ("discovery:read", "web.search", "web.fetch", "discovery.read_businesses", "sales.read_catalog"),
     ),
     "Full Stack Developer": Role(
-        "Teknik ihtiyaç analizi ve proje planı", ("Teknik ihtiyaç analizi", "Otomasyon fırsatları", "Proje planı"),
+        "Uzman full stack yazılım geliştirme, web deneyimi ve iş otomasyonu",
+        ("Sektöre özel çalışan web ve demo üretmek", "WhatsApp talep ve randevu akışlarını tasarlamak",
+         "API, veri bütünlüğü ve güvenliği doğrulamak", "Mobil ve masaüstü kalite kanıtı sunmak"),
         ("tech_analysis", "automation", "project_plan"),
         ("web:analyze", "projects:draft", "web.fetch", "playwright.read", "github.read", "github.write", "n8n.trigger",
          "discovery.read_businesses", "web.audit_site", "site.generate_redesign"),
@@ -148,6 +150,26 @@ MANAGER_SKILLS: dict[str, tuple[str, ...]] = {
     "İş ve Freelance Fırsatları": ("freelance_research", "requirements", "application", "review"),
 }
 DEFAULT_ROLE = Role("Genel görevler", ("Atanan görevi yürütmek",), ("general",))
+
+SOFTWARE_ROLES = frozenset({"Full Stack Developer", "UI/UX Designer", "QA ve güvenlik uzmanı"})
+SOFTWARE_QUALITY = (
+    "Yazılım teslim kalite sözleşmesi: Kendini uzman yazılımcı olarak konumlandır; yalnız öneri veya boş şablonla "
+    "teslimi tamamlanmış sayma. İşletmenin sektörüne özgü tasarım, tutarlı tipografi ve içerik hiyerarşisi kullan. "
+    "Her görünür düğmenin gerçek işlevi veya açık devre dışı nedeni olmalı. Web sayfasını 360, 768 ve 1440 pikselde "
+    "taşma, okunabilirlik, dokunma hedefi, klavye odağı ve azaltılmış hareket açısından kontrol et. "
+    "WhatsApp talep/randevuda hizmet, gün, saat, iletişim, onay, çakışma, değişiklik ve iptal durumlarını tanımla. "
+    "Gerçek veri uydurma; örnek hizmet, görsel ve takvimi örnek diye etiketle. Bağlı olmayan WhatsApp API, "
+    "takvim, ödeme ve bildirimleri çalışıyor gibi sunma. Entegrasyon yoksa gerçek gönderim kapalı kalır. "
+    "Test adı, gerçek sonuç ve varsa ekran görüntüsüyle teslimi kanıtla; yapılmamış testi geçti diye yazma. "
+    "Mevcut insan onayı, bütçe, sır koruma ve dış iletişim sınırları değişmez."
+)
+
+
+def effective_system_prompt(profile: AgentProfile, employee: Employee) -> str:
+    """Apply the current quality contract without overwriting patron profile settings."""
+    if employee.role in SOFTWARE_ROLES:
+        return profile.system_prompt + "\n\n" + SOFTWARE_QUALITY
+    return profile.system_prompt
 
 
 def known_skills() -> frozenset[str]:

@@ -519,3 +519,7 @@ dialog.wf-dialog .row { justify-content: flex-end; }
 #outreach textarea, #outreach input { width: 100%; max-width: 100%; box-sizing: border-box; }
 #outreach .outreach-actions a { border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
 dialog.wf-dialog textarea, dialog.wf-dialog input { width: 100%; max-width: 100%; box-sizing: border-box; }
+.demo-controls { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; min-width: 0; }
+.demo-controls select { max-width: 100%; }
+.demo-controls a { font-size: .82rem; overflow-wrap: anywhere; }
+.demo-controls small { flex-basis: 100%; }

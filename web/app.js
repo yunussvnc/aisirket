@@ -240,26 +240,67 @@ async function loadBusinesses() {
       row.append(element("small", `${finding.evidence} · +${finding.points} puan`));
     }
     const demoControls = element("div", "");
+    demoControls.className = "demo-controls";
     const select = element("select", "");
     select.setAttribute("aria-label", "Demo şablonu");
-    for (const [value, label] of [["restaurant", "Restoran"], ["barber", "Berber"], ["beauty", "Güzellik merkezi"]]) {
+    for (const [value, label] of [["restaurant", "Restoran / kafe"], ["barber", "Berber"], ["beauty", "Güzellik merkezi"],
+      ["dental", "Diş kliniği"], ["veterinary", "Veteriner"], ["wholesale", "Toptancı"], ["clinic", "Klinik"], ["generic", "Genel hizmet"]]) {
       const option = element("option", label);
       option.value = value;
       select.append(option);
     }
+    const category = String(business.category || "").toLocaleLowerCase("tr-TR");
+    select.value = /diş|dental/.test(category) ? "dental" : /veteriner|pet/.test(category) ? "veterinary"
+      : /toptan/.test(category) ? "wholesale" : /berber/.test(category) ? "barber"
+      : /güzellik|kuaför|salon|spa/.test(category) ? "beauty" : /klinik|doktor/.test(category) ? "clinic"
+      : /kafe|cafe|restoran|lokanta|yemek/.test(category) ? "restaurant" : "generic";
     const preview = element("a", "Demo önizle");
     preview.target = "_blank";
     preview.rel = "noopener";
     const download = element("a", "ZIP indir");
+    const automation = element("a", "WhatsApp randevu akışını dene");
+    automation.target = "_blank";
+    automation.rel = "noopener";
     const updateDemo = () => {
       const base = `/api/businesses/${business.id}/demo`;
       preview.href = `${base}?template=${select.value}`;
       download.href = `${base}.zip?template=${select.value}`;
+      automation.href = `${base}?template=${select.value}#whatsapp`;
     };
     select.onchange = updateDemo;
     updateDemo();
-    demoControls.append(select, document.createTextNode(" "), preview, document.createTextNode(" "), download);
+    demoControls.append(select, preview, download, automation);
     row.append(demoControls);
+    row.append(element("small", "Demodaki hizmet ve takvim örnektir. Gerçek WhatsApp mesajı gönderilmez."));
+    const siteResult = element("div", "");
+    siteResult.className = "demo-controls";
+    siteResult.setAttribute("aria-live", "polite");
+    const prepareSite = crmButton("Web sayfası hazırla", async () => {
+      prepareSite.disabled = true;
+      prepareSite.textContent = "Web sayfası hazırlanıyor…";
+      siteResult.replaceChildren(element("small", "İşletmenin mevcut sitesi kontrol ediliyor."));
+      try {
+        const audit = await outreachRequest(`/api/businesses/${business.id}/site-audit`, "POST", {});
+        if (audit.status !== "fetched") throw new Error("Mevcut site okunamadı. Yeni örnek demo için yukarıdaki önizlemeyi kullanın.");
+        const draft = await outreachRequest(`/api/site-audits/${audit.id}/redesign`, "POST", {});
+        const links = [["Web sayfasını önizle", "preview"], ["Kalite raporu", "report"], ["Web sitesi ZIP indir", "export.zip"]].map(([label, suffix]) => {
+          const link = element("a", label);
+          link.href = `/api/site-redesigns/${draft.id}/${suffix}`;
+          link.target = "_blank";
+          link.rel = "noopener";
+          return link;
+        });
+        siteResult.replaceChildren(element("small", "Yeni taslak hazır. Bilgiler mevcut siteden alındı; yayımlanmadan önce kontrol edin."), ...links);
+      } catch (error) {
+        siteResult.replaceChildren(element("small", error.message));
+      } finally {
+        prepareSite.disabled = !business.website;
+        prepareSite.textContent = "Web sayfası hazırla";
+      }
+    });
+    prepareSite.disabled = !business.website;
+    if (!business.website) prepareSite.title = "Mevcut siteden hazırlamak için işletmenin web adresi gerekli. Örnek demo kullanılabilir.";
+    row.append(prepareSite, siteResult);
     if (business.source !== "mock") {
       row.append(crmButton("CRM’e ekle", async () => {
         await crmPost(`/api/leads/${business.id}`);

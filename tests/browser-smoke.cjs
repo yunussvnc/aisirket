@@ -100,7 +100,8 @@ async function run() {
     const mobile = await page.context().newPage();
     await mobile.setViewportSize({ width: 375, height: 800 });
     await mobile.goto(new URL(demoUrl, page.url()).href);
-    await mobile.getByRole("heading", { name: "Dijital menü" }).waitFor();
+    await mobile.getByRole("heading", { name: "Güzel bir sofraya yer açın." }).waitFor();
+    await mobile.locator("#slots button").first().waitFor();
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 375);
     await mobile.close();
     const leadName = "[YEREL TEST] Kafe " + Date.now();

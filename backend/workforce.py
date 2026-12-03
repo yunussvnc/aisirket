@@ -22,7 +22,7 @@ from backend.agent_provider import (
     AgentProvider, AgentRequest, AgentResult, HelpRequest, JsonProvider, JsonResult, MockAgentProvider, PlannedStep,
     Reservation, ReservingProvider, ToolRequest, mock_atlas_plan,
 )
-from backend.agents import effective_tools, ensure_profiles, known_skills, require_human
+from backend.agents import effective_system_prompt, effective_tools, ensure_profiles, known_skills, require_human
 from backend.models import (
     AgentMessage, AgentProfile, AgentRun, AuditEvent, DailyTokenBudget, Department, Employee, Goal, GoalRun, ProviderUsage, Task,
     ToolCall, WorkDependency, WorkItem,
@@ -547,7 +547,8 @@ def execute(engine: Engine, provider: AgentProvider, task_id: int, attempt: int)
         for child in db.scalars(select(WorkItem).where(WorkItem.parent_id == item.id, WorkItem.status == "done")):
             inputs.append(f"[{child.output_source or '?'}] Yardım yanıtı / {child.title}: {child.output or ''}")
         gathered = department_data.gather(db, employee, profile, item.skill)  # yalnız okur; kayıt rezervasyondan sonra
-        request = AgentRequest(employee.name, employee.role, department.name, item.skill, profile.system_prompt,
+        request = AgentRequest(employee.name, employee.role, department.name, item.skill,
+                               effective_system_prompt(profile, employee),
                                goal.instruction, item.instruction, tuple(inputs), profile.model_preference,
                                relevant_memories(db, employee.id, item.instruction),
                                _available_tools(db, run, item, profile), gathered.as_context())
