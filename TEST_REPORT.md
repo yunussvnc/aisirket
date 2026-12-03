@@ -475,6 +475,12 @@ Yerel test kaynakları temizlendi.
   Canlı kabul açık kullanıcı onayı bekliyor. Yerel test konteyneri/ağı temizlendi.
 # INSTAGRAM-LIVE-01 — 3 Aralık 2026, hazırlık/kısmi kabul
 
+- Gerçek gelen DM kabulü: kullanıcı "merhaba test" gönderdi; tam metin eşleşmesi
+  id=2 olarak doğrulandı. received_at 2026-12-03T15:05:42.493Z,
+  stored_at 15:05:45.941829Z (3,45 sn). reply_status=none. Toplam kayıt2;
+  diğer kişilerin içeriği gösterilmedi. Meta callback active=true, messages v27.0
+  ve hesap aboneliği açık. Gönderimler kapalı; gerçek yanıt/AI kabulü hâlâ yok.
+
 - Son kabul: onaylı workflow 47128735606, SHA 0018775. 764 test +155 alt kontrol
   581,28 sn, Ruff/mypy46; standart/ARM64 panel, 16 demo/site ve Instagram Chromium,
   gerçek izole Nginx allowlist/log testi, ARM64 rollout/backup/rollback provası geçti.

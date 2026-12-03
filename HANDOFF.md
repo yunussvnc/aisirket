@@ -1,5 +1,13 @@
 # Devam noktası
 
+3 Aralık 2026 18:05 İstanbul GÜNCEL: kullanıcı test DM'sini gönderdi ve Oracle'da
+tam "merhaba test" eşleşmesi id=2 olarak bulundu. received_at=15:05:42.493 UTC,
+stored_at=15:05:45.941829 UTC; reply_status=none. Instagram toplam kayıt2;
+diğer mesaj içerikleri okunmadı/gösterilmedi. Meta app callback aktif/messages
+v27.0 ve hesap aboneliği açık; gerçek gelen DM kabulü TAMAM. Yanıt/Atlas/AI ve
+WhatsApp/otomatik içerik yayını henüz tamamlanmadı. Gönderim kapalı onayı sürer;
+tek test yanıtı için somut metin ve aynı test alıcısıyla ayrı patron onayı gerekir.
+
 3 Aralık 2026 SON DURUM: 00187754e3b543df83df39746a957da602a14e8e Oracle'da
 çalışıyor. Patron, önceki auto-review reddinden sonra spesifik canlı kurulumu
 açıkça onayladı. CI 47128735606 tamamı success: 764 test+155 alt kontrol, Ruff,

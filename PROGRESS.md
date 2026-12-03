@@ -1,5 +1,13 @@
 # İlerleme
 
+- 3 Aralık 2026 18:05 İstanbul: gerçek Instagram gelen DM kabulü geçti.
+  Kullanıcı "merhaba test" gönderdi; aynı metin id=2 olarak 15:05:42.493 UTC
+  gönderim / 15:05:45.941829 UTC kalıcı kayıt ile doğrulandı (yaklaşık 3,45 sn).
+  Toplam iki Instagram kaydı var; yalnız kullanıcının bildirdiği test metni
+  sorgulandı, diğer içerikler gösterilmedi. reply_status=none, gönderimler hâlâ
+  kapalı. Meta callback aktif/messages v27.0 ve hesap aboneliği açık. Gerçek
+  yanıt gönderimi ve Atlas/AI taslak kabulü henüz yapılmadı.
+
 - 3 Aralık 2026: INSTAGRAM-LIVE-01 sunucu kabulü tamam, Meta/gerçek DM kabulü açık.
   Patron, otomatik onay reddi sonrasında 0018775 Oracle dağıtımı + yedek + sır
   kurulumu + yalnız webhook Funnel açılışını açıkça onayladı. 47128735606 koşusu
