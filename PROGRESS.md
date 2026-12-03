@@ -1,5 +1,17 @@
 # İlerleme
 
+- 3 Aralık 2026: META-PUBLIC-01 araştırma/hazırlık kabulü tamamlandı; canlı
+  uygulama kısmi/açık. Resmî WhatsApp Cloud API/Coexistence, Instagram Login,
+  mesaj pencereleri, kendi hesap/üçüncü taraf App Review ayrımı ve 1 Ekim 2026
+  tarihli fiyat kuralları doğrulandı. Genel pazarlama sayfasındaki ücretsiz
+  servis anlatımı yerine güncel geliştirici fiyat belgesi esas alındı.
+  Mevcut Nginx/Compose ve kapalı WhatsApp adaptörü incelendi; genel webhook,
+  Instagram OAuth/adapter, kalıcı olay kuyruğu ve randevu eksikleri kaydedildi.
+  Öneri: önce kendi hesap pilotu, genel site/demo/callback ve korumalı panel.
+  META_PUBLIC_LAUNCH_PLAN.md somut aşama ve kabulleri içerir. Alan adı,
+  Instagram hesabı, numara yolu/kapsam soruldu; cevap bekliyor. DNS, hesap,
+  ödeme, üretim veya müşteri gönderimi değişmedi; yeni test koşusu iddiası yok.
+
 - 3 Aralık 2026 (Codex): DEMO-QUALITY-02 kod/test/main kabulü geçti. PR #25
   dddfaa70a041802279bf6147f1165e3c54ab1137 ile main'e birleşti; uygulama
   ağacı testli c07361c ile aynı. 46961681462 koşusunda 743 test + 155 alt

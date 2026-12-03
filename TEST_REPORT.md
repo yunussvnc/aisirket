@@ -378,6 +378,18 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
 
 # Satış hattı doğrulaması — 2 Aralık 2026 (Codex)
 
+## Meta/genel yayın araştırma kabulü — 3 Aralık 2026
+
+Gerçek işlem: resmî Meta başlangıç, Coexistence, Instagram Login/mesajlaşma/
+App Review/OAuth ve tarihli fiyat belgeleri; Cloudflare Tunnel belgeleri okundu.
+Repo PROGRESS/HANDOFF/TASKS/WHATSAPP_READINESS, Nginx ve üretim Compose
+incelendi. Hesap bağlayıcı aramasında uygun DM kurulum aracı bulunmadı.
+META_PUBLIC_LAUNCH_PLAN.md kaynakları ve mevcut kod eksiklerini ayırır.
+Doğrulama: Markdown değişiklikleri için git diff --check. Bu çalışma
+yazılım testi veya canlı entegrasyon kabulü değildir. DNS, hesap, ödeme,
+üretim ayarı ve gerçek mesaj değiştirilmedi. Önceki 743 test bu araştırmanın
+test sonucu olarak tekrar kullanılmadı.
+
 Canlı kabul güncellemesi (22:55 İstanbul): patron açık onay verdi; önceki
 otomatik inceleme engeli bu onayla giderildi. Onaylı iş akışı
 [46857049721](https://github.com/yunussvnc/aisirket/actions/runs/46857049721)

@@ -1,5 +1,20 @@
 # Devam noktası
 
+3 Aralık 2026: patron WhatsApp ve Instagram bağlantısını araştırıp sistemi
+internete açma hazırlığını istedi. META_PUBLIC_LAUNCH_PLAN.md resmî kaynaklı
+planı ve kabul kapılarını içerir. Asenkron sorular: önce kendi hesapları mı /
+müşteri hesapları da mı; alan adı ve Instagram @ hesabı; mevcut WhatsApp
+Business numarası korunacak mı / yeni numara mı. Cevaplar henüz yok.
+İlk etap için kendi hesap pilotu önerildi. Hesap/DNS/ödeme/üretim değiştirilmedi.
+Mevcut adaptör ve oturumluk demo gerçek kalıcı otomasyon değildir. Instagram
+Login'de Facebook Sayfası şart değil; başkalarının hesapları Advanced Access/
+App Review gerektirir. WhatsApp mevcut numara korunacaksa resmî Coexistence
+uygunluğu kontrol edilir; eski hesap silinmez. Güncel geliştirici fiyat belgesi
+1 Ekim 2026'dan itibaren servis mesajlarında aylık ilk 1000/numara ücretsiz,
+sonrası ücretli diyor; eski genel pazarlama sayfası esas alınmaz. Kesin tarife
+hesap para birimine göre yeniden alınır. Yeni yayın domain/hesap kararlarına
+bağlı; mevcut müşteri gönderimi kapalı ayarı değişmedi.
+
 3 Aralık 2026: PR #25 main'e dddfaa7 ile birleşti. Tam CI 46961681462:
 743 test + 155 alt kontrol, Ruff, 44 dosyada mypy; ana panel ve 16 demo/site
 görünümünün Chromium kabulü standart/ARM64'te geçti. Yeni demo ve uzman teslim
