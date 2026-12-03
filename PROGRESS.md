@@ -1,5 +1,17 @@
 # İlerleme
 
+- 3 Aralık 2026 (Codex): DEMO-QUALITY-02 kod/test/main kabulü geçti. PR #25
+  dddfaa70a041802279bf6147f1165e3c54ab1137 ile main'e birleşti; uygulama
+  ağacı testli c07361c ile aynı. 46961681462 koşusunda 743 test + 155 alt
+  kontrol, Ruff, mypy (44 dosya), iki mimaride ana panel ve demo Chromium
+  kabulü geçti. Standart iş 13m45s; ARM64 3m27s. Yerel panelde uzman standardı,
+  sekiz şablon, doğru kategori ve web taslağı/rapor/ZIP akışı kontrol edildi
+  (son akışta API cevapları sahte); bağımsız API regresyonları da geçti.
+  Offline ZIP'te talep ve yenilemede örnek verinin silinmesi doğrulandı.
+  Yeni demo/uzman rolü sürümü üretime dağıtılmadı; açık canlı onay bekliyor.
+  Üretimdeki satış hattı d522d38, otomatik gönderim kapalı. 9 onaylı taslak
+  bekliyor, gönderim 0; dört aşama done ve akşam raporu teslimi true görüldü.
+
 - 2 Aralık 2026 (Codex): DEMO-QUALITY-02 kod adayı hazır. Sekiz sektör demosu
   (restoran, berber, güzellik, diş, veteriner, toptancı, klinik, genel) ve sekiz
   olgu tabanlı yenileme görünümü eklendi. Form/WhatsApp örnek akışı aynı saat

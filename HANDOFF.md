@@ -1,5 +1,15 @@
 # Devam noktası
 
+3 Aralık 2026: PR #25 main'e dddfaa7 ile birleşti. Tam CI 46961681462:
+743 test + 155 alt kontrol, Ruff, 44 dosyada mypy; ana panel ve 16 demo/site
+görünümünün Chromium kabulü standart/ARM64'te geçti. Yeni demo ve uzman teslim
+standardı henüz üretimde DEĞİL; yeni açık canlı onay bekliyor. Önceki onay,
+üretimdeki d522d38 satış sürümü içindi. İndirilebilir teslim:
+artifacts/demo-quality/index.html ve isletme-demolari.zip (8 bağımsız demo).
+ZIP SHA256 63fe5a9bcbe42df33efd0ddb4e4e4c4d9a9860b7a6d7ace14e0d3dc0d1a21d96.
+Yerel test konteyner/ağları ve preview sunucusu temizlendi. .claude/ korunuyor.
+Gerçek WhatsApp API hesabı, callback, kalıcı kuyruk/takvim ayrı açık fazdır.
+
 DEMO-QUALITY-02 adayı: sekiz sektör demosu + sekiz statik yenileme, sabit hash
 ile izinli demo JS'i (opaque sandbox, connect/form kapalı), ortak örnek saat
 takvimi, randevu değişiklik/iptal ve WhatsApp örnek konuşması. Dış siteden

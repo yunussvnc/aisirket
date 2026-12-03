@@ -399,6 +399,23 @@ taslak kuyrukta, sent=0. Sender gate hâlâ auto_send_off; iki servis restart=0.
 
 ## Demo kalite adayı (2 Aralık 2026)
 
+Son kabul (3 Aralık 2026): [46961681462](https://github.com/yunussvnc/aisirket/actions/runs/46961681462)
+temiz tam koşuda **743 passed, 155 subtests passed**, 563,26 saniye; mevcut
+uyarı 1. Ruff ve mypy 44 dosyada başarılı. Standart iş 13m45s, ARM64 3m27s;
+iki mimaride ana panel smoke ve yeni demo kalite betiği geçti. PR #25 main'e
+dddfaa70a041802279bf6147f1165e3c54ab1137 olarak birleşti. Yeni demo sürümünün
+canlı dağıtımı henüz yapılmadı.
+
+Yerel gerçek panel: Mert profilinde Yazılım teslim standardı görünür; sekiz
+şablon; diş kliniğine dental seçimi; WhatsApp demo bağlantısı; web taslağı,
+rapor ve ZIP bağlantıları doğrulandı. Web hazırlama UI akışındaki iki API
+cevabı sahteydi; backend gerçek davranışı ayrı PostgreSQL/MockTransport testinde
+doğrulandı. Panel 390 px'te taşmıyor. Offline file:// ZIP çıktısında randevu
+oluşturma ve yenilemede örnek verinin silinmesi geçti. Sekiz sektörün vitrinleri
+gözle incelendi. Teslim ZIP'i 77452 byte, SHA256:
+63fe5a9bcbe42df33efd0ddb4e4e4c4d9a9860b7a6d7ace14e0d3dc0d1a21d96.
+Yerel test kaynakları temizlendi.
+
 - İzole PostgreSQL 17 + Python 3.12: **65 passed**, 72,46 saniye, mevcut uyarı 1.
   Demo HTML/API/ZIP, site yenileme, Meta hazırlık ve iş gücü regresyonları.
 - Önceki saf testlerde 17 passed; ilk yeni güvenlik testindeki üç hata,
