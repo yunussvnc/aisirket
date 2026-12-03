@@ -1,5 +1,23 @@
 # İlerleme
 
+- 3 Aralık 2026: INSTAGRAM-LIVE-01 sunucu kabulü tamam, Meta/gerçek DM kabulü açık.
+  Patron, otomatik onay reddi sonrasında 0018775 Oracle dağıtımı + yedek + sır
+  kurulumu + yalnız webhook Funnel açılışını açıkça onayladı. 47128735606 koşusu
+  764 test + 155 alt kontrol (581,28 sn), Ruff/mypy 46, standart/ARM64 panel,
+  demo/Instagram Chromium ve Nginx allowlist ile geçti; onaylı/imzalı artifact
+  15734368440 (106518020 bayt) doğrulanıp resmi rollout ile kuruldu.
+  Web/worker 0018775, restart 0; migration 0023, yeni DB
+  aisirket_r_00187754e3b5_1796309607. Önceki DB/imaj saklandı; root:root:600
+  yedek /var/backups/aisirket/instagram-before-20261203T145205Z/postgres.dump.
+  443 panel tailnet-only; 8443 Funnel yalnız /webhooks/instagram için açık.
+  Genel DNS IPv4'e zorlanmış gerçek TLS kontrolü: challenge 200, yanlış token/
+  imza 403, imzalı boş olay 200, altı özel yol 404. Oracle'dan gerçek Meta hesabı
+  ve yerelden App Secret doğrulandı. Instagram/satış gönderimleri kapalı;
+  9 approved taslak, sent 0; Instagram mesaj sayısı 0. EVREN hash'i korundu.
+  Kullanıcı Meta'da 3. Configure webhooks adımında; Callback URL/verify token,
+  messages alanı ve hesap aboneliği henüz tamamlanmadı. Gerçek Meta DM/yanıt ve
+  AI taslak sonucu kabulü yok. Geçici sır aktarım dosyaları temizlenir/temizlendi.
+
 - 3 Aralık 2026: Kullanıcının yeni ekranı Birleşik Giriş (Unified Login) gösterdi.
   Adaptör sabit hostları ayıracak şekilde güncellendi: unified varsayılanı
   graph.facebook.com, eski instagram modu graph.instagram.com. Gerçek salt okunur

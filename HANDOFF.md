@@ -1,5 +1,28 @@
 # Devam noktası
 
+3 Aralık 2026 SON DURUM: 00187754e3b543df83df39746a957da602a14e8e Oracle'da
+çalışıyor. Patron, önceki auto-review reddinden sonra spesifik canlı kurulumu
+açıkça onayladı. CI 47128735606 tamamı success: 764 test+155 alt kontrol, Ruff,
+mypy46, iki mimaride panel/demo/Instagram Chromium, Nginx testi ve imzalı artifact.
+DB 0023, web/worker aynı SHA restart0; eski DB/imaj ve korumalı yedek saklı.
+Yedek: /var/backups/aisirket/instagram-before-20261203T145205Z (root-only).
+Instagram/satış gönderimleri KAPALI, satış hattı açık, 9 approved/0 sent.
+Yeni demo/uzman kodu da bu dağıtımla taşındı; canlı görsel kontrol ayrıca yapılmadı.
+Gerçek butikai.app tokeni + App Secret doğrulandı; sunucu production.env root600.
+Sırlar Git/sohbette yok. Yerel .venv/instagram-pilot.env kullanıcı ACL'siyle korunur.
+443 panel tailnet-only kalır; 8443 Funnel aktif, yalnız webhook geçer.
+Callback: https://aisirket.tail307546.ts.net:8443/webhooks/instagram
+Genel DNS/public IPv4 ve geçerli TLS ile challenge/imza/özel yol kabulü geçti.
+Kullanıcı son ekranında Meta 3.Configure webhooks bölümünü henüz açmamış.
+Sıradaki MANUEL adım: bu Callback + dosyadaki META_WEBHOOK_VERIFY_TOKEN ile Verify
+and save, messages alanı. Sonra butikai.app hesabının Webhook Subscription'ı On;
+ya da desteklenen hesap /subscribed_apps API işlemi. App seviyesinde webhook
+oluşturma Graph API'de desteklenmez, Dashboard gerekir (resmi /app/subscriptions
+belgesindeki Limitations). App Secret doğrulamasında Instagram subscriptions=[].
+Ardından izinli başka test hesabından gerçek DM ve DB/panel kabulü gerekir.
+Otomatik yanıt, Reels yayını ve WhatsApp canlı otomasyonu hâlâ bu fazda yok.
+Gönderim açma onayı alınmadı; mevcut onay açıkça gönderimleri kapalı tutuyor.
+
 3 Aralık güncelleme: Meta ekranı Unified Login; kodda INSTAGRAM_API_MODE=unified
 varsayılanı graph.facebook.com kullanır, instagram modu ayrıca desteklenir.
 Gerçek token salt okunur kimlik çağrısında butikai.app / 17841441636441056 doğrulandı.

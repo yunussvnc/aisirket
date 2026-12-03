@@ -1,5 +1,26 @@
 # Instagram bağlantısı: kendi hesap pilotu
 
+## Canlı durum — 3 Aralık 2026
+
+Patronun açık onayıyla 0018775 Oracle'a dağıtıldı; migration 0023, web/worker
+aynı sürüm, restart0. CI 47128735606 tamamı geçti: 764 test +155 alt kontrol,
+Ruff/mypy, iki mimaride tarayıcı ve üretim provası. Korunan yedek:
+`/var/backups/aisirket/instagram-before-20261203T145205Z`.
+
+**Çalışan Callback URL:** `https://aisirket.tail307546.ts.net:8443/webhooks/instagram`
+
+Genel DNS IPv4 adresine zorlanarak (MagicDNS kullanılmadan) TLS, doğru challenge
+200, yanlış token/imza403, imzalı boş bildirim200 ve altı özel yol404 doğrulandı.
+443 yönetim paneli tailnet-only kalır. Funnel8443 yalnız webhook'u geçirir.
+Gönderimler kapalı; Meta uygulama callback/messages kaydı ve hesap aboneliği henüz
+yapılmadı; gerçek mesaj0. Aşağıdaki aday/kurulum adımları bu kurulumun geçmiş
+prosedürüdür. Yeniden kurulum için açık canlı kapsam/onay ve yedek gereklidir.
+
+**Kalan Meta adımı:** 3.Configure webhooks'u aç, bu Callback ve korumalı yerel
+env dosyasındaki verify token ile doğrula/kaydet; messages seç, ardından hesap
+Webhook Subscription'ı aç. App seviyesinde webhook oluşturma Graph API tarafından
+desteklenmez; Dashboard kullanılır. Hesap /subscribed_apps ayrı bir işlemdir.
+
 Güncel seçim: kullanıcının 3 Aralık ekranı **Birleşik Giriş / Unified Login**.
 Resmî API'ye yapılan salt okunur gerçek kimlik çağrısında `butikai.app` ve
 `17841441636441056` doğrulandı. Bu nedenle `INSTAGRAM_API_MODE=unified` ve
@@ -72,7 +93,8 @@ sudo tailscale funnel --bg --https=8443 http://127.0.0.1:8091
 Aday Callback URL:
 `https://aisirket.tail307546.ts.net:8443/webhooks/instagram`
 
-Bu henüz çalışan/doğrulanmış bir adres DEĞİLDİR. Funnel tailnet politikası ve
+Bu adres canlı durumda yukarıdaki testlerden GEÇTİ; Meta Dashboard doğrulaması
+henüz YAPILMADI. Yeniden kurulumda Funnel tailnet politikası ve
 tarayıcıdan kullanıcı onayı isteyebilir. Meta'nın bu portlu URL'yi doğrulaması gerçek
 kabul koşuludur. Kabul edilmezse özel alan adında 443 veya 443'te sadece public
 geçit ve panelin özel başka porta alınması ayrıca planlanır. Tüm panel doğrudan

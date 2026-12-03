@@ -475,6 +475,27 @@ Yerel test kaynakları temizlendi.
   Canlı kabul açık kullanıcı onayı bekliyor. Yerel test konteyneri/ağı temizlendi.
 # INSTAGRAM-LIVE-01 — 3 Aralık 2026, hazırlık/kısmi kabul
 
+- Son kabul: onaylı workflow 47128735606, SHA 0018775. 764 test +155 alt kontrol
+  581,28 sn, Ruff/mypy46; standart/ARM64 panel, 16 demo/site ve Instagram Chromium,
+  gerçek izole Nginx allowlist/log testi, ARM64 rollout/backup/rollback provası geçti.
+  Artifact 15734368440 (106518020 bayt), checksum ve GitHub provenance doğrulanıp
+  Oracle'a kuruldu. Yerel ilk tam paket 758+155, 1150,85 sn; güncel 25 hedefli
+  test de geçti. İlk edfe44d CI 47126765516 758+155 ile success.
+- Açık patron onayı sonrası root-only DB/config yedeği alındı; 0018775, 0023,
+  yeni DB aisirket_r_00187754e3b5_1796309607; web/worker aynı SHA, restart0,
+  running. Worker ayrı healthcheck alanına sahip olmadığından kontrol scriptindeki
+  ilk şablon okuması düzeltildi; servis/migration/hesap/TLS/yedek kontrolleri geçti.
+- İlk public Nginx açılışında curl56 (hazır olmadan bağlantı) görüldü; bekleyen
+  kontrolle tekrar geçti. Genel IPv4 DNS + TLS üzerinden challenge200,
+  yanlış token/imza403, imzalı boş payload200, altı özel yol404. 443 Serve özel,
+  8443 Funnel sadece webhook. Uygulama/verify sırları loga veya Git'e yazılmadı.
+- Gerçek Meta tokeni butikai.app hesabını doğruladı; App Secret resmi salt okunur
+  uygulama abonelik sorgusuyla doğrulandı. App Instagram subscriptions=[];
+  Meta Dashboard kurulumu halen bekliyor. Gerçek DM/yanıt/AI sonucu kabulü YOK.
+- Sunucu production.env ve DB yedeği root:root:600; eski DB/imaj saklı,
+  Instagram/satış gönderimleri kapalı; satış9approved/0sent, Instagram mesaj0.
+  EVREN SHA256 309d4b1976bb7fbe7278b4ece818d5bbb1adee0e2af5690cc086d2f0ac6c2872 korundu.
+
 - Son ekran Unified Login olduğu için sabit host/mode ayrımı eklendi. Gerçek
   salt okunur Graph Facebook kimlik çağrısı butikai.app / 17841441636441056
   hesabını doğruladı; sırlar gösterilmedi. Bu mesaj gönderme izni/teslim testi değildir.
