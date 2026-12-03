@@ -1,4 +1,4 @@
-"""Single owned-account Instagram Login adapter. No OAuth secrets in browser/DB."""
+"""Owned-account Unified/Instagram Login adapter. No OAuth secrets in browser/DB."""
 
 import hashlib
 import hmac
@@ -28,6 +28,7 @@ class Settings:
     app_secret: str = field(default="", repr=False)
     verify_token: str = field(default="", repr=False)
     graph_version: str = "v27.0"
+    api_mode: str = "unified"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -38,13 +39,23 @@ class Settings:
                    os.getenv("INSTAGRAM_ACCESS_TOKEN", "").strip(),
                    os.getenv("META_APP_SECRET", "").strip(),
                    os.getenv("META_WEBHOOK_VERIFY_TOKEN", "").strip(),
-                   os.getenv("INSTAGRAM_GRAPH_VERSION", "v27.0").strip())
+                   os.getenv("INSTAGRAM_GRAPH_VERSION", "v27.0").strip(),
+                   os.getenv("INSTAGRAM_API_MODE", "unified").strip())
 
     @property
     def ready(self) -> bool:
+        return self.token_ready and len(self.app_secret) >= 16 and len(self.verify_token) >= 32
+
+    @property
+    def token_ready(self) -> bool:
         return bool(self.enabled and self.company_id > 0 and ID.fullmatch(self.account_id)
-                    and self.access_token and len(self.app_secret) >= 16 and len(self.verify_token) >= 32
-                    and re.fullmatch(r"v\d{1,3}\.\d{1,2}", self.graph_version))
+                    and self.access_token
+                    and re.fullmatch(r"v\d{1,3}\.\d{1,2}", self.graph_version)
+                    and self.api_mode in {"unified", "instagram"})
+
+    @property
+    def graph_host(self) -> str:
+        return "graph.facebook.com" if self.api_mode == "unified" else "graph.instagram.com"
 
 
 @dataclass(frozen=True)
@@ -120,7 +131,7 @@ def send_reply(settings: Settings, incoming: Incoming, text: str, client: httpx.
     if not ID.fullmatch(incoming.sender_id) or not 1 <= len(text.strip().encode()) <= 1000:
         raise InstagramError("invalid_reply")
     try:
-        response = client.post(f"https://graph.instagram.com/{settings.graph_version}/{settings.account_id}/messages",
+        response = client.post(f"https://{settings.graph_host}/{settings.graph_version}/{settings.account_id}/messages",
                                headers={"Authorization": "Bearer " + settings.access_token},
                                json={"recipient": {"id": incoming.sender_id}, "message": {"text": text.strip()}},
                                timeout=10, follow_redirects=False)
@@ -138,3 +149,30 @@ def send_reply(settings: Settings, incoming: Incoming, text: str, client: httpx.
     except (ValueError, KeyError, TypeError):
         pass
     raise InstagramError("delivery_unknown")
+
+
+def check_account(settings: Settings, client: httpx.Client) -> str:
+    """Read-only token/account test; never expose provider response or follow its links."""
+    if not settings.token_ready:
+        raise InstagramError("not_configured")
+    suffix = "me/assigned_instagram_accounts" if settings.api_mode == "unified" else "me"
+    fields = "id,username" if settings.api_mode == "unified" else "user_id,username"
+    try:
+        response = client.get(f"https://{settings.graph_host}/{settings.graph_version}/{suffix}",
+                              params={"fields": fields}, headers={"Authorization": "Bearer " + settings.access_token},
+                              timeout=10, follow_redirects=False)
+    except httpx.HTTPError:
+        raise InstagramError("connection_failed") from None
+    if response.status_code >= 300:
+        raise InstagramError("token_or_permissions_rejected")
+    try:
+        payload = response.json()
+        rows = payload.get("data", [payload])
+        for row in rows:
+            key = "id" if settings.api_mode == "unified" else "user_id"
+            username = row.get("username", "")
+            if str(row.get(key)) == settings.account_id and isinstance(username, str) and re.fullmatch(r"[A-Za-z0-9_.]{1,30}", username):
+                return username
+    except (ValueError, AttributeError, TypeError):
+        raise InstagramError("invalid_account_response") from None
+    raise InstagramError("account_not_granted")

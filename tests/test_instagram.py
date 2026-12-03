@@ -17,7 +17,7 @@ from backend.security import hash_password
 from backend.seed import seed
 
 CONFIG = instagram.Settings(True, False, 1, "17841441636441056", "fake-access-token",
-                            "fake-app-secret-123456", "fake-verification-token-123456789012345")
+                            "fake-app-secret-123456", "fake-verification-token-123456789012345", api_mode="instagram")
 
 
 def notification(mid="mid.1", **patch):
@@ -94,6 +94,39 @@ def test_send_contract_no_redirects_and_utf8_window_limits():
     assert calls[0].headers["authorization"] == "Bearer " + CONFIG.access_token
 
 
+@pytest.mark.parametrize("mode,host,payload", [
+    ("unified", "graph.facebook.com", {"data": [{"id": CONFIG.account_id, "username": "butikai.app"}]}),
+    ("instagram", "graph.instagram.com", {"user_id": CONFIG.account_id, "username": "butikai.app"}),
+])
+def test_login_modes_use_correct_fixed_host_and_identity(mode, host, payload):
+    config = replace(CONFIG, api_mode=mode, send_enabled=True)
+    calls = []
+    def handler(request):
+        calls.append(request)
+        assert request.url.host == host
+        assert CONFIG.access_token not in str(request.url)
+        if request.method == "GET":
+            return httpx.Response(200, json=payload)
+        return httpx.Response(200, json={"message_id": "reply"})
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        # Token verification does not need the webhook secret.
+        assert instagram.check_account(replace(config, app_secret=""), client) == "butikai.app"
+        assert instagram.send_reply(config, instagram.Incoming("mid", "12345", "hi", datetime.now(UTC)), "Hi", client) == "reply"
+    assert calls[0].url.path == ("/v27.0/me/assigned_instagram_accounts" if mode == "unified" else "/v27.0/me")
+    assert not replace(config, api_mode="https://bad.example").ready
+
+
+@pytest.mark.parametrize("code,payload,error", [
+    (302, {}, "token_or_permissions_rejected"), (400, {}, "token_or_permissions_rejected"),
+    (200, {"data": [{"id": "another", "username": "other"}]}, "account_not_granted"),
+    (200, [], "invalid_account_response"),
+])
+def test_identity_errors_are_secret_free(code, payload, error):
+    with httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(code, json=payload))) as client:
+        with pytest.raises(instagram.InstagramError, match=error):
+            instagram.check_account(replace(CONFIG, api_mode="unified"), client)
+
+
 @pytest.mark.parametrize("code,error", [(302, "provider_rejected"), (400, "provider_rejected"),
                                       (429, "delivery_unknown"), (500, "delivery_unknown")])
 def test_provider_errors_never_leak_or_retry(code, error):
@@ -112,7 +145,8 @@ def test_provider_errors_never_leak_or_retry(code, error):
 def env(database, monkeypatch):
     for name, value in {"INSTAGRAM_ENABLED": "1", "INSTAGRAM_SEND_ENABLED": "0", "INSTAGRAM_COMPANY_ID": "1",
                         "INSTAGRAM_ACCOUNT_ID": CONFIG.account_id, "INSTAGRAM_ACCESS_TOKEN": CONFIG.access_token,
-                        "META_APP_SECRET": CONFIG.app_secret, "META_WEBHOOK_VERIFY_TOKEN": CONFIG.verify_token}.items():
+                        "META_APP_SECRET": CONFIG.app_secret, "META_WEBHOOK_VERIFY_TOKEN": CONFIG.verify_token,
+                        "INSTAGRAM_API_MODE": "instagram"}.items():
         monkeypatch.setenv(name, value)
     engine = create_engine(database)
     with Session(engine) as db, db.begin():

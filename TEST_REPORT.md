@@ -475,6 +475,13 @@ Yerel test kaynakları temizlendi.
   Canlı kabul açık kullanıcı onayı bekliyor. Yerel test konteyneri/ağı temizlendi.
 # INSTAGRAM-LIVE-01 — 3 Aralık 2026, hazırlık/kısmi kabul
 
+- Son ekran Unified Login olduğu için sabit host/mode ayrımı eklendi. Gerçek
+  salt okunur Graph Facebook kimlik çağrısı butikai.app / 17841441636441056
+  hesabını doğruladı; sırlar gösterilmedi. Bu mesaj gönderme izni/teslim testi değildir.
+- Güncel hedefli paket 25/25, 15,68 sn; iki giriş modu/kimlik/sabit host, hatalı
+  token/hesap ve gizli hata yanıtları dahil. Ruff/mypy 46 dosya geçti.
+- İlk checkpoint edfe44d CI 47126765516 ARM64 success; standart iş sürüyor.
+
 - `tests/test_instagram.py` + `tests/test_whatsapp_cloud.py`: 19 geçti, 12,38 sn.
   İmza/challenge, boyut ve hatalı payload, hesap/echo/medya filtresi, UTF-8/24 saat,
   gönderim hata kodu/sabit host/yönlendirmeme, DB tekilleştirme/yeniden başlatma,

@@ -1,5 +1,14 @@
 # İlerleme
 
+- 3 Aralık 2026: Kullanıcının yeni ekranı Birleşik Giriş (Unified Login) gösterdi.
+  Adaptör sabit hostları ayıracak şekilde güncellendi: unified varsayılanı
+  graph.facebook.com, eski instagram modu graph.instagram.com. Gerçek salt okunur
+  `/me/assigned_instagram_accounts` çağrısı butikai.app / 17841441636441056 hesabını
+  doğruladı; token ekrana/Git'e yazılmadı. 25 hedefli test 15,68 sn'de geçti;
+  Ruff/mypy geçti. İlk checkpoint edfe44d'nin ARM64 CI işi geçti, tam standart iş
+  sürüyor. Kullanıcı App Secret yerine maskeli alanı kopyalamış olabilir; tam
+  değer için Show düğmesi tarif edildi. Webhook/dağıtım hâlâ yapılmadı.
+
 - 3 Aralık 2026: INSTAGRAM-LIVE-01 kod hazırlığı kısmi kabul. Kullanıcı
   butikai.app hesabını ve Meta token üretimini tamamladığını bildirdi; alan adı yok.
   İmzalı/sınırlı webhook, kalıcı/tekil PostgreSQL gelen kutusu (0023), şirket

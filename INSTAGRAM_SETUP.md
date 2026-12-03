@@ -1,5 +1,10 @@
 # Instagram bağlantısı: kendi hesap pilotu
 
+Güncel seçim: kullanıcının 3 Aralık ekranı **Birleşik Giriş / Unified Login**.
+Resmî API'ye yapılan salt okunur gerçek kimlik çağrısında `butikai.app` ve
+`17841441636441056` doğrulandı. Bu nedenle `INSTAGRAM_API_MODE=unified` ve
+`graph.facebook.com` kullanılır. Eski Instagram Login modu ayrıca desteklenir.
+
 ## Hazır kapsam ve kabul kapıları
 
 - İmzalı `GET/POST /webhooks/instagram`, 256.000 bayt sınırı, yanlış hesap/echo/okundu filtreleri.
@@ -26,15 +31,19 @@ INSTAGRAM_SEND_ENABLED=0
 INSTAGRAM_COMPANY_ID=<gerçek companies.id>
 INSTAGRAM_ACCOUNT_ID=17841441636441056
 INSTAGRAM_GRAPH_VERSION=v27.0
-INSTAGRAM_ACCESS_TOKEN=<Instagram Login ile alınmış Instagram User token>
+INSTAGRAM_API_MODE=unified
+INSTAGRAM_ACCESS_TOKEN=<Birleşik Giriş panelinden alınmış sistem kullanıcısı tokeni>
 META_APP_SECRET=<webhook imzasını oluşturan Meta uygulamasının app secret değeri>
 META_WEBHOOK_VERIFY_TOKEN=<secrets.token_urlsafe(48) ile üretilen rastgele sır>
 ```
 
 App ID `1475913634744757` ve config ID `2309007073289960`, kullanıcı tarafından
 bildirildi; bu sürüm manuel token bağlantısı kullandığından kod bunları kullanmaz.
-Örnekteki account ID de Meta kimlik testiyle doğrulanmalıdır. Unified Login veya
-Facebook Login token'ı Instagram Login token'ı yerine kullanılamaz.
+Hesap ID'si Meta kimlik testiyle doğrulandı. Birleşik Girişte izinler
+`instagram_basic` ve `instagram_manage_messages`; token Graph Facebook'ta kullanılır.
+`/me` Instagram hesabı değildir; kimlik doğrulaması `/me/assigned_instagram_accounts`
+ile yapılır. Eski Instagram Login için `INSTAGRAM_API_MODE=instagram`, Instagram
+User token ve `instagram_business_*` izinleri gerekir; host `graph.instagram.com` olur.
 
 `docker compose config` veya `docker inspect` çıktısını paylaşma; ortam sırlarını
 gösterebilirler. Uvicorn erişim günlüğü kapalı, webhook Nginx erişim günlüğü kapalı:
@@ -74,8 +83,10 @@ Geri alma yalnız bu public servisi/8443 Funnel'ı kapatır:
 
 ## Meta paneli ve gerçek kabul (henüz yapılmadı)
 
-1. Gerçek token ile `graph.instagram.com` kimlik/izin kontrolü; token sahibi doğru
-   profesyonel hesap olmalı (`instagram_business_basic`, `instagram_business_manage_messages`).
+1. Gerçek token ile moda uygun host ve kimlik/izin kontrolü; Birleşik Girişte
+   `graph.facebook.com/me/assigned_instagram_accounts`, `instagram_basic` ve
+   `instagram_manage_messages` kullanılır. Bu hesabın kimlik kontrolü geçti;
+   mesaj yazma izni ancak gerçek DM kabulüyle doğrulanmış sayılır.
 2. Sunucu sırları girilir, migration uygulanır; `INSTAGRAM_SEND_ENABLED=0` korunur.
 3. Genel uçta geçerli TLS, doğru challenge 200/düz metin, yanlış token/imza 403;
    `/`, `/api/organization`, `/docs`, `/assets/app.js` 404 kontrol edilir.
@@ -99,6 +110,8 @@ gerekir; otomatik yenileme bu teslimde yoktur.
 ## Resmî dayanaklar (3 Aralık 2026)
 
 - https://developers.facebook.com/documentation/instagram-platform/webhooks/setup
+- https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started
+- https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/permissions
 - https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/messaging-api
 - https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login
 - https://tailscale.com/docs/features/tailscale-funnel

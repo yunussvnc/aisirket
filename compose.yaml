@@ -45,6 +45,7 @@ services:
       INSTAGRAM_ACCOUNT_ID: ${INSTAGRAM_ACCOUNT_ID:-}
       INSTAGRAM_ACCESS_TOKEN: ${INSTAGRAM_ACCESS_TOKEN:-}
       INSTAGRAM_GRAPH_VERSION: ${INSTAGRAM_GRAPH_VERSION:-v27.0}
+      INSTAGRAM_API_MODE: ${INSTAGRAM_API_MODE:-unified}
       META_APP_SECRET: ${META_APP_SECRET:-}
       META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
     command: ["sh", "-ec", "alembic upgrade head && python -m backend.seed && exec uvicorn backend.api:app_from_env --factory --host 0.0.0.0 --no-access-log"]

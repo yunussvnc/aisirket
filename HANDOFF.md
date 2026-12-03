@@ -1,5 +1,14 @@
 # Devam noktası
 
+3 Aralık güncelleme: Meta ekranı Unified Login; kodda INSTAGRAM_API_MODE=unified
+varsayılanı graph.facebook.com kullanır, instagram modu ayrıca desteklenir.
+Gerçek token salt okunur kimlik çağrısında butikai.app / 17841441636441056 doğrulandı.
+Yerel gizli dosyaya api_mode=unified eklendi. App Secret şu an 9 karakter, muhtemel
+maske; kullanıcıya EN ÜST App secret yanındaki Show ve tam değeri kaydetmesi
+anlatıldı (Threads sırrı değil). Yeni hedefli paket 25/25, Ruff/mypy geçti.
+edfe44d CI 47126765516 ARM64 success; standart test sürüyor. Yeni değişikliklerin
+CI kabulü ayrıca beklenir. Üretim veya webhook aboneliği değiştirilmedi.
+
 3 Aralık 2026: Instagram hesabı/tokeni kullanıcı Meta panelinde hazır; kullanıcı
 "sistemi hazırla" dedi, alan adı yok. Yeni INSTAGRAM_SETUP.md çalıştırma/kabul
 rehberi. backend/instagram.py + instagram_api.py, migration 0023, Satış/CRM gelen

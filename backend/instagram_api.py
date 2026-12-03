@@ -88,6 +88,7 @@ def register(app: FastAPI, get_db: Callable[[], Iterator[Session]], current_user
         latest = db.scalar(select(InstagramMessage).where(InstagramMessage.company_id == user.company_id)
                            .order_by(InstagramMessage.stored_at.desc()).limit(1))
         return {"configured": config.ready and own, "send_enabled": config.ready and own and config.send_enabled,
+                "api_mode": config.api_mode if own else None,
                 "account_id": config.account_id if own else None, "webhook_path": "/webhooks/instagram",
                 "last_received_at": latest.stored_at.isoformat() if latest else None,
                 "automatic_replies": False, "publishing_enabled": False}
