@@ -1,5 +1,23 @@
 # Devam noktası
 
+SON CANLI KABUL 4Aralık2026 01:49İstanbul: MANUAL-WHATSAPP-01 TAMAM.
+Patron onayından sonra f47311a849d593ea6aa66521a08e91416e61d480 Oracle'da;
+CI47217888588 success/785test+155alt/600,19sn/Ruffmypy50/iki mimariChromium/
+ARM64prova, imzalı artifact15780727458/114091499bayt doğrulandı. AktifDB
+aisirket_r_f47311a849d5_1796338077,0024; webworkerrestart0. Root600yedek
+/var/backups/aisirket/manual-digest-before-20261203T223109Z; eskiDB/imaj saklı.
+Worker MANUAL_WHATSAPP_DIGEST_ENABLED=1/COMPANY_ID=1. İlk gerçek paket4Aralık:
+10aday/taslak10–19, patron Gmail'ineSMTPaccepted; inbox teslim teyidi yok.
+Tekrar çağrıNone/ikinciSMTPyok. Henüz müşteriye gönderim0;9emailapproved,
+10WAawaiting_approval/consentfalse. Yeni paketler iş günleri18:00İstanbul;
+bugünün hakkı ilk paketle kullanıldı, sıradaki7AralıkPazartesi18:00.
+IGdm_auto/publishingtrue/25 sınırı korundu, satışauto_sendfalse; providerSHA
+değişmedi. GeçerliHTTPShealth200/genelIGchallenge/imza/özel yol izolasyonu geçti.
+Müşterilere manuel gönderimi patron yapar, telefonundan gönderimler sistemce
+görülmez. Kendiliğinden görsel/video üretimi halen bağlı DEĞİL, IG AI probe'u
+önceki açık onay gelmeden çalıştırılmaz. KullanıcınınGemini videosunu tekrar
+yayımlama. Aşağıdaki 'yeni kod henüz canlı değil' notu artık tarihsel.
+
 GÜNCEL 4 Aralık2026 MANUAL-WHATSAPP-01: patron Meta WhatsApp kilidi yerine adayları
 ve mesajları kendi Gmail'ine alıp kişisel WhatsApp'tan göndermek istedi. Yeni
 backend/manual_digest.py iş günleri18:00 worker akışına eklendi. Varsayılan kapalı

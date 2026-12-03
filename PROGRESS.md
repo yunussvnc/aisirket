@@ -1,5 +1,20 @@
 # İlerleme
 
+- 4 Aralık2026 01:49 İstanbul: MANUAL-WHATSAPP-01 canlı kabul geçti. Patron
+  f47311a kurulumunu/ilk e-postayı/günlük açılışı açıkça onayladı. CI47217888588
+  tümü success:785test+155altkontrol/600,19sn, Ruff/mypy50, Chromium iki mimari,
+  ARM64 rollout/rollback; imzalı artifact15780727458/114091499bayt checksum ve
+  GitHub provenance doğrulanıp Oracle'a kuruldu. Web/workerf47311a restart0,
+  DB0024/aisirket_r_f47311a849d5_1796338077; eski DB/imaj ve root600 yedek
+  /var/backups/aisirket/manual-digest-before-20261203T223109Z korundu.
+  Worker MANUAL_WHATSAPP_DIGEST_ENABLED=1/COMPANY_ID=1. İlk paket4Aralık,
+  taslak10–19/ençok10, SMTP accepted/emailedtrue; gelen kutusunda teslim teyidi
+  yok. Tekrar çağrıNone/ikinci SMTP0. Müşteri iletişimi0:9e-postaapproved,
+  10WhatsAppawaiting_approval/consentfalse. Satış auto_sendfalse, IG DM/yayın
+  ayarları korundu, sağlayıcı dosyası hash'i aynı. HTTPShealth200, genel webhook
+  challenge/imza/özel yol izolasyonu geçti. Bugünün ilk paketi günlük hakkı
+  kullandı; sıradaki zamanlanmış paket7AralıkPazartesi18:00İstanbul.
+
 - 4 Aralık 2026: MANUAL-WHATSAPP-01 kısmi: patron müşteri adaylarını ve kopyalanabilir
   WhatsApp mesajlarını kendisine e-posta istedi; müşteri gönderimini kendi yapacak.
   backend/manual_digest.py + worker akışı: iş günleri18:00, tek şirket açık env,

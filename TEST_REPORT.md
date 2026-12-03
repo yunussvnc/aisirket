@@ -1,5 +1,18 @@
 # Test raporu
 
+4Aralık2026 01:49İstanbul — MANUAL-WHATSAPP-01 canlı kabul: onaylı CI47217888588
+**785passed+155subtest,600,19sn**, Ruff/mypy50, Chromium standart/nativeARM64,
+ingress ve ARM64üretim provası tümüsuccess. Aynıcommitpushkoşusu47217705417
+yinelenen testten kaçınmak için iptal edildi; test başarısızlığı değildir.
+Artifact15780727458/114091499bayt, COMMIT/SHA256SUMS+GitHubprovenance geçti.
+Oraclewebworkerf47311a/restart0; DB0024, yeniDBaisirket_r_f47311a849d5_1796338077.
+Root600yedek manual-digest-before-20261203T223109Z/588309baytdump; eskiDB/imaj
+saklı. İlk gerçekSMTP:4Aralık10taslak(10–19),smtp_accepted/emailedtrue. Tekrar
+çağrıNone ve ikinci SMTP0; tümWAtaslaklarıawaiting_approval/consentfalse/sentAt
+boş. Müşteriyee-posta0/WA0;9emailapproved. IGdm/yayın/25kota ve providerSHA
+korundu. HTTPShealth200; genelIPv4TLSchallenge200, yanlıştoken/imza403,
+imzalıboşwebhook200,6özelpath404. Inbox teslimi kullanıcıdan doğrulanmadı.
+
 4 Aralık2026 — MANUAL-WHATSAPP-01: gerçek izole PostgreSQL17 / Windows Python3.12,
 `pytest tests/test_pipeline.py -q`: **75passed,109,00sn**,1 mevcut Starlette/httpx
 deprecation uyarısı. Yeni9 test: patron-only SMTP, telefon/aday/gün tekilleştirme,

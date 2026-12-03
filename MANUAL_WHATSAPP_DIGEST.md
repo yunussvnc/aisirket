@@ -30,8 +30,12 @@ Salt okunur Oracle kontrolü: web/worker `447de34`, sağlıklı; sosyal DM/yayı
 
 Satış hattı açık, `auto_send=false`; SMTP yapılandırılmış ve son gün sonu raporunda `emailed=true`. Şirket 1'de 48 işletme, 20 mock olmayan kayıtlı mobil numara var. Bunlar nihai uygun aday veya WhatsApp üyeliği teyidi değildir. 3 Aralık araştırması 0 yeni kayıt; 2 Aralık araştırması 33 kayıt bulmuş.
 
-Bu faz kodu henüz Oracle'a kurulmadı; yeni günlük paket ve ilk paket gönderimi başlamadı. Mevcut müşteriye otomatik e-posta ve WhatsApp gönderimi açılmadı. Canlı kurulum için somut testli sürüm onayı alınacak.
+4 Aralık 2026 01:49 İstanbul: açık patron onayından sonra `f47311a849d593ea6aa66521a08e91416e61d480` Oracle'a kuruldu. Onaylı CI `47217888588` tümü başarılı; imzalı ARM64 artifact `15780727458` (114091499 bayt) checksum ve GitHub provenance kontrolünden geçti. Web/worker aynı sürüm, restart 0, migration 0024. Yeni aktif DB `aisirket_r_f47311a849d5_1796338077`; eski DB/imaj ve root600 yedek `/var/backups/aisirket/manual-digest-before-20261203T223109Z` korundu.
+
+Günlük paket şirket 1 için açıldı. İlk gerçek paket 4 Aralık için 10 taslak (10–19) içerdi, SMTP `smtp_accepted` / `emailed=true` döndü. Bu, gelen kutusuna teslim veya okunma teyidi değildir. Tekrar çağrı ikinci SMTP denemesi yapmadı. Müşterilere otomatik gönderim olmadı: 10 WhatsApp taslağı `awaiting_approval`, izin teyidi false; mevcut 9 e-posta taslağı approved kaldı. Bugünün günlük hakkı ilk paketle kullanıldı; sıradaki zamanlanmış paket **7 Aralık Pazartesi 18:00 İstanbul**.
+
+Satış otomatik gönderimi kapalı; Instagram DM/yayın ayarları ve sağlayıcı dosyası hash'i korundu. Genel Instagram webhook/TLS/imza ve özel yol izolasyonu tekrar geçti. Kendiliğinden görsel/video üretimi bu fazın kapsamında değildir.
 
 ## Testler
 
-İzole yerel PostgreSQL 17, sahte SMTP; gerçek Meta, SMTP veya ücretli model çağrısı yok. Alıcı/şirket izolasyonu, aynı gün/sonraki gün tekilleştirme, ret/mock/önceden iletişim, mobil/sabit ayrımı, 10 sınırı, 18:00 planı, SMTP öncesi kalıcı kayıt ve belirsiz gönderimde tekrar engeli test edilir. Sonuçlar faz tamamlandığında PROGRESS/HANDOFF/TEST_REPORT'a işlenir.
+İzole yerel PostgreSQL 17, sahte SMTP: yeni 9 test dahil **75 test /109,00 saniye** geçti; Ruff ve mypy50 temiz. Alıcı/şirket izolasyonu, aynı gün/sonraki gün tekilleştirme, ret/mock/önceden iletişim, mobil/sabit ayrımı, 10 sınırı, 18:00 planı, SMTP öncesi kalıcı kayıt ve belirsiz gönderimde tekrar engeli doğrulandı. CI tam paket **785 test +155 alt kontrol /600,19 saniye**, iki mimaride tarayıcı ve ARM64 prova geçti. Testlerde gerçek SMTP/Meta/model çağrısı yok; yukarıdaki tek gerçek SMTP, açık canlı kabul onayından sonra yapıldı.
