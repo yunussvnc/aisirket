@@ -6,6 +6,7 @@ __pycache__/
 .env
 artifacts/oracle-candidate/
 artifacts/demo-quality/
+artifacts/social-preview/
 .playwright-mcp/
 
 .claude/settings.local.json

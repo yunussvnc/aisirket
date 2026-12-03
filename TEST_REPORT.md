@@ -533,6 +533,24 @@ Yerel test kaynakları temizlendi.
   Meta challenge/abonelik, gerçek DM/AI veya içerik yayın kabulü YAPILMADI.
 # SOCIAL-MEDIA-01 — hazırlık, kısmi kabul
 
+- Canlı/test kabulü: CI47142896015 SHA447de34,776 test+155alt kontrol437,41sn,
+  Ruff/mypy49,standart/ARM64 ana panel/demo/Instagram/sosyal Chromium ve gerçek
+  Nginx medya/izolasyon başarılı. Artifact15745369431,114090846bayt;
+  checksum/provenance doğrulanıp resmi yedekli rollout uygulandı.
+- DB0024,447de34 web/worker restart0; özel panel HTML/social.js HTTPS200;
+  genel IPv4 TLS challenge200/yanlış token-imza403,imzalı boşpayload200,
+  altı özel yol404 yeniden geçti. Proxy dosya mountları force-recreate ile yenilendi.
+- Yedek social-before-20261203T160009Z root600, eski DB/imaj saklı; yeni DB
+  aisirket_r_447de3428233_1796313717. AI DM/onaylı yayın açık; yeni etkinleşme
+  zamanı16:03:13.911937UTC,limit25; Atlas100000/şirket200000 korunur.
+- Gerçek ilk post açık görsel/metin onayıyla tekil state machine'den yayımlandı:
+  container18105307196387882,media18198426868395583,permalink
+  https://www.instagram.com/p/DgfhA2Ylu8e/ ; Meta GET caption_matches=true.
+- Gerçek AI yanıtı henüz yok. Yeni kullanıcı DM testi bekleniyor. Ek dahili AI
+  probe'u otomatik onayda kota/maliyet onayı yok diye durduruldu, çalışmadı;
+  tekNIM500çıktı/3000rezervasyon onayı ayrıca soruldu. Bu bir model başarısızlığı
+  veya gerçek DM başarısı değildir. Gerçek video/Reels paylaşımı denenmedi.
+
 - İlk sosyal PostgreSQL paketi10/10 (35,80 sn); Instagram ile önceki koşu30
   geçti/1 yanlış test beklentisi (oturumlu ../ URL normalleştirmesi) düzeltildi.
 - Chromium3 genişlik: upload/create/edit, güvenli metin/XSS, iptal/onay,

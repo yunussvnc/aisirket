@@ -1,4 +1,17 @@
-# SOCIAl-MEDIA-01 — ButikAI içerik stüdyosu ve otomatik DM
+# SOCIAL-MEDIA-01 — ButikAI içerik stüdyosu ve otomatik DM
+
+## Canlı kabul
+
+447de34, CI47142896015 ile 776 test+155 alt kontrol, Ruff/mypy49,
+standart/ARM64 panel ve tüm bileşen tarayıcıları, Nginx medya izolasyonu ve
+üretim provası geçti. İmzalı paket Oracle'a yedekli kuruldu. DB0024, servis
+restart0, eski DB/imaj ve root-only social-before-20261203T160009Z yedeği saklı.
+Sosyal sekmesi özel panelde açık; yeni AI DM açık (limit25), onaylı içerik yayını
+açık; satış e-postaları kapalı. İlk görselin gerçek yayını somut kullanıcı onayıyla
+yapıldı: https://www.instagram.com/p/DgfhA2Ylu8e/ ; Meta caption eşleşmesi doğru.
+Gerçek AI DM yanıtı ve gerçek Reels yayını henüz kabul edilmedi. Yeni DM testi
+kullanıcıdan istendi. Ek dahili model probe'u kotayı/maliyeti etkileyebileceği için
+otomatik onayda durdu;500çıktı/3000rezervasyon tekNIM onayı bekliyor, çalışmadı.
 
 Patron kapsamı: Instagram test yanıtını gördüğünü doğruladı; sistemi, gönderi
 paylaşımı/düzenleme/içerik yönetimini açmamızı istedi. Asenkron cevapları:

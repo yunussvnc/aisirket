@@ -2,6 +2,13 @@
 
 ## Canlı durum — 3 Aralık 2026
 
+En güncel sosyal sürüm447de34/migration0024 ile onaylı içerik yayını ve yeni
+DM'lere otomatik AI açıldı (günlük25); detay SOCIAL_MEDIA_PLAN.md. İlk görsel
+somut görsel/metin onayıyla yayımlandı: https://www.instagram.com/p/DgfhA2Ylu8e/ .
+Eski test yanıtı kullanıcı tarafından görüldü. Aşağıdaki send-disabled/0018775
+notları ilk bağlantı fazının geçmişidir. Satış e-postası gönderimi hâlâ kapalı.
+Yeni otomatik AI DM'nin gerçek kullanıcı testi henüz sonuçlanmadı.
+
 Son ek kabul: Meta callback/messages ve hesap aboneliği tamamlandı. Kullanıcının
 "merhaba test" mesajı id=2 ile kalıcı alındı. Kullanıcının açık onayladığı tek
 test yanıtı aynı alıcıya bir kez gönderildi; Meta message_id verdi, DB sent.

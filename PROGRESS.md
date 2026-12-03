@@ -1,5 +1,24 @@
 # İlerleme
 
+- 3 Aralık 2026: SOCIAL-MEDIA-01 kod/test/dağıtım ve ilk gerçek yayın kabulü
+  geçti; gerçek otomatik AI DM kabulü açık. 447de34, 47142896015 koşusunda
+  776 test +155 alt kontrol (437,41 sn), Ruff/mypy49, standart/ARM64 panel,
+  demo/Instagram/sosyal Chromium ve gerçek Nginx medya izolasyonu ile geçti.
+  İmzalı artifact15745369431 (114090846 bayt) doğrulanıp Oracle'a kuruldu.
+  DB0024, web/worker447de34 restart0; yedek social-before-20261203T160009Z,
+  önceki DB/imaj korundu. Yeni DB aisirket_r_447de3428233_1796313717.
+  AI DM ve onaylı yayın açıldı; günlük25, enabled_at16:03:13.911937 UTC ile
+  eski mesajlar hariç. Mevcut Atlas100000/şirket200000 token limitleri ve
+  sağlayıcı dosyası hash'i korundu; satış e-postası auto_send0,9approved/0sent.
+  Kullanıcının somut görsel/metin onayıyla ilk post yayımlandı: media
+  18198426868395583, https://www.instagram.com/p/DgfhA2Ylu8e/ . Meta okumasında
+  açıklama birebir eşleşti. Panel HTML ve social.js özel HTTPS200; genel
+  challenge/imza ve özel yol izolasyonu yeniden geçti.
+  Gerçek yeni AI DM testi kullanıcıdan istendi. Ek dahili model testi için
+  otomatik onay incelemesi olası kota/maliyet ve açık onay eksikliğiyle reddetti;
+  bu yardımcı test hiç çalışmadı. NIM'e tek500 çıktı/3000rezervasyon sınırında
+  test için ayrıca kullanıcı cevabı bekleniyor; başka yoldan tekrar denenmedi.
+
 - 3 Aralık 2026: SOCIAL-MEDIA-01 geliştirme kabulü kısmi. Patron gerçek test
   yanıtını gördü; sosyal medya paylaşma/düzenleme/içerik yönetimini açmamızı ve
   yeni DM'lere AI yanıtını istedi. Marka/konu: butikai.app; web sitesi, WhatsApp

@@ -1,5 +1,34 @@
 # Devam noktası
 
+SON DURUM SOCIAL-MEDIA-01: 447de34282336b6c4ae3c9962dd678679ce490cf Oracle'da.
+CI47142896015 tümü success:776+155,437,41sn,Ruff/mypy49, iki mimaride panel/
+demo/Instagram/sosyal tarayıcı, Nginx GET/HEAD/POST izolasyonu ve ARM64 prova.
+Onaylı artifact15745369431,114090846bayt; provenance/checksum doğrulanıp resmi
+rollout uygulandı. DB0024, yeni DB aisirket_r_447de3428233_1796313717, eski
+DB/imaj saklı. Yedek /var/backups/aisirket/social-before-20261203T160009Z root600.
+Web/worker447de34 restart0. Proxy ve meta-public force-recreate ile yeni dosya
+mountları yüklendi; 443panel özel,8443yalnız webhook+süreli64hex medya.
+INSTAGRAM_SEND_ENABLED=1,INSTAGRAM_PUBLISH_ENABLED=1,SOCIAL_PUBLIC_ORIGIN ayarlı;
+web ve worker aynı IG sırlarına sahip. DB dm_auto=true,publishing=true,limit25;
+dm_enabled_at=2026-12-03T16:03:13.911937Z eski mesajları hariç tutar.
+Mevcut Atlas100000/şirket200000 sınırı korunur. SALES_AUTO_SEND_ENABLED=0,
+9approved/0sent; EVREN hash309d4b1976bb7fbe7278b4ece818d5bbb1adee0e2af5690cc086d2f0ac6c2872.
+İlk görsel user'e imagegen ile gösterildi, somut metin+görsel yayını açık onaylandı.
+post1 yayımlandı, media18198426868395583; permalink
+https://www.instagram.com/p/DgfhA2Ylu8e/ ; Meta own_history caption_matches=true.
+Görsel: artifacts/social-preview/butikai-intro-01a235df.png (Git dışında).
+JPEG .venv/butikai-intro.jpg,203248bayt,sha51cf31cd77e5fb6ad88e4f3cebb2f8972fdedc71234d4d72b6c5cdc15d7c36c3.
+KALAN: kullanıcıya yeni gerçek DM "Web sitesi için bilgi alabilir miyim?" göndermesi
+soruldu (async). Henüz auto_task_id'li gerçek mesaj yok, AI gerçek yanıt kabulü yok.
+Ek dahili NIM probe .venv/oracle-social-ai-probe.sh (DM göndermez) otomatik
+incelemede kota/maliyet ve açık onay yok diye REDDEDİLDİ; hiç çalışmadı.
+Kullanıcıya500çıktı/3000rezervasyon,tekNIM/mevcutbütçe ile ayrı onay soruldu;
+cevap gelmeden probe'u veya eşdeğer dolaylı çağrıyı çalıştırma. Script yalnızNIM
+ve3000tavanı kontrol edecek şekilde hazır. Gerçek DM kabulü daha önce seçilmiş
+otomatik yanıt kapsamıdır; ek probe onayı yerine kullanılarak yeni istek üretilmez.
+İlgili helper'lar .venv/oracle-social-status.sh ve oracle-social-final-verify.sh;
+çıktı müşteri metni göstermeden metadata içerir. Yerel geçici PG temizlendi.
+
 AKTİF SOCIAL-MEDIA-01: kullanıcı sosyal medya bölümünü canlı açmamızı istedi;
 AI otomatik DM ve butikai.app konuları asenkron cevapla açık seçildi. Yeni
 backend/social.py, social_api.py, social_dm.py; migration0024, Sosyal Medya
