@@ -1,5 +1,15 @@
 # Devam noktası
 
+3 Aralık 2026 SON GÖNDERİM: kullanıcı somut tek test yanıtını açıkça onayladı.
+id=2 "merhaba test" alıcısına yalnız bir API POST yapıldı; Meta message_id verdi,
+DB reply_status=sent. Metin: "Merhaba! Test mesajın ulaştı; Instagram bağlantımız
+çalışıyor." Ayrı salt okunur kontrol sent'i doğruladı. Genel INSTAGRAM_SEND_ENABLED
+değişmedi/false; satış auto-send0; tek çağrılık dataclass override yalnız bu açık
+onay içindi. Tekrar çalıştırma sent/sending/unknown durumunda yeniden göndermez.
+Kullanıcı uygulamasında yanıtın görünme teyidi henüz yok; otomatik AI, genel
+gönderim, WhatsApp ve içerik yayını hâlâ açık iş. Önceki gönderim-onayı-bekliyor
+notu yalnız bu tek mesaj için tüketildi; genel gönderim izni sayılmaz.
+
 3 Aralık 2026 18:05 İstanbul GÜNCEL: kullanıcı test DM'sini gönderdi ve Oracle'da
 tam "merhaba test" eşleşmesi id=2 olarak bulundu. received_at=15:05:42.493 UTC,
 stored_at=15:05:45.941829 UTC; reply_status=none. Instagram toplam kayıt2;

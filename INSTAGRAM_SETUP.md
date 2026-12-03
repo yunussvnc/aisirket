@@ -2,6 +2,12 @@
 
 ## Canlı durum — 3 Aralık 2026
 
+Son ek kabul: Meta callback/messages ve hesap aboneliği tamamlandı. Kullanıcının
+"merhaba test" mesajı id=2 ile kalıcı alındı. Kullanıcının açık onayladığı tek
+test yanıtı aynı alıcıya bir kez gönderildi; Meta message_id verdi, DB sent.
+Instagram uygulamasındaki görünme/teslim teyidi henüz alınmadı. Genel gönderim
+kapalı kalır; bu tek test otomatik müşteri yanıtı veya içerik yayını izni değildir.
+
 Patronun açık onayıyla 0018775 Oracle'a dağıtıldı; migration 0023, web/worker
 aynı sürüm, restart0. CI 47128735606 tamamı geçti: 764 test +155 alt kontrol,
 Ruff/mypy, iki mimaride tarayıcı ve üretim provası. Korunan yedek:

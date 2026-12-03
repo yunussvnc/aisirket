@@ -1,5 +1,14 @@
 # İlerleme
 
+- 3 Aralık 2026: patron aynı test hesabına somut metinle tek yanıtı onayladı.
+  Instagram id=2 için kilit/24 saat/acil durdurma ve kalıcı sending rezervasyonu
+  üzerinden yalnız bir Graph API POST yapıldı; Meta message_id döndürdü ve kayıt
+  sent oldu. Onaylı metin: "Merhaba! Test mesajın ulaştı; Instagram bağlantımız
+  çalışıyor." Sonraki salt okunur DB sorgusu sent durumunu doğruladı. Genel
+  Instagram send_enabled=false ve satış gönderimi kapalı kaldı; otomatik tekrar
+  yok. Kullanıcının Instagram uygulamasında görme/teslim teyidi henüz alınmadı;
+  otomatik AI yanıtı veya genel müşteri gönderimi açılmadı.
+
 - 3 Aralık 2026 18:05 İstanbul: gerçek Instagram gelen DM kabulü geçti.
   Kullanıcı "merhaba test" gönderdi; aynı metin id=2 olarak 15:05:42.493 UTC
   gönderim / 15:05:45.941829 UTC kalıcı kayıt ile doğrulandı (yaklaşık 3,45 sn).

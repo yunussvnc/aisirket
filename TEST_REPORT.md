@@ -475,6 +475,12 @@ Yerel test kaynakları temizlendi.
   Canlı kabul açık kullanıcı onayı bekliyor. Yerel test konteyneri/ağı temizlendi.
 # INSTAGRAM-LIVE-01 — 3 Aralık 2026, hazırlık/kısmi kabul
 
+- Açık patron onaylı gerçek tek yanıt: id=2 aynı alıcı, aynı onaylı metin;
+  PostgreSQL kilidi, 24 saat ve acil durdurma kontrolü; ağ öncesi kalıcı sending
+  rezervasyonu, tek POST, Meta message_id ve sent durumu. Ayrı DB okuması sent'i
+  doğruladı. Genel Instagram gönderimi false kaldı, satış auto-send0. Gerçek
+  kullanıcı uygulaması teslim/görünme teyidi henüz yok; AI otomatik yanıt değildir.
+
 - Gerçek gelen DM kabulü: kullanıcı "merhaba test" gönderdi; tam metin eşleşmesi
   id=2 olarak doğrulandı. received_at 2026-12-03T15:05:42.493Z,
   stored_at 15:05:45.941829Z (3,45 sn). reply_status=none. Toplam kayıt2;
