@@ -1,5 +1,19 @@
 # Devam noktası
 
+3 Aralık 2026: Instagram hesabı/tokeni kullanıcı Meta panelinde hazır; kullanıcı
+"sistemi hazırla" dedi, alan adı yok. Yeni INSTAGRAM_SETUP.md çalıştırma/kabul
+rehberi. backend/instagram.py + instagram_api.py, migration 0023, Satış/CRM gelen
+kutusu, araçsız 4 çağrı/12.000 token Atlas taslak görevi, patron yanıt rezervasyonu
+eklendi. `INSTAGRAM_SEND_ENABLED` varsayılan 0; otomatik DM/Reels/OAuth yok.
+İsteğe bağlı allowlist Nginx geçidi/Funnel 8443 adayı panelin 443 Serve'ünü korur;
+Meta doğrulaması henüz yok. `AISIRKET_META_PUBLIC=1` + açık hizmet adı gerekir.
+19 hedefli test + Chromium sahte API ve gerçek Nginx izolasyon testi geçti;
+tam Python paketi sürüyor. Oracle salt okunur d522d38, şirket=1, Instagram sırları
+yok, Funnel yok. Yerel `.venv/instagram-pilot.env` Git dışında, Windows ACL yalnız
+mevcut kullanıcı; rastgele verify token üretildi; Access Token/App Secret boş.
+Kullanıcıdan bu dosyayı doldurup "hazır" demesi istendi; sohbetten sır istenmez.
+Canlı bağlantı kabulü, Meta hesap aboneliği ve dış DM testi henüz yapılmadı.
+
 3 Aralık 2026: patron WhatsApp ve Instagram bağlantısını araştırıp sistemi
 internete açma hazırlığını istedi. META_PUBLIC_LAUNCH_PLAN.md resmî kaynaklı
 planı ve kabul kapılarını içerir. Asenkron sorular: önce kendi hesapları mı /

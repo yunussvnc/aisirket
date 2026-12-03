@@ -473,3 +473,21 @@ Yerel test kaynakları temizlendi.
   olmadığı ve CI o sırada beklediği için reddetti. Bu adım çalışmadı; yeni
   yedek, config değişikliği, dağıtım, hat açılışı veya müşteri mesajı yok.
   Canlı kabul açık kullanıcı onayı bekliyor. Yerel test konteyneri/ağı temizlendi.
+# INSTAGRAM-LIVE-01 — 3 Aralık 2026, hazırlık/kısmi kabul
+
+- `tests/test_instagram.py` + `tests/test_whatsapp_cloud.py`: 19 geçti, 12,38 sn.
+  İmza/challenge, boyut ve hatalı payload, hesap/echo/medya filtresi, UTF-8/24 saat,
+  gönderim hata kodu/sabit host/yönlendirmeme, DB tekilleştirme/yeniden başlatma,
+  anonim/diğer şirket izolasyonu, araçsız Atlas görevi, acil durdurma, ağ çağrısından
+  önce kalıcı rezervasyon ve eşzamanlı tekrar engeli, unknown sonrası tekrar yok.
+- İlk iki koşuda test fixture'ında kısa parola ve eksik Operations satırı hatası
+  bulundu; fixture düzeltildi. Son 19/19 koşusu yukarıdaki kanıttır.
+- `tests/instagram-browser.cjs`: Chromium üç genişlik (390/768/1440), XSS metni,
+  kapalı gönderim, Atlas görevi, iptal/onay ve çıkışta temizleme geçti. API sahte.
+- `tests/meta-ingress-smoke.py`: gerçek izole Docker Nginx GET/POST proxy,
+  sekiz özel yol 404, query verify token günlükte yok; test kaynakları temizlendi.
+- Ruff geçti, mypy 46 backend dosyası geçti, JS sözdizimi geçti.
+- Tam Python paketi ve GitHub/ARM64 sonuçları henüz tamamlanmadı.
+- Üretim salt okunur kontrol: d522d38, mevcut 443 Serve tailnet-only, şirket 1,
+  Instagram token/App Secret/verify token yapılandırılmamış. Yeni canlı değişim,
+  Meta challenge/abonelik, gerçek DM/AI veya içerik yayın kabulü YAPILMADI.

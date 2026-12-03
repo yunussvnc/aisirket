@@ -9,6 +9,29 @@ class Base(DeclarativeBase):
     pass
 
 
+class InstagramMessage(Base):
+    __tablename__ = "instagram_messages"
+    __table_args__ = (
+        UniqueConstraint("account_id", "message_id"),
+        CheckConstraint("reply_status IN ('none','sending','sent','failed','unknown')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    account_id: Mapped[str] = mapped_column(String(40))
+    message_id: Mapped[str] = mapped_column(String(300))
+    sender_id: Mapped[str] = mapped_column(String(40))
+    text: Mapped[str] = mapped_column(String(4096))
+    kind: Mapped[str] = mapped_column(String(16))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    stored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reply_text: Mapped[str | None] = mapped_column(String(1000))
+    reply_status: Mapped[str] = mapped_column(String(16), server_default="none")
+    reply_id: Mapped[str | None] = mapped_column(String(300))
+    reply_error: Mapped[str | None] = mapped_column(String(40))
+    reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    goal_id: Mapped[int | None] = mapped_column(ForeignKey("goals.id"))
+
+
 class Company(Base):
     __tablename__ = "companies"
     id: Mapped[int] = mapped_column(primary_key=True)

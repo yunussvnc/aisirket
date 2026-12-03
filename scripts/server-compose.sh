@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 env_file=${AISIRKET_ENV_FILE:-/etc/aisirket/production.env}
 files=(-f compose.yaml -f infra/compose.production.yaml)
+if [[ ${AISIRKET_META_PUBLIC:-0} == 1 ]]; then
+    files+=(-f infra/compose.meta-public.yaml)
+fi
 env_files=(--env-file "$env_file")
 case "${AISIRKET_TARGET:-standard}" in
     standard) project=${AISIRKET_PROJECT:-aisirket-prod} ;;

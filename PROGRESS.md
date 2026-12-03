@@ -1,5 +1,19 @@
 # İlerleme
 
+- 3 Aralık 2026: INSTAGRAM-LIVE-01 kod hazırlığı kısmi kabul. Kullanıcı
+  butikai.app hesabını ve Meta token üretimini tamamladığını bildirdi; alan adı yok.
+  İmzalı/sınırlı webhook, kalıcı/tekil PostgreSQL gelen kutusu (0023), şirket
+  izolasyonu, patron yanıtı için 24 saat/1000 bayt ve kalıcı gönderim rezervasyonu,
+  araçsız/sınırlı Atlas taslak görevi ve panel eklendi. Otomatik DM/yayın kapalı.
+  Yerel Instagram+WhatsApp 19 test geçti (12,38 sn); Chromium üç genişlik,
+  XSS/onay/iptal/Atlas/çıkış geçti (API sahte). Gerçek izole Nginx GET/POST,
+  sekiz özel yol 404, verify-token günlük kontrolü geçti. Ruff/mypy 46 dosya geçti.
+  Tam Python paketi çalışıyor; tam/ARM64 CI henüz sonuçlanmadı. Oracle salt okunur
+  kontrol: d522d38, panel tailnet-only, şirket id=1, üç Instagram sırrı yok.
+  Git dışı korumalı .venv/instagram-pilot.env dosyasında token/App Secret kullanıcı
+  girdisi bekleniyor. INSTAGRAM_SETUP.md gerçek kabul ve Funnel adayını açıklar.
+  Üretim/Meta aboneliği/Funnel/gerçek DM değişmedi; çalışan bağlantı iddiası yok.
+
 - 3 Aralık 2026: META-PUBLIC-01 araştırma/hazırlık kabulü tamamlandı; canlı
   uygulama kısmi/açık. Resmî WhatsApp Cloud API/Coexistence, Instagram Login,
   mesaj pencereleri, kendi hesap/üçüncü taraf App Review ayrımı ve 1 Ekim 2026

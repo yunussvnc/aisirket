@@ -39,7 +39,15 @@ services:
       SALES_PIPELINE_ENABLED: ${SALES_PIPELINE_ENABLED:-0}
       SALES_AUTO_SEND_ENABLED: ${SALES_AUTO_SEND_ENABLED:-0}
       PANEL_URL: ${PANEL_URL:-}
-    command: ["sh", "-ec", "alembic upgrade head && python -m backend.seed && exec uvicorn backend.api:app_from_env --factory --host 0.0.0.0"]
+      INSTAGRAM_ENABLED: ${INSTAGRAM_ENABLED:-0}
+      INSTAGRAM_SEND_ENABLED: ${INSTAGRAM_SEND_ENABLED:-0}
+      INSTAGRAM_COMPANY_ID: ${INSTAGRAM_COMPANY_ID:-}
+      INSTAGRAM_ACCOUNT_ID: ${INSTAGRAM_ACCOUNT_ID:-}
+      INSTAGRAM_ACCESS_TOKEN: ${INSTAGRAM_ACCESS_TOKEN:-}
+      INSTAGRAM_GRAPH_VERSION: ${INSTAGRAM_GRAPH_VERSION:-v27.0}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
+    command: ["sh", "-ec", "alembic upgrade head && python -m backend.seed && exec uvicorn backend.api:app_from_env --factory --host 0.0.0.0 --no-access-log"]
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:

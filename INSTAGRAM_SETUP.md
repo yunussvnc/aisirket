@@ -1,0 +1,104 @@
+# Instagram bağlantısı: kendi hesap pilotu
+
+## Hazır kapsam ve kabul kapıları
+
+- İmzalı `GET/POST /webhooks/instagram`, 256.000 bayt sınırı, yanlış hesap/echo/okundu filtreleri.
+- Migration 0023 ile kalıcı gelen kutusu; aynı hesap+mesaj için PostgreSQL unique/upsert.
+- Panel > Satış ve CRM > Instagram: durum, son 50 mesaj, Atlas'a taslak görevi,
+  patronun yazdığı metni onayla/gönder. Atlas görevi en fazla 4 çağrı/12.000 token,
+  araç çağrısı 0; mevcut model/bütçe kuralları uygulanır. Otomatik DM yok.
+- DM metni en fazla 1000 UTF-8 bayt, 24 saatlik yanıt penceresi. Gönderimden önce
+  kalıcı `sending` rezervasyonu; başarı `sent`, belirsizlik `unknown`. Hiçbir deneme
+  otomatik tekrarlanmaz; `sending/unknown` için Instagram uygulamasından kontrol gerekir.
+- Varsayılan gönderim kapalı, şirket izolasyonu ve acil durdurma denetimi.
+- Bu faz içerik/Reels yayımlama, OAuth müşteri hesabı bağlama veya WhatsApp canlı
+  otomasyonu değildir. Medya gelen kutusunda tür etiketiyle görünür; URL indirilmez.
+
+## Sırlar (yalnız sunucu)
+
+Gerçek Access Token / App Secret / verify token sohbet veya GitHub'a yazılmaz.
+Sunucudaki mevcut dağıtım env dosyasına, sahibi root ve 0600 izinli olarak eklenir.
+Providerlara ait `/etc/aisirket/evren.env` dosyası değiştirilmez.
+
+```dotenv
+INSTAGRAM_ENABLED=1
+INSTAGRAM_SEND_ENABLED=0
+INSTAGRAM_COMPANY_ID=<gerçek companies.id>
+INSTAGRAM_ACCOUNT_ID=17841441636441056
+INSTAGRAM_GRAPH_VERSION=v27.0
+INSTAGRAM_ACCESS_TOKEN=<Instagram Login ile alınmış Instagram User token>
+META_APP_SECRET=<webhook imzasını oluşturan Meta uygulamasının app secret değeri>
+META_WEBHOOK_VERIFY_TOKEN=<secrets.token_urlsafe(48) ile üretilen rastgele sır>
+```
+
+App ID `1475913634744757` ve config ID `2309007073289960`, kullanıcı tarafından
+bildirildi; bu sürüm manuel token bağlantısı kullandığından kod bunları kullanmaz.
+Örnekteki account ID de Meta kimlik testiyle doğrulanmalıdır. Unified Login veya
+Facebook Login token'ı Instagram Login token'ı yerine kullanılamaz.
+
+`docker compose config` veya `docker inspect` çıktısını paylaşma; ortam sırlarını
+gösterebilirler. Uvicorn erişim günlüğü kapalı, webhook Nginx erişim günlüğü kapalı:
+Meta GET doğrulamasındaki `hub.verify_token` URL sorgusuna yazılır.
+
+## Alan adı olmadan aday genel adres
+
+Mevcut `https://aisirket.tail307546.ts.net` 443 paneli tailnet içinde kalır.
+`infra/compose.meta-public.yaml` ayrı Nginx'i yalnız `127.0.0.1:8091` portuna bağlar;
+yalnız tam `/webhooks/instagram` yolu geçer, diğer bütün yollar 404 döner.
+
+Canlı sürüm ve env hazır/onaylı olduktan sonra ayrı geçit açıkça başlatılır:
+
+```sh
+sudo env AISIRKET_TARGET=oracle AISIRKET_META_PUBLIC=1 bash scripts/server-compose.sh up -d meta-public
+```
+
+Sonraki public geçit yönetim komutları da `AISIRKET_META_PUBLIC=1` kullanır;
+profil sayesinde normal `up` işlemi geçidi kendiliğinden açmaz.
+Mevcut Serve ayarı kaydedilip karşılaştırılarak şu Funnel adayı uygulanır:
+
+```sh
+sudo tailscale funnel --bg --https=8443 http://127.0.0.1:8091
+```
+
+Aday Callback URL:
+`https://aisirket.tail307546.ts.net:8443/webhooks/instagram`
+
+Bu henüz çalışan/doğrulanmış bir adres DEĞİLDİR. Funnel tailnet politikası ve
+tarayıcıdan kullanıcı onayı isteyebilir. Meta'nın bu portlu URL'yi doğrulaması gerçek
+kabul koşuludur. Kabul edilmezse özel alan adında 443 veya 443'te sadece public
+geçit ve panelin özel başka porta alınması ayrıca planlanır. Tüm panel doğrudan
+Funnel'a bağlanmaz. Funnel reset veya mevcut 443 Serve ayarını silme yapılmaz.
+
+Geri alma yalnız bu public servisi/8443 Funnel'ı kapatır:
+`sudo tailscale funnel --https=8443 off`. 443 özel panel korunur.
+
+## Meta paneli ve gerçek kabul (henüz yapılmadı)
+
+1. Gerçek token ile `graph.instagram.com` kimlik/izin kontrolü; token sahibi doğru
+   profesyonel hesap olmalı (`instagram_business_basic`, `instagram_business_manage_messages`).
+2. Sunucu sırları girilir, migration uygulanır; `INSTAGRAM_SEND_ENABLED=0` korunur.
+3. Genel uçta geçerli TLS, doğru challenge 200/düz metin, yanlış token/imza 403;
+   `/`, `/api/organization`, `/docs`, `/assets/app.js` 404 kontrol edilir.
+4. Meta Callback URL + aynı verify token girilir; `messages` alanı seçilir.
+   Uygulama webhook seçimi ve hesabın uygulama aboneliği AYRI adımlardır.
+   `/{ig_user_id}/subscribed_apps` aboneliği panelden veya kontrollü API isteğiyle
+   tamamlanır. Gerçek hesapta doğrulanmadan abonelik hazır sayılmaz.
+5. Başka izinli test hesabından DM gönderilir; panelde bir kayıt görünür, tekrar
+   teslim tek kayıt kalır. Acil durdurma/yanıt süresi doğrulanır.
+6. Atlas düğmesi görev oluşturur; sonuç Komuta'dan incelenir. Gerçek AI sağlayıcısı
+   kullanım/bütçe kurallarına tabidir; mock sonuç canlı AI başarısı sayılmaz.
+7. Patronun kendi test hesabına tek yanıt için açık onayıyla gönderim açılır,
+   panelden onaylanan metin gönderilir ve Instagram uygulamasında teslim görülür.
+8. Genel kullanıcı erişiminde Meta Live/Review/işletme doğrulaması gereksinimleri
+   panelin istediği seviyede tamamlanır. Tester başarısı herkese açık kabul değildir.
+
+Manuel token akışında Redirect URL gerekmez. Gerçek OAuth ucu uygulanmadan sahte
+bir dönüş adresi girilmez. Token süresi dolduğunda şu an sunucuda güvenli yenileme
+gerekir; otomatik yenileme bu teslimde yoktur.
+
+## Resmî dayanaklar (3 Aralık 2026)
+
+- https://developers.facebook.com/documentation/instagram-platform/webhooks/setup
+- https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/messaging-api
+- https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login
+- https://tailscale.com/docs/features/tailscale-funnel
