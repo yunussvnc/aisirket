@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from backend import autopilot, inbox, outreach, pipeline, pipeline_report, sales_rules, site_fetch, site_service, tools
+from backend import autopilot, inbox, manual_digest, outreach, pipeline, pipeline_report, sales_rules, site_fetch, site_service, tools
 from backend.api import create_app
 from backend.models import (
     Base, Business, Company, Lead, Operations, OutreachDraft, SalesPipelineRun, SalesReply, SalesPipelineState,
@@ -765,3 +765,108 @@ def test_auto_send_panel_flag_enables_sending(client, env, smtp, monkeypatch):
     assert on["auto_send"] is True and on["today"]["queued"] == 1
     assert pipeline.send_next(engine, company, WED_NOON) == "sent"
     assert client.post("/api/sales-pipeline/auto-send", json={"enabled": False}).json()["auto_send"] is False
+
+
+def enable_manual_digest(monkeypatch, company):
+    monkeypatch.setenv("SALES_PIPELINE_ENABLED", "1")
+    monkeypatch.setenv("SALES_AUTO_SEND_ENABLED", "0")
+    monkeypatch.setenv("MANUAL_WHATSAPP_DIGEST_ENABLED", "1")
+    monkeypatch.setenv("MANUAL_WHATSAPP_DIGEST_COMPANY_ID", str(company))
+
+
+def test_manual_digest_emails_only_boss_and_deduplicates_next_day(env, smtp, monkeypatch):
+    engine, company = env
+    enable_manual_digest(monkeypatch, company)
+    first = add_business(engine, company, phone="05451112233", source_url="https://maps.example/clinic")
+    add_business(engine, company, name="Başka kayıttaki aynı telefon", phone="+905451112233")
+    add_business(engine, company, name="Sabit hat", phone="02161112233")
+    result = manual_digest.run_digest(engine, company, WED_NOON)
+    assert result["count"] == 1 and result["delivery"] == "smtp_accepted"
+    assert len(smtp.sent) == 1 and smtp.sent[0]["To"] == BOSS
+    body = smtp.sent[0].get_content()
+    assert "Gül Diş Kliniği" in body and "randevu taleplerini" in body
+    assert "https://maps.example/clinic" in body and "https://wa.me/905451112233?text=" in body
+    assert "ButikAI" in body and "Sevinç Web" not in body and "otomatik mesaj gönderilmedi" in body
+    with Session(engine) as db:
+        row = db.get_one(OutreachDraft, result["draft_ids"][0])
+        assert row.business_id == first and row.status == "awaiting_approval"
+        assert row.consent_confirmed is False and row.sent_at is None and row.sent_manual_at is None
+    assert manual_digest.run_digest(engine, company, WED_NOON) is None
+    assert manual_digest.run_digest(engine, company, WED_NOON + timedelta(days=1))["count"] == 0
+
+
+def test_manual_digest_excludes_opt_out_mock_contacted_and_foreign_company(env, smtp, monkeypatch):
+    engine, company = env
+    enable_manual_digest(monkeypatch, company)
+    opted = add_business(engine, company, name="İstemeyen", phone="05451112233")
+    contacted = add_business(engine, company, name="Önceden e-posta gönderilen", email="info@sent.example", phone="05451112234")
+    draft_id = make_draft(engine, company, contacted)
+    with Session(engine) as db, db.begin():
+        db.add(Lead(business_id=opted, status="opted_out"))
+        db.get_one(OutreachDraft, draft_id).status = "sent"
+        db.add(Business(company_id=company, source="mock", data={"name": "Sahte", "phone": "05451112235"}))
+        other = Company(name="Başka şirket")
+        db.add(other)
+        db.flush()
+        other_id = other.id
+        db.add(Business(company_id=other_id, source="manual", data={"name": "Yabancı şirket adayı", "phone": "05451112236"}))
+    result = manual_digest.run_digest(engine, company, WED_NOON)
+    assert result["count"] == 0
+    assert "İstemeyen" not in smtp.sent[0].get_content() and "Sahte" not in smtp.sent[0].get_content()
+    assert manual_digest.run_digest(engine, other_id, WED_NOON) is None
+
+
+def test_manual_digest_unknown_delivery_is_not_retried(env, smtp, monkeypatch):
+    engine, company = env
+    enable_manual_digest(monkeypatch, company)
+    add_business(engine, company, phone="05451112233")
+    attempts = []
+    def ambiguous(subject, body):
+        with Session(engine) as db:
+            run = db.scalar(select(SalesPipelineRun).where(SalesPipelineRun.stage == manual_digest.STAGE))
+            assert run.result["delivery"] == "sending"  # SMTP'den önce kalıcı rezervasyon
+        attempts.append(subject)
+        return False
+    monkeypatch.setattr(pipeline, "notify_boss", ambiguous)
+    assert manual_digest.run_digest(engine, company, WED_NOON)["delivery"] == "unknown"
+    assert manual_digest.run_digest(engine, company, WED_NOON + timedelta(hours=3)) is None
+    assert len(attempts) == 1
+
+
+@pytest.mark.parametrize("gate", ["disabled", "paused", "stopped", "no_mail", "no_company"])
+def test_manual_digest_respects_gates(env, smtp, monkeypatch, gate):
+    engine, company = env
+    enable_manual_digest(monkeypatch, company)
+    if gate == "disabled":
+        monkeypatch.delenv("MANUAL_WHATSAPP_DIGEST_ENABLED")
+    elif gate == "no_company":
+        monkeypatch.delenv("MANUAL_WHATSAPP_DIGEST_COMPANY_ID")
+    elif gate == "no_mail":
+        monkeypatch.delenv("GMAIL_APP_PASSWORD")
+    else:
+        with Session(engine) as db, db.begin():
+            if gate == "paused":
+                pipeline.get_state(db, company).kill_switch = True
+            else:
+                db.add(Operations(company_id=company, stopped=True))
+    assert manual_digest.run_digest(engine, company, WED_NOON) is None
+    assert smtp.sent == []
+
+
+def test_manual_digest_daily_limit_and_worker_schedule(env, smtp, monkeypatch):
+    engine, company = env
+    enable_manual_digest(monkeypatch, company)
+    for number in range(11):
+        add_business(engine, company, name=f"Kafe {number}", category="Kafe", phone=f"+90545111{number:04d}")
+    monkeypatch.setattr(inbox, "run_inbox", lambda *args: None)
+    monkeypatch.setattr(pipeline, "run_stage", lambda *args: None)
+    monkeypatch.setattr(pipeline, "review", lambda *args: {"approved": 0, "rejected": 0})
+    monkeypatch.setattr(pipeline, "send_next", lambda *args: "auto_send_off")
+    assert autopilot.tick_company(engine, company, WED_NOON) is False
+    assert smtp.sent == []
+    assert autopilot.tick_company(engine, company, WED_NOON.replace(hour=15, minute=1)) is True
+    assert "menü, rezervasyon" in smtp.sent[0].get_content()
+    with Session(engine) as db:
+        run = db.scalar(select(SalesPipelineRun).where(SalesPipelineRun.stage == manual_digest.STAGE))
+        assert run.result["count"] == 10
+    assert manual_digest.run_digest(engine, company, WED_NOON + timedelta(days=1))["count"] == 1

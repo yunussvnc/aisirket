@@ -1,5 +1,22 @@
 # Devam noktası
 
+GÜNCEL 4 Aralık2026 MANUAL-WHATSAPP-01: patron Meta WhatsApp kilidi yerine adayları
+ve mesajları kendi Gmail'ine alıp kişisel WhatsApp'tan göndermek istedi. Yeni
+backend/manual_digest.py iş günleri18:00 worker akışına eklendi. Varsayılan kapalı
+MANUAL_WHATSAPP_DIGEST_ENABLED=0 / MANUAL_WHATSAPP_DIGEST_COMPANY_ID=0; worker Compose
+eşlemesi var, açılış şirket1. En çok10 yeni mobil aday, kaynak/metin/wa.me; ret,
+mock, başka kanaldan iletişim ve yinelenen numara atlanır; yalnız patrona SMTP.
+Taslak awaiting_approval/consent=false, müşteri gönderildi diye işaretlenmez.
+Şirket/gün SMTP öncesi sending rezervasyonu, belirsiz sonuçunknown/tekrar yok.
+Yerel75 test109,00sn (yeni9), Ruff/mypy50 geçti. Yeni kod henüz canlıya kurulmadı;
+onaylı ARM64 paket, canlı kurulum/açılış ve ilk e-posta kabulü bekliyor.
+Alıcı mevcut BOSS_NOTIFY_EMAIL ile doğrulandı; sırları yazdırma. Oracle mevcut
+447de34 sağlıklı,48 işletme/20 mock olmayan mobil; son akşam raporu emailedtrue,
+satış auto_sendfalse. Sosyal dm_auto/publishingtrue ama bekleyen içerik0 ve
+otomatik görsel/video üretim entegrasyonu YOK. Kullanıcının Gemini videosunu
+kendisi yayımladığı biliniyor; yeniden yayımlama. Kapsam MANUAL_WHATSAPP_DIGEST.md.
+Mevcut IG AI probe reddi/onay bekleme durumu değişmedi; bu faz onu çalıştırmaz.
+
 SON DURUM SOCIAL-MEDIA-01: 447de34282336b6c4ae3c9962dd678679ce490cf Oracle'da.
 CI47142896015 tümü success:776+155,437,41sn,Ruff/mypy49, iki mimaride panel/
 demo/Instagram/sosyal tarayıcı, Nginx GET/HEAD/POST izolasyonu ve ARM64 prova.

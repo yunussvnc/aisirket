@@ -1,5 +1,16 @@
 # Test raporu
 
+4 Aralık2026 — MANUAL-WHATSAPP-01: gerçek izole PostgreSQL17 / Windows Python3.12,
+`pytest tests/test_pipeline.py -q`: **75passed,109,00sn**,1 mevcut Starlette/httpx
+deprecation uyarısı. Yeni9 test: patron-only SMTP, telefon/aday/gün tekilleştirme,
+şirket/ret/mock/önceden iletişim izolasyonu, kapalı/duraklatılmış/acil-durdurulmuş
+hat ve eksik SMTP/şirket kapıları, en çok10/adet ve18:00worker, SMTPöncesi kalıcı
+rezervasyon ve unknown tekrar engeli. İlk koşudaki kategori çekimi ve testfixture
+eksikliği düzeltildi; son tam satış paketi geçti. Ruff geçti, mypy50dosya geçti,
+gitdiffcheck temiz. Gerçek SMTP/Meta/model çağrısı yok. Canlı yeni paket kabulü
+henüz yapılmadı; 447de34 Oracle salt okunur sağlık ve SMTP/sosyal/aday durumu
+doğrulandı. Yeni değişiklik için tam CI/ARM64 ve canlı açılış ayrıca bekliyor.
+
 Python 3.12 ve PostgreSQL 17 üzerinde `pytest -q` altı test yürüttü.
 Altısı geçti. Migrasyonlar bağımsız test veritabanlarında yükseltildi,
 geri alındı ve tekrar yükseltildi. Starlette, AnyIO için bir deprecation

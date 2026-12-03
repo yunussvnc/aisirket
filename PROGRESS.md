@@ -1,5 +1,17 @@
 # İlerleme
 
+- 4 Aralık 2026: MANUAL-WHATSAPP-01 kısmi: patron müşteri adaylarını ve kopyalanabilir
+  WhatsApp mesajlarını kendisine e-posta istedi; müşteri gönderimini kendi yapacak.
+  backend/manual_digest.py + worker akışı: iş günleri18:00, tek şirket açık env,
+  en çok10 yeni aday, kaynak/mobil/metin/wa.me; ret/mock/önceden iletişim ve aynı
+  telefon hariç. Kalıcı SMTP öncesi rezervasyon, belirsiz sonuçta otomatik tekrar yok.
+  Yeni9 dahil satış hattı75 test geçti (109,00sn); Ruff/mypy50 temiz.
+  Gerçek SMTP/Meta/model çağrısı testte0. Oracle salt okunur:48işletme/20mobil,
+  SMTP hazır, son rapor emailed=true, satış auto_send=false; sosyal DM/yayın açık,
+  bekleyen içerik0, otomatik görsel/video üretimi yok. Yeni paket henüz dağıtılmadı
+  veya gönderilmedi; canlı dağıtım/açılış ve ilk e-posta kabulü bekliyor.
+  Kabul ve kapsam MANUAL_WHATSAPP_DIGEST.md. Mevcut Instagram sırları korunur.
+
 - 3 Aralık 2026: SOCIAL-MEDIA-01 kod/test/dağıtım ve ilk gerçek yayın kabulü
   geçti; gerçek otomatik AI DM kabulü açık. 447de34, 47142896015 koşusunda
   776 test +155 alt kontrol (437,41 sn), Ruff/mypy49, standart/ARM64 panel,

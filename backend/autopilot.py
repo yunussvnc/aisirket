@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from backend import inbox, pipeline, pipeline_report
+from backend import inbox, manual_digest, pipeline, pipeline_report
 from backend.models import Company
 
 log = logging.getLogger("autopilot")
@@ -40,6 +40,8 @@ def tick_company(engine: Engine, company_id: int, now: datetime) -> bool:
         worked |= bool(decided["approved"] or decided["rejected"])
         worked |= pipeline.send_next(engine, company_id, now) == "sent"
     if pipeline.is_workday(now) and clock >= REPORT_AT and pipeline_report.run_report(engine, company_id, now) is not None:
+        worked = True
+    if pipeline.is_workday(now) and clock >= REPORT_AT and manual_digest.run_digest(engine, company_id, now) is not None:
         worked = True
     return worked
 
