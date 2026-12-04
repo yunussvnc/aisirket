@@ -1,5 +1,11 @@
 # İlerleme
 
+- PUBLIC-SITE-01: patron3USDilk-yıl ödemeüst sınırını onayladı, kendi alacağını
+  belirtti. Vercel.quote1.49USD/1yıl/yenilemekapalı; vergi ödemeanında, kayıt
+  adresi/ödeme gerekli. Ücret çekilmedi; kullanıcı güvenli ödeme ekranında3USD
+  toplamını doğrulayarak alacak. Genel CI47294355667 test+ARM64 artık success;
+  websiteCI47294355755 success. DNS/HTTPS ve ayrıSMTPonayı bekliyor.
+
 - PUBLIC-SITE-01 son: b1b3f52 LinuxwebCI47294355755 success; OracleARM64build,
   loopback8092healthy/restart0/home-contact200 ve Caddyvalidasyon geçti.
   Özelpanel/Funnel korundu. Alanadıödemesi ve tekGmailtesti onaybekliyor;

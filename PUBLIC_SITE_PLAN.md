@@ -93,3 +93,13 @@ Reddi dolanma veya yeniden deneme yapılmadı. Ayrı açık onay sorusu bekliyor
 Alan adı için en çok3USD ödeme sorusu da cevapsız; satınalma0/DNS0/genelHTTPS0.
 AI OS genel regresyon CI47294355667: ARM64 success, test işi henüz sürüyor;
 webCI başarısı bütün backendCI bitti şeklinde sunulmamalı.
+
+4 Aralık sonraki kullanıcı yanıtı: "3 dolar okey alayım". İlk yıl toplam3USD
+onaylandı; kullanıcı kendi satın almayı ifade etti. Yeniden kontrol: .online
+müsait/1.49USD, Vercel get_purchase_quote autoRenewfalse/1yıl; kayıtadresi ve
+ödeme bilgisi gerekiyor (paymentMethodRequiredtrue), API vergi/ekücreti ödeme
+anında hesaplıyor. 3USD toplam sınırını garanti edemeyen API üzerinden charge
+yapılmadı. Güvenli ödeme ekranında kullanıcı toplamı görüp tamamlayacak; iadesiz
+kayıt/varsayılankart/vergiler/yenilemekapalı koşulları açıklandı. Satınalma0.
+Genel regresyon CI47294355667 test+ARM64success; böylece kodsürümünün backend
+regresyonu da tamamlandı, approve-oracle doğalolarakskipped. SMTP onayı ayrıbekler.

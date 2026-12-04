@@ -1,5 +1,15 @@
 # Devam noktası
 
+4 Aralık güncelleme: patron "3 dolar okey alayım" diyerek butikai.online ilk yıl
+toplam3USD sınırını onayladı ve kendi alacağını belirtti. Canlı Vercel quote:
+1yıl1.49USD baz/autoRenewfalse/müsait/paymentMethodRequiredtrue; vergi/ekücret
+ödemeanındahesaplanıyor,3USD toplamı API garanti etmiyor. Kayıtadresibilgisi yok.
+Satınalma/ödeme0; patronun Vercel güvenli ekranından toplamı kontrol edip kayıt
+bilgileriyle tamamlaması gerekiyor. Quote iadesiz/anındatahakkuk/varsayılankart
+koşulları açıklandı; sır veya quote token Git'e yazılmadı. SMTPtestonayı hâlâ yok.
+Genel CI47294355667 artık test+ARM64 success (approve-oracle skipped);
+siteLinuxCI47294355755 success. Oraclepublicsite b1b3f52 loopback, DNS/HTTPS bekliyor.
+
 SON PUBLIC-SITE-01: b1b3f52 GitHub/Oracle ayrı loopbacksite8092 healthy/restart0,
 home/contact200; Linux webCI47294355755 tamamen success. Caddyconfig valid.
 Özel AI OS/Funnel korundu. Site henüz internete açık değil; Vercel eskiyayın.

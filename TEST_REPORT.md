@@ -1,5 +1,9 @@
 # Test raporu
 
+PUBLIC-SITE-01 güncelleme: kod b1b3f52 genel CI47294355667 tamamlandı;
+test ve ARM64success, approve-oracle skipped. LinuxwebCI47294355755 success.
+Alanadıücret onayı3USD geldi fakat kayıt/ödeme tamamlanmadı. SMTP0/onayayrı.
+
 PUBLIC-SITE-01 son: b1b3f52 LinuxwebCI47294355755 tamamen success. OracleARM64
 build/releaseSHA/healthy/restart0/home-contact200; Caddyvalid,özelpanelhealth200
 ve InstagramFunnel korundu. SMTP0: tek Gmail test komutu auto-review açıktekil
