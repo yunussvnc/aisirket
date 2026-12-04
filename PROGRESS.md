@@ -1,5 +1,11 @@
 # İlerleme
 
+- PUBLIC-SITE-01 son: b1b3f52 LinuxwebCI47294355755 success; OracleARM64build,
+  loopback8092healthy/restart0/home-contact200 ve Caddyvalidasyon geçti.
+  Özelpanel/Funnel korundu. Alanadıödemesi ve tekGmailtesti onaybekliyor;
+  SMTPtesti auto-review açıktekilonay yok diye yürütülmeden reddedildi,SMTP0.
+  Henüz genelDNS/HTTPS yok; mevcutVerceldeğişmedi. Ayrıntı PUBLIC_SITE_PLAN.md.
+
 - 4 Aralık 2026 PUBLIC-SITE-01 kısmi: yayımdaki Next.js kaynakları Vercel'den
   kurtarıldı; GitHub bağlantısı yoktu. public-site/ içinde gerçek iletişim,
   canonical/SEO, Gmail SMTP, doğru pilot metinleri, standalone Docker/Caddy ve

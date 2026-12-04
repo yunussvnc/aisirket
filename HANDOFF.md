@@ -1,5 +1,13 @@
 # Devam noktası
 
+SON PUBLIC-SITE-01: b1b3f52 GitHub/Oracle ayrı loopbacksite8092 healthy/restart0,
+home/contact200; Linux webCI47294355755 tamamen success. Caddyconfig valid.
+Özel AI OS/Funnel korundu. Site henüz internete açık değil; Vercel eskiyayın.
+Alan adıbutikai.online1.49USDilk/27yenileme,toplamençok3USD/yenilemekapalı ödeme
+sorusu cevapsız. TekpatronGmailtesti auto-review açıktekilgönderimonayı yok diye
+reddedildi; SMTP0,ayrıonaybekleniyor;dolaylıtekraryapma. GenelbackendCI47294355667
+ARM64success/test sürüyor. PUBLIC_SITE_PLAN.md son doğrulama bölümüne bak.
+
 PUBLIC-SITE-01 ara kabul:473072c GitHub/Oracle loopback8092 healthy/restart0,
 home/contact200,özelpanelhealth200. Genelwebkapalı. İlk webCI47293657917 Linux768px
 header taşması buldu; kırılım1024'e düzeltildi, yerel lint/build/tamChromium tekrar

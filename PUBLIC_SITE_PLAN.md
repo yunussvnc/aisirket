@@ -72,3 +72,24 @@ Derleme yenilenirken eski Next süreciyle yapılan ilk yerel tekrar eski asset
 manifesti nedeniyle dil kontrolünde kaldı; eski süreç kapatılıp yeni üretim
 süreciyle geçti. Bu yerel süreç sorunu ürün başarısı diye kaydedilmedi.
 Yeni header düzeltmesi için LinuxCI ve Oracle yükseltmesi sıradaki adımdır.
+
+## Son doğrulama: b1b3f52
+
+b1b3f52d58f3d6586c874dec24f8c6aa3f618571 uzak main ile eşleşti. GitHub web
+CI47294355755 tüm adımları success: npmci/lint/build ve LinuxChromium aynı
+8sayfa/12responsive/form/dil/demo/API kabulü. ARM64 Oracle yeni build geçti;
+aynıgitarchiveSHA f4789274e6f7e6864e69acb3fc0851ab198a65a01271b22cc9e02280224f88e8
+doğrulandı. Website b1b3f52 healthy/restart0; home/contact200; eski473072c
+image/kaynak/config saklı. Current=/opt/butikai-public-site/releases/b1b3f52d58f3d6586c874dec24f8c6aa3f618571.
+Özel AI OS health200 ve yalnız8443 Instagram Funnel aynı. Caddy2 yapılandırma
+validasyonu geçti, edge çalıştırılmadı/genelport0. Mail.env root:root600.
+
+SMTP oturumunu standalone imajda `require('nodemailer')` ile kontrol denemesi
+module_not_found döndü; bağımlılık Next route içinde paketlendiğinden bu yöntem
+geçerli değildir, gerçek form gönderiminin sonucu sayılamaz. Formdan yalnız patron
+Gmail'ine bir kurulum mesajı gönderme komutu otomatik onay incelemesince açık tekil
+dış iletişim onayı yok gerekçesiyle REDDEDİLDİ; komut yürütülmedi/SMTP mesajı0.
+Reddi dolanma veya yeniden deneme yapılmadı. Ayrı açık onay sorusu bekliyor.
+Alan adı için en çok3USD ödeme sorusu da cevapsız; satınalma0/DNS0/genelHTTPS0.
+AI OS genel regresyon CI47294355667: ARM64 success, test işi henüz sürüyor;
+webCI başarısı bütün backendCI bitti şeklinde sunulmamalı.

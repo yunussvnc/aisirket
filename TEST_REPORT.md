@@ -1,5 +1,11 @@
 # Test raporu
 
+PUBLIC-SITE-01 son: b1b3f52 LinuxwebCI47294355755 tamamen success. OracleARM64
+build/releaseSHA/healthy/restart0/home-contact200; Caddyvalid,özelpanelhealth200
+ve InstagramFunnel korundu. SMTP0: tek Gmail test komutu auto-review açıktekil
+onay yok diye yürütülmeden reddedildi; ayrıonaybekleniyor. Ödeme/genelHTTPS yok.
+BackendCI47294355667 ARM64success/testhenüzsürüyor; websonucuilekarıştırma.
+
 PUBLIC-SITE-01 ek:473072c ARM64 OracleDockerbuild/healthy/restart0,
 home/contact200/loopback8092/özelpanelhealth200 geçti. İlk GitHub webCI47293657917
 Linux768px menütaşması buldu; masaüstükırılım1024px'e düzeltildi. Yeni lint/build
