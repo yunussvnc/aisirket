@@ -1,5 +1,10 @@
 # Devam noktası
 
+PUBLIC-SITE-01 ara kabul:473072c GitHub/Oracle loopback8092 healthy/restart0,
+home/contact200,özelpanelhealth200. Genelwebkapalı. İlk webCI47293657917 Linux768px
+header taşması buldu; kırılım1024'e düzeltildi, yerel lint/build/tamChromium tekrar
+geçti. Düzeltmenin LinuxCI/Oracle yükseltmesi ve gerçekSMTP hâlâ bekliyor.
+
 GÜNCEL PUBLIC-SITE-01 kısmi: genel site kaynakları public-site/ içinde Vercel
 deploymentinden kurtarıldı; GitHublinknull. Lint/build/audit0/yerel Chromium
 kabulü geçti, gerçekSMTP0. Ayrı Docker/Caddy loopback8092/LAN10.0.0.19 hazır;

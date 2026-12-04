@@ -34,7 +34,7 @@ export function Header() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <Logo />
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
             {navRoutes.map((route) => {
               const active = pathname === route.href;
               return (
@@ -54,7 +54,7 @@ export function Header() {
             })}
           </nav>
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden items-center gap-3 lg:flex">
             <div
               className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 p-0.5 text-xs font-semibold"
               role="group"
@@ -95,7 +95,7 @@ export function Header() {
             </Link>
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 lg:hidden">
             <button
               type="button"
               onClick={() => setLocale(locale === "tr" ? "en" : "tr")}
@@ -122,7 +122,7 @@ export function Header() {
           <nav
             id="mobile-nav"
             aria-label="Mobile"
-            className="border-t border-white/10 bg-[#050a18]/95 px-4 py-4 backdrop-blur-xl md:hidden"
+            className="border-t border-white/10 bg-[#050a18]/95 px-4 py-4 backdrop-blur-xl lg:hidden"
           >
             <div className="flex flex-col gap-1.5">
               {navRoutes.map((route) => {

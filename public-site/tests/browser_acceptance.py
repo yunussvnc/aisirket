@@ -55,7 +55,10 @@ with sync_playwright() as p:
         page.set_viewport_size({"width": width, "height": 900})
         for route in ["/", "/contact", "/ai-company-os"]:
             page.goto(base + route, wait_until="networkidle")
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, route)
+            overflow = page.evaluate("""[...document.querySelectorAll('body *')]
+                .filter(e => e.getBoundingClientRect().right > innerWidth + 1)
+                .slice(0, 8).map(e => ({tag:e.tagName, cls:e.className, right:e.getBoundingClientRect().right}))""")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, route, overflow)
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(base, wait_until="networkidle")
     page.get_by_role("button", name="Menü", exact=True).click()

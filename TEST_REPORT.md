@@ -1,5 +1,10 @@
 # Test raporu
 
+PUBLIC-SITE-01 ek:473072c ARM64 OracleDockerbuild/healthy/restart0,
+home/contact200/loopback8092/özelpanelhealth200 geçti. İlk GitHub webCI47293657917
+Linux768px menütaşması buldu; masaüstükırılım1024px'e düzeltildi. Yeni lint/build
+ve güncel yerelNext süreciyle tamtarayıcı/APIkabulü geçti. YeniLinuxCI bekliyor.
+
 4 Aralık2026 PUBLIC-SITE-01: public-site/ npm run lint ve npm run build geçti;
 Next16.5/Node22,15 çıktı; npm audit --omit=dev 0 açık. Yerel PlaywrightPython1.65.3
 Chromium159:8sayfa200/tekH1/e-posta, TR/ENkalıcılık, demosatışyönlendirme,

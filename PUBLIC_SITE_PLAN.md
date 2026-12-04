@@ -54,3 +54,21 @@ Patrona müsaitliği doğrulanan en ucuz butikai.online için ilk yıl toplam en
 Durum: KISMİ. Kaynak/yerel kabul hazır. GitHubCI, Oracle runtime/SMTP gerçek
 kabulü, satın alma/DNS/HTTPS ve genel erişim henüz tamamlandı sayılmaz.
 Vercel'in mevcut yayını değiştirilmedi. AI OS/sosyal/satış ayarlarına dokunulmadı.
+
+## Oracle çalışma kabulü ve Linux düzeltmesi
+
+473072c891a24c88994f55da7962be227d70e370 origin/main'e gönderildi ve uzakSHA
+eşleşti. Aynı commit'in git archive paketi98620bayt/SHA256
+276f602d171671a0ae73f55ac9088f5041ae3a914c4c640fa6830a127e1ea28d Oracle'da
+doğrulandı. Ayrı root600 mail.env yalnız iki Gmail anahtarını aldı; mevcut AI OS
+ortam dosyası değiştirilmedi. ARM64 Docker build geçti; website healthy/restart0,
+home/contact200, yalnız127.0.0.1:8092. Özel panelhealth200 ve Tailscale443 korundu.
+Genel edge/80/443 henüz açılmadı; SMTP gerçek mesaj testi henüz yok.
+
+GitHub web CI47293657917 lint/build geçtikten sonra Linux'ta768px header taşması
+buldu. Masaüstü gezinme eşiği768'den1024px'e taşındı, test hata tanısına taşan
+elemanlar eklendi. Yeni lint/build ve güncel süreçte tam yerel kabul tekrar geçti.
+Derleme yenilenirken eski Next süreciyle yapılan ilk yerel tekrar eski asset
+manifesti nedeniyle dil kontrolünde kaldı; eski süreç kapatılıp yeni üretim
+süreciyle geçti. Bu yerel süreç sorunu ürün başarısı diye kaydedilmedi.
+Yeni header düzeltmesi için LinuxCI ve Oracle yükseltmesi sıradaki adımdır.
