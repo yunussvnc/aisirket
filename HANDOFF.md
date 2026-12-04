@@ -1,5 +1,11 @@
 # Devam noktası
 
+4 Aralık 2026 WEB-MEDIA-01: website-medya/gelenler klasörü ve beş Gemini promptu
+hazırlandı. Kabul: dosya adları, kullanım yerleri, referans sırası ve mobil/hareket
+azaltma hedefleri belgelendi. Kontrol: beş prompt ve gelenler klasörü mevcut;
+git diff --check geçti. Hazırlık tamam; medya üretimi ve site entegrasyonu henüz
+yok. Canlı dağıtım, ücret veya model çağrısı yapılmadı.
+
 SON PUBLIC-SITE-01: butikai.online kullanıcı tarafından alındı, Vercelrenewfalse
 doğrulandı. e75de3026ce7b0b723002dc994bc6fe5f84f0005 Oracle'da ayrıwebsite ve
 Caddyedge olarak çalışıyor; LAN10.0.0.19:80/443, site8092loopback, restart0.

@@ -1,5 +1,11 @@
 # İlerleme
 
+4 Aralık 2026 WEB-MEDIA-01: website-medya/gelenler klasörü ve beş Gemini promptu
+hazırlandı. Kabul: dosya adları, kullanım yerleri, referans sırası ve mobil/hareket
+azaltma hedefleri belgelendi. Kontrol: beş prompt ve gelenler klasörü mevcut;
+git diff --check geçti. Hazırlık tamam; medya üretimi ve site entegrasyonu henüz
+yok. Canlı dağıtım, ücret veya model çağrısı yapılmadı.
+
 - 4 Aralık2026: butikai.online Oracle'da HTTPS ile açıldı. e75de30 ARM64build,
   website+edge restart0; apexA/wwwCNAME ve registrarNS tamamlandı. Let'sEncrypt
   doğrulandı; gerçek dıştarayıcı8sayfa/12responsive/8özelpath404/www301/HTTP308/
