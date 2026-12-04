@@ -1,0 +1,11 @@
+{$SITE_DOMAIN} {
+    request_body {
+        max_size 16KB
+    }
+    encode zstd gzip
+    reverse_proxy website:3000 {
+        # Replace untrusted client headers. Next only trusts this value.
+        header_up X-Real-IP {remote_host}
+    }
+    header Strict-Transport-Security "max-age=31536000"
+}

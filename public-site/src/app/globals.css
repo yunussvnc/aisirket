@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #030712;
+  --bg-navy: #060d1f;
+  --surface-glass: rgba(11, 18, 36, 0.62);
+  --surface-glass-strong: rgba(13, 21, 44, 0.82);
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-glow: rgba(56, 189, 248, 0.35);
+  --accent-purple: #8b5cf6;
+  --accent-turquoise: #2dd4bf;
+  --accent-electric: #3b82f6;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+}
+
+@theme inline {
+  --color-background: var(--bg-obsidian);
+  --color-foreground: var(--text-primary);
+  --font-sans: "Segoe UI Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-obsidian);
+  color: var(--text-primary);
+}
+
+body {
+  background: radial-gradient(circle at 18% 0%, #0b1433 0%, #030712 46%, #02040a 100%);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+}
+
+.glass-card {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
+    0 18px 42px -18px rgba(0, 0, 0, 0.65);
+}
+
+.glass-card-hover {
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.glass-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(45, 212, 191, 0.35);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 22px 48px -18px rgba(59, 130, 246, 0.28);
+}
+
+.text-gradient {
+  background: linear-gradient(115deg, #f8fafc 10%, #38bdf8 48%, #a855f7 78%, #2dd4bf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+@keyframes driftSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -18px, 0) scale(1.06);
+  }
+}
+
+@keyframes driftAlt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-22px, 16px, 0) scale(1.05);
+  }
+}
+
+.animate-drift-slow {
+  animation: driftSlow 16s ease-in-out infinite;
+}
+
+.animate-drift-alt {
+  animation: driftAlt 20s ease-in-out infinite;
+}
+
+:focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-drift-slow,
+  .animate-drift-alt {
+    animation: none !important;
+  }
+  .glass-card-hover {
+    transition: none !important;
+  }
+  .glass-card-hover:hover {
+    transform: none !important;
+  }
+}

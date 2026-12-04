@@ -1,0 +1,56 @@
+# ButikAI genel site ve Oracle alan adı — PUBLIC-SITE-01
+
+4 Aralık 2026. Patron yayımdaki siteyi inceleme, GitHub'da eksiklerini tamamlama,
+kendi Oracle sunucusunda alan adıyla çalıştırma istedi. Tercih: en ucuz alan adı.
+Ücret için somut toplam ayrıca onaylanmalıdır; satın alma yapılmadı.
+
+## Kaynak ve yapılan iş
+
+`butikai-platform` eski Python satış deposudur; yayımdaki web kaynağı değildir.
+Vercel `butikai-app` projesinde GitHub link=null, deployment gitSource=null.
+Kaynak, kendi CLI oturumuyla deployment dpl_2NjZzZcbv1ZRRHqdupoXmgCM3QDU
+dosya API'sinden kurtarıldı. Bildirilen kaynak SHA ffb980d5e3f39354ff7766973ffc1742d0b5140c.
+49 kaynak dosyası (tsbuildinfo hariç), gerçek sır dosyası indirilmedi.
+`public-site/` artık bu checkout içinde sürümlenir; .next/node_modules/env dışlanır.
+
+- Kullanıcı onaylı gerçek Gmail adresi iletişim/footer/yasal sayfalarda.
+- Yanlış butikai.vercel.app canonical/sitemap/paylaşım adresi düzeltildi.
+- Web sitesi projesine odaklanan TR/EN ana metin; entegrasyon durumu doğru:
+  kendi Instagram pilotu, WhatsApp API kapalı, halka açık OS demo simülasyonu.
+- Gmail465/TLS sunucu adaptörü + mevcut Resend alternatifi. Alıcı sunucu sabiti;
+  HTML escape, Reply-To, sınırlı gövde, origin ve süreç/IP hız kontrolleri.
+- Form hata halinde metni korur, taşıyıcı yoksa503; sahte başarı yok.
+- Ayrı standalone Docker, loopback8092, alan adına özel Caddy; özel panel ve
+  mevcut Instagram Funnel8443 değiştirilmez. SMTP sırları frontend'e girmez.
+- Ayrı GitHub Actions web lint/build/Chromium kabulü eklendi.
+
+## Kabul ve gerçek sonuçlar
+
+Yerel Windows/Node22: npm ci geçti; son npm run lint ve npm run build geçti
+(Next16.5,15 çıktı). npm audit --omit=dev:0 açık.
+PlaywrightPython1.65.3/Chromium159 yerel üretim sunucusunda geçti:8 sayfa200,
+her sayfada tekH1/e-posta, TR/EN ve kalıcılık, demo satış yönlendirmesi, boş form,
+taklit503'te taslak koruma ve taklit200'de temizleme,320/390/768/1440 genişlikte
+ana sayfa/iletişim/OS taşmasız, mobil menü, JSerror0, sitemap/OG image,
+API400/403/415/413/honeypot/consent/503/429 kontrolleri. Gerçek SMTP gönderimi0.
+İlk test seçicisi Next route announcer ile form alert'ini karıştırdı; forma
+daraltılıp aynı kabul geçti. İlk build runtime segment/cacheComponents uyumsuzdu;
+gereksiz segment kaldırılıp iki üretim derlemesi geçti.
+
+Oracle salt okunur ön kontrol: ARM64 Docker29.1.3/Compose2.40.3, LAN10.0.0.19,
+8092/80 boş; Tailscale443 yalnız sanal IP'de. Mevcut panel health200, Funnel
+aynı. Host INPUT yalnız SSH kabul ediyor; OCI80/443 erişimi henüz kanıtlanmadı.
+Alan adı alınmadan genel edge açılmayacak; önce loopback runtime kabulü gerekir.
+
+## Alan adı araştırması
+
+Vercel CLI canlı sorgu: butikai.online müsait,1.49USD ilk yıl/27USD yenileme;
+butikai.xyz müsait,1.99USD ilk yıl/14.29USD yenileme. Vergi/checkout henüz yok.
+IHS .com.tr reklamı0.95USD/11.95USD yenileme, Reg79TL/99TL; fakat butikai.com.tr
+müsaitliği doğrulanamadı. Bu nedenle mutlak en ucuz alan adı bulundu denmez.
+Patrona müsaitliği doğrulanan en ucuz butikai.online için ilk yıl toplam en
+çok3USD ve otomatik yenileme kapalı somut ödeme onayı soruldu; cevap bekleniyor.
+
+Durum: KISMİ. Kaynak/yerel kabul hazır. GitHubCI, Oracle runtime/SMTP gerçek
+kabulü, satın alma/DNS/HTTPS ve genel erişim henüz tamamlandı sayılmaz.
+Vercel'in mevcut yayını değiştirilmedi. AI OS/sosyal/satış ayarlarına dokunulmadı.

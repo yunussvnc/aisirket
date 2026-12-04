@@ -1,5 +1,12 @@
 # Devam noktası
 
+GÜNCEL PUBLIC-SITE-01 kısmi: genel site kaynakları public-site/ içinde Vercel
+deploymentinden kurtarıldı; GitHublinknull. Lint/build/audit0/yerel Chromium
+kabulü geçti, gerçekSMTP0. Ayrı Docker/Caddy loopback8092/LAN10.0.0.19 hazır;
+Oracle runtime ve alan adı henüz kurulmadı. Butikai.online müsait1.49USD/yeni27,
+en çok3USD/otomatikyenilemekapalı ödeme sorusu bekliyor. PUBLIC_SITE_PLAN.md oku.
+Mevcut Vercel yayını ve özel AI OS/Instagram ayarları değiştirilmedi.
+
 SON CANLI KABUL 4Aralık2026 01:49İstanbul: MANUAL-WHATSAPP-01 TAMAM.
 Patron onayından sonra f47311a849d593ea6aa66521a08e91416e61d480 Oracle'da;
 CI47217888588 success/785test+155alt/600,19sn/Ruffmypy50/iki mimariChromium/

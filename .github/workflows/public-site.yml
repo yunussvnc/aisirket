@@ -1,0 +1,43 @@
+name: ButikAI genel web sitesi
+on:
+  push:
+    branches: [main]
+    paths: ['public-site/**', '.github/workflows/public-site.yml']
+  pull_request:
+    paths: ['public-site/**', '.github/workflows/public-site.yml']
+permissions:
+  contents: read
+jobs:
+  website:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: public-site
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: public-site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.3
+      - run: python -m playwright install --with-deps chromium --only-shell
+      - name: Genel site tarayıcı ve API kabulü
+        run: |
+          npm start -- --hostname 127.0.0.1 --port 3092 > /tmp/butikai-site.log 2>&1 &
+          site_pid=$!
+          trap 'kill "$site_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3092/ > /dev/null; then break; fi
+            sleep 1
+          done
+          python tests/browser_acceptance.py

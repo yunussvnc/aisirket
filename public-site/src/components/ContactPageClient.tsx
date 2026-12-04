@@ -1,0 +1,99 @@
+"use client";
+
+import { AtSign, Mail, MapPin, ShieldAlert } from "lucide-react";
+import { siteConfig } from "@/config/site";
+import { useLanguage } from "@/i18n/language-context";
+import { ContactForm } from "./ContactForm";
+import { Reveal } from "./Reveal";
+
+export function ContactPageClient() {
+  const { locale, t } = useLanguage();
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <Reveal>
+        <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+          {t.contact.eyebrow}
+        </p>
+        <h1 className="mt-2 text-4xl font-bold text-white sm:text-5xl">
+          <span className="text-gradient">{t.contact.title}</span>
+        </h1>
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+          {t.contact.lead}
+        </p>
+      </Reveal>
+
+      <div className="mt-12 grid gap-10 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-5">
+          <div className="glass-card rounded-2xl p-6">
+            <h2 className="text-base font-semibold text-white">{siteConfig.name}</h2>
+            <p className="mt-1.5 text-sm text-slate-400">{t.footer.tagline}</p>
+
+            <dl className="mt-5 space-y-3 text-sm">
+              <div className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
+                <div>
+                  <dt className="text-xs font-semibold text-slate-400">
+                    {t.contact.locationLabel}
+                  </dt>
+                  <dd className="text-slate-200">
+                    {siteConfig.location[locale]} · {t.footer.company}
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <AtSign className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+                <div>
+                  <dt className="text-xs font-semibold text-slate-400">
+                    Instagram
+                  </dt>
+                  <dd className="text-slate-200">
+                    <a
+                      href={siteConfig.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sky-300 hover:underline"
+                    >
+                      {siteConfig.instagramHandle}
+                    </a>
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-violet-300" aria-hidden="true" />
+                <div>
+                  <dt className="text-xs font-semibold text-slate-400">
+                    {t.contact.emailLabel}
+                  </dt>
+                  <dd className="text-slate-200">
+                    {siteConfig.contactEmail ? (
+                      <a
+                        href={`mailto:${siteConfig.contactEmail}`}
+                        className="text-teal-300 hover:underline"
+                      >
+                        {siteConfig.contactEmail}
+                      </a>
+                    ) : (
+                      <span className="text-slate-400">{t.contact.emailPending}</span>
+                    )}
+                  </dd>
+                </div>
+              </div>
+            </dl>
+          </div>
+
+          <div className="flex items-start gap-2.5 rounded-2xl border border-white/10 bg-white/5 p-4 text-xs leading-relaxed text-slate-400">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+            <span>{t.contact.whatsappNote}</span>
+          </div>
+        </div>
+
+        <div className="lg:col-span-7">
+          <ContactForm />
+        </div>
+      </div>
+    </div>
+  );
+}

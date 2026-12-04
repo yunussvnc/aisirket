@@ -1,5 +1,13 @@
 # İlerleme
 
+- 4 Aralık 2026 PUBLIC-SITE-01 kısmi: yayımdaki Next.js kaynakları Vercel'den
+  kurtarıldı; GitHub bağlantısı yoktu. public-site/ içinde gerçek iletişim,
+  canonical/SEO, Gmail SMTP, doğru pilot metinleri, standalone Docker/Caddy ve
+  CI hazır. Lint/build/audit0 ve yerel8sayfa/12responsive/DMdemo/form/API kabulü
+  geçti; gerçekSMTP0. Oracle ağ ön kontrolü geçti; runtime/alan adı/DNS/HTTPS
+  bekliyor. En ucuz doğrulanmış .online1.49USD/yeni27USD;3USD toplam ödeme onayı
+  bekleniyor, satın alma0. Ayrıntı PUBLIC_SITE_PLAN.md.
+
 - 4 Aralık2026 01:49 İstanbul: MANUAL-WHATSAPP-01 canlı kabul geçti. Patron
   f47311a kurulumunu/ilk e-postayı/günlük açılışı açıkça onayladı. CI47217888588
   tümü success:785test+155altkontrol/600,19sn, Ruff/mypy50, Chromium iki mimari,

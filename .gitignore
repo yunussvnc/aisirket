@@ -8,5 +8,10 @@ artifacts/oracle-candidate/
 artifacts/demo-quality/
 artifacts/social-preview/
 .playwright-mcp/
+public-site/node_modules/
+public-site/.next/
+public-site/.env*
+!public-site/.env.example
+public-site/*.tsbuildinfo
 
 .claude/settings.local.json

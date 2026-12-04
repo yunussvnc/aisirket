@@ -1,0 +1,159 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Globe, Menu, X } from "lucide-react";
+import { navRoutes } from "@/config/site";
+import { useLanguage } from "@/i18n/language-context";
+import { Logo } from "./Logo";
+
+export function Header() {
+  const { locale, t, setLocale } = useLanguage();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  return (
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-teal-400 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-950"
+      >
+        {t.nav.skip}
+      </a>
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#030712]/78 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <Logo />
+
+          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+            {navRoutes.map((route) => {
+              const active = pathname === route.href;
+              return (
+                <Link
+                  key={route.href}
+                  href={route.href}
+                  className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-white/10 text-white"
+                      : "text-slate-300 hover:bg-white/5 hover:text-white"
+                  }`}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {t.nav[route.key]}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="hidden items-center gap-3 md:flex">
+            <div
+              className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 p-0.5 text-xs font-semibold"
+              role="group"
+              aria-label={t.nav.language}
+            >
+              <Globe className="mx-1.5 h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setLocale("tr")}
+                className={`rounded-md px-2 py-1 transition-colors ${
+                  locale === "tr"
+                    ? "bg-gradient-to-r from-violet-600 to-blue-600 text-white"
+                    : "text-slate-300 hover:text-white"
+                }`}
+                aria-pressed={locale === "tr"}
+              >
+                TR
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocale("en")}
+                className={`rounded-md px-2 py-1 transition-colors ${
+                  locale === "en"
+                    ? "bg-gradient-to-r from-violet-600 to-blue-600 text-white"
+                    : "text-slate-300 hover:text-white"
+                }`}
+                aria-pressed={locale === "en"}
+              >
+                EN
+              </button>
+            </div>
+
+            <Link
+              href="/contact"
+              className="rounded-lg bg-gradient-to-r from-violet-600 via-blue-600 to-teal-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_0_24px_rgba(59,130,246,0.35)] transition-opacity hover:opacity-95"
+            >
+              {t.nav.cta}
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => setLocale(locale === "tr" ? "en" : "tr")}
+              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-slate-200"
+              aria-label={t.nav.language}
+            >
+              <Globe className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
+              {locale.toUpperCase()}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              className="inline-flex items-center justify-center rounded-lg border border-white/15 bg-white/5 p-2 text-slate-100"
+              aria-expanded={open}
+              aria-controls="mobile-nav"
+              aria-label={open ? t.nav.close : t.nav.menu}
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {open && (
+          <nav
+            id="mobile-nav"
+            aria-label="Mobile"
+            className="border-t border-white/10 bg-[#050a18]/95 px-4 py-4 backdrop-blur-xl md:hidden"
+          >
+            <div className="flex flex-col gap-1.5">
+              {navRoutes.map((route) => {
+                const active = pathname === route.href;
+                return (
+                  <Link
+                    key={route.href}
+                    href={route.href}
+                    onClick={() => setOpen(false)}
+                    className={`rounded-lg px-3.5 py-2.5 text-sm font-medium ${
+                      active
+                        ? "bg-white/10 text-white"
+                        : "text-slate-300 hover:bg-white/5 hover:text-white"
+                    }`}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {t.nav[route.key]}
+                  </Link>
+                );
+              })}
+              <Link
+                href="/contact"
+                onClick={() => setOpen(false)}
+                className="mt-2 rounded-lg bg-gradient-to-r from-violet-600 via-blue-600 to-teal-500 px-4 py-2.5 text-center text-sm font-semibold text-white"
+              >
+                {t.nav.cta}
+              </Link>
+            </div>
+          </nav>
+        )}
+      </header>
+    </>
+  );
+}

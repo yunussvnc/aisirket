@@ -1,5 +1,14 @@
 # Test raporu
 
+4 Aralık2026 PUBLIC-SITE-01: public-site/ npm run lint ve npm run build geçti;
+Next16.5/Node22,15 çıktı; npm audit --omit=dev 0 açık. Yerel PlaywrightPython1.65.3
+Chromium159:8sayfa200/tekH1/e-posta, TR/ENkalıcılık, demosatışyönlendirme,
+formvalidasyon/taklit503taslakkoruma/taklit200temizleme,12responsive320–1440,
+mobilmenü/JSerror0/sitemap/OG ve API400/403/415/413/honeypot/consent/503/429 geçti.
+Gerçek e-posta0; SMTP canlı kabulü ve Oracle runtime/genelDNS/HTTPS bekliyor.
+İlkbuildruntime/cacheComponents uyumsuzluğu giderildi; ilkalert seçicisi
+formadarıltıldı. PUBLIC_SITE_PLAN.md kanıt/kapsam; AI OS backend değiştirilmedi.
+
 4Aralık2026 01:49İstanbul — MANUAL-WHATSAPP-01 canlı kabul: onaylı CI47217888588
 **785passed+155subtest,600,19sn**, Ruff/mypy50, Chromium standart/nativeARM64,
 ingress ve ARM64üretim provası tümüsuccess. Aynıcommitpushkoşusu47217705417

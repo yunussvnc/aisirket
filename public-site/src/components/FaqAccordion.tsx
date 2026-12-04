@@ -1,0 +1,43 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useLanguage } from "@/i18n/language-context";
+
+export function FaqAccordion() {
+  const { t } = useLanguage();
+  const [openIdx, setOpenIdx] = useState<number | null>(0);
+
+  return (
+    <div className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#070f23]/60 backdrop-blur-md">
+      {t.faq.items.map((item, idx) => {
+        const isOpen = openIdx === idx;
+        return (
+          <div key={item.q}>
+            <h3>
+              <button
+                type="button"
+                onClick={() => setOpenIdx(isOpen ? null : idx)}
+                aria-expanded={isOpen}
+                className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left text-base font-semibold text-slate-100 transition-colors hover:text-teal-200"
+              >
+                <span>{item.q}</span>
+                <ChevronDown
+                  className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${
+                    isOpen ? "rotate-180 text-teal-300" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            </h3>
+            {isOpen && (
+              <div className="px-6 pb-5 text-sm leading-relaxed text-slate-300">
+                {item.a}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
