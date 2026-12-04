@@ -118,3 +118,33 @@ www HTTPS ana alana301 yönlendirmesi eklendi. Yerel lint ve build geçti.
 Oracle mevcut b1b3f52 healthy/restart0/loopback8092,LAN10.0.0.19; OCI CLI/config
 yok. Genel80/443 açılışı ve dış bağlantı kabulü sıradaki adımdır. SMTPtesti için
 önceki auto-review reddi ve ayrı onay bekleme durumu değişmedi.
+
+## Butikai.online canlı HTTPS kabulü
+
+e75de3026ce7b0b723002dc994bc6fe5f84f0005 main'e gönderilip uzakSHA eşleşti.
+Yerel8sayfa/12responsive/form/dil/demo/API kabulü tekrar geçti; LinuxwebCI
+47374619988 success. Aynıcommit arşivSHA
+5acfa5b63c1b7380fe5608c7f15fd5708e1e0bfa843aca94ca1fc12b7c2f9247 Oracle'da
+doğrulandı; ARM64build ve Caddyvalidasyon geçti. Ayrıwebsite+edge running,
+restart0; 8092 yalnızloopback, edge yalnız10.0.0.19:80/443. Eski b1b3f52
+release/imaj ve /etc/butikai-public-site/release.env.before-domain saklı.
+
+İlk kayıt üst.online bölgesinde yoktu. Vercel eklentisinde nameserver aracı
+bulunmadığı için resmi belgelenmiş Registrar API kullanıldı:
+PATCH /v1/registrar/domains/butikai.online/nameservers?teamId=...,
+nameservers:[] ->204. Ardından üstbölge ns1/ns2.vercel-dns.com ve genelA
+152.70.62.56 doğru oldu. Ücret/renew ayarı değiştirilmedi; renewfalse.
+Kaynak: https://vercel.com/docs/rest-api/domains-registrar/update-nameservers-for-a-domain
+
+Let'sEncryptYE2 sertifikası geçerli,notAfter4Mart2027 15:23:38UTC. Caddy otomatik
+sertifika yönetimi/certificates volume kalıcı. DışistemciapexHTTPS200, HTTP308
+HTTPS'e, wwwHTTPS301 anaadrese. GerçekChromium8sayfa200/tekH1/e-posta,
+8özelroute404 (/api/state,/api/login,/api/tasks,/api/goals,/health,
+/webhooks/instagram,/.env,/admin), /api/contact GET405, sitemap/robots/OG,
+12responsive320–1440,mobilmenü/JSerror0 geçti. İlkWindowsGET'lerde geçiciTCP
+timeout oldu; saltokunurGET'lere ençok3tekrar ile tümkabul geçti. FormPOST
+çalıştırılmadı,SMTP0; önceki tekilmailtest onayı hâlâ ayrıca beklenir.
+Yeni esas adres https://butikai.online; eskiVercelaliasedokunulmadı.
+ÖzelAIOShealth200 ve InstagramFunnel8443 rotası korundu. Son genelCI
+47374619850 ARM64success/testhenüzsürüyor; önceki b1b3f52 genelCI tamgeçmişti.
+Faz site/DNS/HTTPS olarak canlıkabul edildi; gerçekformSMTP kabulü kısmi kalır.

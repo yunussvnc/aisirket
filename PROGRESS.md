@@ -1,5 +1,12 @@
 # İlerleme
 
+- 4 Aralık2026: butikai.online Oracle'da HTTPS ile açıldı. e75de30 ARM64build,
+  website+edge restart0; apexA/wwwCNAME ve registrarNS tamamlandı. Let'sEncrypt
+  doğrulandı; gerçek dıştarayıcı8sayfa/12responsive/8özelpath404/www301/HTTP308/
+  JSerror0/sitemapOG geçti. WebCI47374619988success; genelCI47374619850 test
+  sürüyor/ARM64success. SMTPmesaj0; tek mailtesti ayrıonaybekliyor. Özelpanel
+  veIGFunnelkorundu. Ayrıntı PUBLIC_SITE_PLAN.md.
+
 - PUBLIC-SITE-01: patron3USDilk-yıl ödemeüst sınırını onayladı, kendi alacağını
   belirtti. Vercel.quote1.49USD/1yıl/yenilemekapalı; vergi ödemeanında, kayıt
   adresi/ödeme gerekli. Ücret çekilmedi; kullanıcı güvenli ödeme ekranında3USD

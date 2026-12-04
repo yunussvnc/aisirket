@@ -1,5 +1,18 @@
 # Devam noktası
 
+SON PUBLIC-SITE-01: butikai.online kullanıcı tarafından alındı, Vercelrenewfalse
+doğrulandı. e75de3026ce7b0b723002dc994bc6fe5f84f0005 Oracle'da ayrıwebsite ve
+Caddyedge olarak çalışıyor; LAN10.0.0.19:80/443, site8092loopback, restart0.
+VercelapexA152.70.62.56/wwwCNAMEbutikai.online/TTL60. ÜstbölgeNS ilkNXDOMAIN
+döndü; resmi registrar PATCH nameservers[] 204 sonrası ns1/ns2.vercel-dns.com
+delegasyonu, genelA ve Let'sEncryptYE2 sertifikası doğrulandı (4Mart2027bitim).
+CanlıHTTPS8sayfa200/8özelpath404/APIcontactGET405/www301/HTTP308/12responsive/
+JSerror0/sitemapOG geçti; publicreadsmoke SMTP0. İlkWindowsTCPtimeout GET'e
+sınırlıtekrarla kabul geçti. Publicmailtesti hâlâ ayrıcaaçıkonaybekler; dolanma.
+WebCI47374619988success; genelCI47374619850 ARM64success/testhâlâsürüyor.
+Vercel eski .vercel.app yayını duruyor; yeni esasadres https://butikai.online.
+ÖzelAIOShealth200/InstagramFunnel8443 korundu. Eski b1b3f52/configbefore-domain saklı.
+
 4 Aralık güncelleme: patron "3 dolar okey alayım" diyerek butikai.online ilk yıl
 toplam3USD sınırını onayladı ve kendi alacağını belirtti. Canlı Vercel quote:
 1yıl1.49USD baz/autoRenewfalse/müsait/paymentMethodRequiredtrue; vergi/ekücret

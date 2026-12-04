@@ -1,5 +1,18 @@
 # Test raporu
 
+4Aralık PUBLIC-SITE-01 alanadıcanlıkabul: e75de30 yerel lint/build/tam8sayfa,
+12responsive/form/dil/demo/APIkabulü geçti; LinuxwebCI47374619988success.
+OracleARM64Dockerbuild ve Caddyvalidate geçti; website/edge running/restart0,
+sitehealth/özelAIOShealth200. DışHTTP308/wwwHTTPS301/apexHTTPS200; gerçek
+Let'sEncryptYE2 sertifikası doğrulandı,4Mart2027bitim. GenelDNSA152.70.62.56,
+apexNSns1/ns2.vercel-dns.com. CanlıChromium8sayfa200/tekH1/Gmail,8özelpath404,
+APIcontactGET405,sitemap/robots/OG,12responsive,mobilmenü,JSerror0 geçti.
+WindowsGET'de geçiciTCPtimeout görüldü; saltokunurGET ençok3deneme ile tamkabul
+geçti. SMTPPOST/testmesaj0, ayrıonaybekliyor. GenelCI47374619850 test hâlâ
+sürüyor/ARM64success; bütünbackendtestleri bu sürüm için bitti denmez.
+Kanıt: artifacts/social-preview/butikai-online-acceptance.json ve desktop/mobile
+PNG (Gitdışı); PUBLIC_SITE_PLAN.md durum ve rollback bilgisi.
+
 PUBLIC-SITE-01 güncelleme: kod b1b3f52 genel CI47294355667 tamamlandı;
 test ve ARM64success, approve-oracle skipped. LinuxwebCI47294355755 success.
 Alanadıücret onayı3USD geldi fakat kayıt/ödeme tamamlanmadı. SMTP0/onayayrı.
