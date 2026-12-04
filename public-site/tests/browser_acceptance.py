@@ -66,7 +66,7 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Kapat", exact=True).click()
     assert not errors, errors
     sitemap = page.request.get(base + "/sitemap.xml").text()
-    assert "https://butikai-app.vercel.app/contact" in sitemap
+    assert "https://butikai.online/contact" in sitemap
     assert "https://butikai.vercel.app" not in sitemap
     assert page.request.get(base + "/opengraph-image").headers["content-type"].startswith("image/")
     payload = {"name": "Kabul Testi", "email": "test@example.com", "topic": "Test", "message": "Yalnızca yalıtılmış test ortamı mesajıdır.", "consent": True}

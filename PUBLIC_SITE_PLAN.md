@@ -103,3 +103,18 @@ yapılmadı. Güvenli ödeme ekranında kullanıcı toplamı görüp tamamlayaca
 kayıt/varsayılankart/vergiler/yenilemekapalı koşulları açıklandı. Satınalma0.
 Genel regresyon CI47294355667 test+ARM64success; böylece kodsürümünün backend
 regresyonu da tamamlandı, approve-oracle doğalolarakskipped. SMTP onayı ayrıbekler.
+
+## Alan adı alındı — genel yayın hazırlığı
+
+Patron "aldım" dedi. Vercel get_domain: butikai.online verified=true,
+renew=false; kayıt bu takıma ait. Canlı DNS kayıtları okunarak apexA
+152.70.62.56 (rec_0f4cba30ad482674ddaa02e8) ve wwwCNAMEbutikai.online
+(rec_347c3edeb22a12f04bd6cf18) TTL60 eklendi. Sistem CAA ve wildcard kayıtları
+silinmedi. Yetkili ns1.vercel-dns.com apexA doğru; Google/Cloudflare halen
+NXDOMAIN/parent.onlineNS gösteriyor. Üstbölge negatif önbellek TTL300.
+Bu aşamada DNS yayılımı/HTTPS tamamlandı sayılmaz.
+Canonical/siteURL/SMTP origin varsayılanı butikai.online olarak güncellendi;
+www HTTPS ana alana301 yönlendirmesi eklendi. Yerel lint ve build geçti.
+Oracle mevcut b1b3f52 healthy/restart0/loopback8092,LAN10.0.0.19; OCI CLI/config
+yok. Genel80/443 açılışı ve dış bağlantı kabulü sıradaki adımdır. SMTPtesti için
+önceki auto-review reddi ve ayrı onay bekleme durumu değişmedi.

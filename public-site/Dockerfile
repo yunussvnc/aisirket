@@ -4,7 +4,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-ARG PUBLIC_SITE_URL=https://butikai-app.vercel.app
+ARG PUBLIC_SITE_URL=https://butikai.online
 ENV NEXT_PUBLIC_SITE_URL=$PUBLIC_SITE_URL
 RUN npm run build
 

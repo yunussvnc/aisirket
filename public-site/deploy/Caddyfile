@@ -9,3 +9,7 @@
     }
     header Strict-Transport-Security "max-age=31536000"
 }
+
+www.{$SITE_DOMAIN} {
+    redir https://{$SITE_DOMAIN}{uri} permanent
+}

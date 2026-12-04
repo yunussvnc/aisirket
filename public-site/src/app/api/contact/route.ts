@@ -55,7 +55,7 @@ function stripHeaderBreaks(value: string): string {
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
-  const allowedOrigin = process.env.NEXT_PUBLIC_SITE_URL || "https://butikai-app.vercel.app";
+  const allowedOrigin = process.env.NEXT_PUBLIC_SITE_URL || "https://butikai.online";
   if (origin && origin !== new URL(allowedOrigin).origin && origin !== new URL(request.url).origin) {
     return NextResponse.json({ ok: false, code: "FORBIDDEN" }, { status: 403 });
   }

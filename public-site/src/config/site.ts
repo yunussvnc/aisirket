@@ -5,7 +5,7 @@
  */
 export const siteConfig = {
   name: "ButikAI",
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://butikai-app.vercel.app").replace(/\/$/, ""),
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://butikai.online").replace(/\/$/, ""),
   /** Public contact e-mail. Leave empty until a real address is confirmed. */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "yunusemree.sevinc@gmail.com",
   /** Official Instagram account. */
