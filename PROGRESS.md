@@ -1,5 +1,14 @@
 # İlerleme
 
+5 Aralık 2026 CLIENT-SITES-01 hazırlık kısmi: dört tasarım becerisi artık mevcut.
+Taste Skill 952435f sürümünden 1631 dosyanın Git blob hash'i doğrulanarak kuruldu.
+Patron dört beceri tamamlanmadan tasarım istemedi; video varsayımı kaldırıldı.
+website-medya/MUSTERI_SITE_BRIEF.md ve yerel Serena hafızası hazır. Adaylara
+salt okunur erişim kayıtlı SSH anahtarı yok diye bağlantıdan önce durdu;
+Gmail doğrulanmadı. İşletme listesi bekleniyor. Müşteri sayfası, tarayıcı testi,
+localhost, Atlas şirket hafızasına yazma, Vercel yayını ve dış iletişim yok.
+Kabul: dört SKILL.md mevcut, Taste 1631 hash eşleşti, git diff --check geçti.
+
 5 Aralık 2026 DESIGN-REF-01: Patronun kalıcı ana tasarım referansı https://pear.no/
 olarak AGENTS.md ve website-medya/README.md içine kaydedildi. Kabul: iki dosyada
 bağlantı mevcut; git diff --check geçti. Bu faz yalnızca tercih kaydıdır;
