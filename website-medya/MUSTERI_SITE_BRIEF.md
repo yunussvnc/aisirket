@@ -31,10 +31,9 @@ kararları uygulamadan önce kısa açıklanacak.
 ## Video açıklaması
 
 İngilizce örnek prompt videonun `public` klasöründe hazır olduğunu varsayıyordu.
-Dosya incelemesinde `public-site/public` içinde yalnızca beş SVG bulundu; video
-yok. Kullanıcının “ne videosu olacak ki” yanıtı üzerine video zorunluluğu
-kapsamdan çıkarıldı. Müşteri sayfaları uygun fotoğraf ve özgün tipografiyle
-hazırlanabilir; video varmış gibi davranılmayacak.
+Dosya incelemesinde yalnızca beş SVG bulundu. Kullanıcı sonrasında video/scroll
+mekanizmasını ayrıntılandırdı; ücretsiz, temsili Pexels salon/bakım klipleriyle
+scroll kontrollü önizlemeler hazırlandı. Kullanıcı video sağlamış gibi raporlanmaz.
 
 Daha sonra video sağlanırsa: scroll aralığı tam video zaman çizgisine eşlenecek;
 aşağı kaydırma ileri, yukarı kaydırma geri götürecek. Otomatik oynatma yerine
@@ -58,9 +57,12 @@ kullanıcı ilerlemesi esas olacak. Anlamlı sahne anlarıyla metinler ortak zam
 
 ## Mevcut durum
 
-Hazırlık kısmi. Dört beceri kuruldu, brif yerel Serena hafızasına kaydedildi.
-Atlas adaylarını salt okunur sorgulama denemesi, kayıtlı SSH anahtarının bu
-bilgisayarda bulunmaması nedeniyle bağlantı kurulmadan durdu. Gmail bağlantısı
-doğrulanmadı. Kullanıcıdan işletme listesi veya erişilebilir kaynak bekleniyor.
-Henüz müşteri sayfası, tarayıcı kabulü, localhost yayını, Atlas şirket hafızasına
-yazma, Vercel dağıtımı veya dış iletişim yapılmadı.
+6 Aralık 2026: kullanıcı Atlas e-postasındaki taslak 10–19 listesini paylaştı;
+10 müşteri sayfası ve koleksiyon `client-sites/public/` içinde hazır.
+50 ekran ölçümü, 10 masaüstü/3 mobil video akışı, 10 form ve 10 reduced-motion
+kabulü dahil 426 kontrol geçti. Son klavye odağı düzeltmesi temsilci sayfada
+59 ek kontrolle geçti. Kaynaklar, açık tasarım denetimi bulguları ve yayın
+öncesi eksikler `client-sites/ACCEPTANCE.md` içinde kaydedilir.
+Yerel adres http://localhost:8766/ . Atlas şirket hafızasına aktarım, kayıtlı
+SSH anahtarı bu bilgisayarda bulunmadığı için bekliyor; yerel proje hafızası ve
+aktarım kuyruğu ayrıdır. Vercel yayını veya müşteriye gönderim yapılmadı.

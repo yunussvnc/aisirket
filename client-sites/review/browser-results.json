@@ -1,0 +1,779 @@
+{
+  "pages": [
+    "sibel-la",
+    "kozyatagi-guzellik",
+    "asia-kadikoy",
+    "trend-beauty",
+    "blue-white",
+    "lavinia-beauty",
+    "lune-acibadem",
+    "elisa-world",
+    "calista",
+    "catmosfer"
+  ],
+  "timeline": [
+    {
+      "slug": "sibel-la",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.427166,
+          "duration": 8.583333,
+          "scene": "0",
+          "measured": 0.0498,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.844499,
+          "duration": 8.583333,
+          "scene": "1",
+          "measured": 0.4479,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.688999,
+          "duration": 8.583333,
+          "scene": "2",
+          "measured": 0.8958,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.135833,
+          "duration": 8.583333,
+          "scene": "0",
+          "measured": 0.2488,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.458416,
+          "duration": 9.208333,
+          "scene": "0",
+          "measured": 0.0498,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 4.125749,
+          "duration": 9.208333,
+          "scene": "1",
+          "measured": 0.448,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 8.251499,
+          "duration": 9.208333,
+          "scene": "2",
+          "measured": 0.8961,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.292083,
+          "duration": 9.208333,
+          "scene": "0",
+          "measured": 0.2489,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "slug": "asia-kadikoy",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.386732,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.0476,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.63825,
+          "duration": 8.125,
+          "scene": "1",
+          "measured": 0.4478,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.2765,
+          "duration": 8.125,
+          "scene": "2",
+          "measured": 0.8956,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.039062,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.251,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "slug": "trend-beauty",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.386711,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.0476,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.63825,
+          "duration": 8.125,
+          "scene": "1",
+          "measured": 0.4478,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.2765,
+          "duration": 8.125,
+          "scene": "2",
+          "measured": 0.8956,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.039083,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.251,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "slug": "blue-white",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.386691,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.0476,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.63825,
+          "duration": 8.125,
+          "scene": "1",
+          "measured": 0.4478,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.2765,
+          "duration": 8.125,
+          "scene": "2",
+          "measured": 0.8956,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.039083,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.251,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "slug": "lavinia-beauty",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.386691,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.0476,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.63825,
+          "duration": 8.125,
+          "scene": "1",
+          "measured": 0.4478,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.2765,
+          "duration": 8.125,
+          "scene": "2",
+          "measured": 0.8956,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.039062,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.251,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "slug": "lune-acibadem",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.427166,
+          "duration": 8.583333,
+          "scene": "0",
+          "measured": 0.0498,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.827341,
+          "duration": 8.583333,
+          "scene": "1",
+          "measured": 0.4459,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.688999,
+          "duration": 8.583333,
+          "scene": "2",
+          "measured": 0.8958,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.135833,
+          "duration": 8.583333,
+          "scene": "0",
+          "measured": 0.2488,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "slug": "elisa-world",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.386691,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.0476,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.63825,
+          "duration": 8.125,
+          "scene": "1",
+          "measured": 0.4478,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.2765,
+          "duration": 8.125,
+          "scene": "2",
+          "measured": 0.8956,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.039083,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.251,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "slug": "calista",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.386711,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.0476,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.63825,
+          "duration": 8.125,
+          "scene": "1",
+          "measured": 0.4478,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.2765,
+          "duration": 8.125,
+          "scene": "2",
+          "measured": 0.8956,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.039104,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.251,
+          "paused": true
+        }
+      ]
+    },
+    {
+      "slug": "catmosfer",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.386711,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.0476,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.63825,
+          "duration": 8.125,
+          "scene": "1",
+          "measured": 0.4478,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.2765,
+          "duration": 8.125,
+          "scene": "2",
+          "measured": 0.8956,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.039062,
+          "duration": 8.125,
+          "scene": "0",
+          "measured": 0.251,
+          "paused": true
+        }
+      ]
+    }
+  ],
+  "mobileTimeline": [
+    {
+      "slug": "sibel-la",
+      "samples": [
+        {
+          "progress": 0.15,
+          "time": 1.282178,
+          "duration": 8.583333
+        },
+        {
+          "progress": 0.75,
+          "time": 6.393489,
+          "duration": 8.583333
+        },
+        {
+          "progress": 0.3,
+          "time": 2.564357,
+          "duration": 8.583333
+        }
+      ]
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "samples": [
+        {
+          "progress": 0.15,
+          "time": 1.375978,
+          "duration": 9.208333
+        },
+        {
+          "progress": 0.75,
+          "time": 6.879891,
+          "duration": 9.208333
+        },
+        {
+          "progress": 0.3,
+          "time": 2.751956,
+          "duration": 9.208333
+        }
+      ]
+    },
+    {
+      "slug": "asia-kadikoy",
+      "samples": [
+        {
+          "progress": 0.15,
+          "time": 1.213392,
+          "duration": 8.125
+        },
+        {
+          "progress": 0.75,
+          "time": 6.066961,
+          "duration": 8.125
+        },
+        {
+          "progress": 0.3,
+          "time": 2.426784,
+          "duration": 8.125
+        }
+      ]
+    }
+  ],
+  "responsive": [
+    {
+      "slug": "sibel-la",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "sibel-la",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "sibel-la",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "sibel-la",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "sibel-la",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "slug": "blue-white",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "blue-white",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "blue-white",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "blue-white",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "blue-white",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "slug": "elisa-world",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "elisa-world",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "elisa-world",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "elisa-world",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "elisa-world",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "slug": "calista",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "calista",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "calista",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "calista",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "calista",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    },
+    {
+      "slug": "catmosfer",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "catmosfer",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "catmosfer",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "catmosfer",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "catmosfer",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    }
+  ],
+  "reduced": [
+    "sibel-la",
+    "kozyatagi-guzellik",
+    "asia-kadikoy",
+    "trend-beauty",
+    "blue-white",
+    "lavinia-beauty",
+    "lune-acibadem",
+    "elisa-world",
+    "calista",
+    "catmosfer"
+  ],
+  "forms": [
+    "sibel-la",
+    "kozyatagi-guzellik",
+    "asia-kadikoy",
+    "trend-beauty",
+    "blue-white",
+    "lavinia-beauty",
+    "lune-acibadem",
+    "elisa-world",
+    "calista",
+    "catmosfer"
+  ],
+  "errors": [],
+  "navigationDisposals": [],
+  "requests": 1361,
+  "checks": 426,
+  "outbound": []
+}

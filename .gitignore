@@ -15,3 +15,7 @@ public-site/.env*
 public-site/*.tsbuildinfo
 
 .claude/settings.local.json
+/.taste-skill/
+/client-sites/.taste-skill/
+/client-sites/review/shots/
+/artifacts/client-sites/

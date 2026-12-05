@@ -1,0 +1,192 @@
+[
+  {
+    "file": "photo-3993320.jpg",
+    "type": "photo",
+    "id": 3993320,
+    "photographer": "cottonbro studio",
+    "source": "https://www.pexels.com/photo/woman-getting-a-haircut-3993320/",
+    "alt": "A female stylist expertly applying hair color to a client in a modern salon setting.",
+    "query": "hair salon",
+    "stand_in": true
+  },
+  {
+    "file": "photo-8834043.jpg",
+    "type": "photo",
+    "id": 8834043,
+    "photographer": "Kampus Production",
+    "source": "https://www.pexels.com/photo/person-washing-the-hair-of-the-elderly-woman-8834043/",
+    "alt": "Elderly woman receiving a relaxing hair wash in a salon setting.",
+    "query": "hair salon",
+    "stand_in": true
+  },
+  {
+    "file": "photo-20092122.jpg",
+    "type": "photo",
+    "id": 20092122,
+    "photographer": "Luis Quintero",
+    "source": "https://www.pexels.com/photo/clips-on-woman-hair-at-hairdresser-20092122/",
+    "alt": "Back view of woman with brown hair and clips in salon setting.",
+    "query": "hair salon",
+    "stand_in": true
+  },
+  {
+    "file": "photo-6487888.jpg",
+    "type": "photo",
+    "id": 6487888,
+    "photographer": "Matheus Wladeka",
+    "source": "https://www.pexels.com/photo/close-up-of-the-hands-of-a-hairdresser-at-work-6487888/",
+    "alt": "Close-up of a stylist trimming hair with a comb and scissors indoors.",
+    "query": "hair salon",
+    "stand_in": true
+  },
+  {
+    "file": "photo-36436447.jpg",
+    "type": "photo",
+    "id": 36436447,
+    "photographer": "Taiye Salawu",
+    "source": "https://www.pexels.com/photo/relaxing-facial-treatment-in-abuja-spa-36436447/",
+    "alt": "Woman enjoying a rejuvenating facial mask treatment at a spa in Abuja, Nigeria.",
+    "query": "facial skincare",
+    "stand_in": true
+  },
+  {
+    "file": "photo-12115040.jpg",
+    "type": "photo",
+    "id": 12115040,
+    "photographer": "Denys Mikhalevych",
+    "source": "https://www.pexels.com/photo/unrecognizable-beautician-removing-clay-mask-from-woman-face-12115040/",
+    "alt": "Woman receiving a facial treatment at spa, with beautician applying mask in a relaxing setting.",
+    "query": "facial skincare",
+    "stand_in": true
+  },
+  {
+    "file": "photo-9774665.jpg",
+    "type": "photo",
+    "id": 9774665,
+    "photographer": "SHVETS production",
+    "source": "https://www.pexels.com/photo/woman-putting-cosmetic-on-her-face-9774665/",
+    "alt": "Asian woman with a towel on head applying moisturizer for skincare routine.",
+    "query": "facial skincare",
+    "stand_in": true
+  },
+  {
+    "file": "photo-12932911.jpg",
+    "type": "photo",
+    "id": 12932911,
+    "photographer": "Atlantic Ambience",
+    "source": "https://www.pexels.com/photo/woman-with-a-facial-mask-and-towel-on-her-head-12932911/",
+    "alt": "Woman enjoying a rejuvenating mud mask treatment at a spa, promoting relaxation and skincare.",
+    "query": "facial skincare",
+    "stand_in": true
+  },
+  {
+    "file": "photo-7446914.jpg",
+    "type": "photo",
+    "id": 7446914,
+    "photographer": "Gustavo Fring",
+    "source": "https://www.pexels.com/photo/a-manicurist-cleaning-a-woman-s-fingernails-7446914/",
+    "alt": "Close-up of a professional manicure session with tools and black gloves in a modern salon.",
+    "query": "manicure",
+    "stand_in": true
+  },
+  {
+    "file": "photo-4965824.jpg",
+    "type": "photo",
+    "id": 4965824,
+    "photographer": "cottonbro studio",
+    "source": "https://www.pexels.com/photo/persons-hand-on-yellow-and-black-textile-4965824/",
+    "alt": "Close-up of modern nail art with geometric shapes on a yellow and black paper collage.",
+    "query": "manicure",
+    "stand_in": true
+  },
+  {
+    "file": "photo-2268404.jpg",
+    "type": "photo",
+    "id": 2268404,
+    "photographer": "Adrienne Andersen",
+    "source": "https://www.pexels.com/photo/four-gold-colored-rings-2268404/",
+    "alt": "Close-up of a woman with manicured nails and rings holding a smartphone, showcasing fashion elegance.",
+    "query": "manicure",
+    "stand_in": true
+  },
+  {
+    "file": "photo-10944916.jpg",
+    "type": "photo",
+    "id": 10944916,
+    "photographer": "MiM Fathi",
+    "source": "https://www.pexels.com/photo/a-close-up-shot-of-a-woman-wearing-a-gold-ring-10944916/",
+    "alt": "Close-up of woman's hands with vibrant purple nails and a gold ring, set against a dark background.",
+    "query": "manicure",
+    "stand_in": true
+  },
+  {
+    "file": "photo-9146381.jpg",
+    "type": "photo",
+    "id": 9146381,
+    "photographer": "Ron Lach",
+    "source": "https://www.pexels.com/photo/person-getting-a-massage-9146381/",
+    "alt": "A therapist providing a serene foot massage for relaxation in a modern spa setting.",
+    "query": "spa massage",
+    "stand_in": true
+  },
+  {
+    "file": "photo-37719545.jpg",
+    "type": "photo",
+    "id": 37719545,
+    "photographer": "Nothing Ahead",
+    "source": "https://www.pexels.com/photo/professional-massage-therapy-session-outdoors-37719545/",
+    "alt": "Close-up of a relaxing outdoor massage session with focus on hands and back.",
+    "query": "spa massage",
+    "stand_in": true
+  },
+  {
+    "file": "photo-18120174.jpg",
+    "type": "photo",
+    "id": 18120174,
+    "photographer": "Halosa Sapa",
+    "source": "https://www.pexels.com/photo/masseuses-massaging-lying-clients-18120174/",
+    "alt": "Women receiving therapeutic massages in a serene spa setting, promoting relaxation and wellness.",
+    "query": "spa massage",
+    "stand_in": true
+  },
+  {
+    "file": "photo-38407790.jpg",
+    "type": "photo",
+    "id": 38407790,
+    "photographer": "tommy picone",
+    "source": "https://www.pexels.com/photo/relaxing-therapeutic-back-massage-session-38407790/",
+    "alt": "A soothing spa massage with oil for relaxation and wellness.",
+    "query": "spa massage",
+    "stand_in": true
+  },
+  {
+    "file": "video-29575894.mp4",
+    "poster": "poster-29575894.jpg",
+    "type": "video",
+    "id": 29575894,
+    "photographer": "Doğan Alpaslan  Demir",
+    "source": "https://www.pexels.com/video/professional-hair-coloring-process-in-a-salon-29575894/",
+    "duration": 8,
+    "stand_in": true
+  },
+  {
+    "file": "video-5308682.mp4",
+    "poster": "poster-5308682.jpg",
+    "type": "video",
+    "id": 5308682,
+    "photographer": "Anna Tarazevich",
+    "source": "https://www.pexels.com/video/beautiful-young-woman-applying-eye-patches-5308682/",
+    "duration": 8,
+    "stand_in": true
+  },
+  {
+    "file": "video-7754856.mp4",
+    "poster": "poster-7754856.jpg",
+    "type": "video",
+    "id": 7754856,
+    "photographer": "RDNE Stock project",
+    "source": "https://www.pexels.com/video/person-applying-nail-polish-7754856/",
+    "duration": 9,
+    "stand_in": true
+  }
+]

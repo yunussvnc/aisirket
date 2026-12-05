@@ -1,5 +1,20 @@
 # İlerleme
 
+
+6 Aralık 2026 CLIENT-SITES-01 yerel kabul kısmi: kullanıcı Atlas taslak10–19
+listesini paylaştı; client-sites/public altında10 ayrı salon önizlemesi ve
+aramalı koleksiyon hazır. Dört beceri kullanıldı; ücretsiz Pexels temsili klip,
+Scrollcraft pin ilerlemesi + native ranged MP4 ve gerçek video zamanına bağlı
+metin; ayrı640px mobilklip/reducedmotion. Chrome50ekran/10masaüstü+3mobil
+timeline/10form/10reduced dahil426 kontrol geçti; son klavye59ek kontrol/10Tab
+geçti. JS+ağhata0/dışistek0/SMTP0. HTTP206/1000bayt, Ruff/Python/JS/diff temiz.
+Taste üçüncü tur GATE:OPEN42; kontrast/çakışma/focus bulgusu kalmadı;42açık
+görünüm bulgusu ve16uyarı ACCEPTANCE.md içinde, waiver0. Localhost8766 açık;
+Vercelpaketi hazır fakat dağıtım0/müşteriyegönderim0. YerelSerenahafızası
+kaydedildi; Atlasşirkethafızası SSHanahtarıyok nedeniyle aktarımkuyruğunda.
+Fizikseltelefon testi ve işletmeonayı yok. Kanıt: client-sites/ACCEPTANCE.md.
+
+
 5 Aralık 2026 CLIENT-SITES-01 hazırlık kısmi: dört tasarım becerisi artık mevcut.
 Taste Skill 952435f sürümünden 1631 dosyanın Git blob hash'i doğrulanarak kuruldu.
 Patron dört beceri tamamlanmadan tasarım istemedi; video varsayımı kaldırıldı.

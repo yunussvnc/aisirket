@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "name": "ButikAI salon önizlemeleri: özgün editoryal ritim",
+    "description": "Pear referansının erişilebilen bölüm yapısı ve kullanıcının aktardığı video anlatımından alınan ilkelerle oluşturulmuş özgün uygulama profili. Kaynak sitenin ölçülmüş piksel/font/renk profili değildir.",
+    "source_references": ["https://pear.no/", "https://www.youtube.com/watch?v=39IlNR-P3-Q", "Kullanıcının 4 Aralık 2026 Atlas aday e-postası", "../clients.json"],
+    "created_at": "2026-12-05",
+    "evidence_limit": "Pear'ın sayfa metni alındı; doğrudan ekran görüntüsü ve ham CSS erişimi tamamlanamadı. Aşağıdaki nicel değerler bu uygulamanın kararlarıdır, referansın ölçümleri değildir."
+  },
+  "design_system": {
+    "color": {
+      "palette_type": "Sektöre uyarlanan 10 özgün renk önerisi; tek sayfada bir vurgu",
+      "primary": {"hex":"#1d2530","role":"Ana metin ve tipografik ağırlık"},
+      "secondary": {"hex":"#e6e2d9","role":"Fotoğraf bölümleri arasında sakin yüzey"},
+      "accent": {"hex":"#2c5877","role":"Talep eylemi; wellness başlangıç paleti"},
+      "neutral": {"scale":["#f3f1ec","#e6e2d9","#5a6270","#1d2530"],"usage":"Açık zemin üzerinde koyu metin; farklı işletmelerde aynı anlamsal roller korunur"},
+      "semantic": {"success":"#365f50","warning":"#756343","error":"#793e50","info":"#2c5877"},
+      "surface": {"background":"#f3f1ec","card":"#e6e2d9","elevated":"#f3f1ec"},
+      "contrast_strategy":"Yüksek metin kontrastı, fotoğraf üstünde yalnız metnin yanında yerel scrim; kontrol ve kaynak etiketleri opak yüzeyde"
+    },
+    "typography": {
+      "type_scale": {
+        "display":{"size":"clamp(62px,7.8vw,130px)","weight":400,"line_height":0.98,"tracking":"-0.065em"},
+        "heading_1":{"size":"clamp(62px,7.8vw,130px)","weight":400,"line_height":0.98,"tracking":"-0.065em"},
+        "heading_2":{"size":"clamp(40px,5vw,78px)","weight":400,"line_height":1.05,"tracking":"-0.045em"},
+        "heading_3":{"size":"clamp(23px,2.3vw,36px)","weight":400,"line_height":1.15,"tracking":"-0.035em"},
+        "body":{"size":"17px","weight":400,"line_height":1.6,"tracking":"normal"},
+        "body_small":{"size":"14px","weight":400,"line_height":1.55,"tracking":"normal"},
+        "caption":{"size":"12px","weight":400,"line_height":1.65,"tracking":"0.01em"},
+        "overline":{"size":"11px","weight":400,"line_height":1.4,"tracking":"0.02em"}
+      },
+      "font_families":{"heading":"Bricolage Grotesque; Lavinia/Lune/Calista için Cormorant Garamond önerisi","body":"Figtree","mono":"Sistem monospace; pazarlama arayüzünde kullanılmıyor"},
+      "font_style_notes":"Her sayfada iki aile. Türkçe karakterleri kapsayan fontlar yerel dosyalarda. Font-display swap, mobilde ayrı başlık ölçeği."
+    },
+    "spacing":{"base_unit":"4px","scale":[4,8,12,16,22,24,32,40,58,75,88,110,130,160],"content_density":"Seyrek başlıklar, az metin, güçlü görsel alan; hizmet ve formda yoğunluk artar","section_rhythm":"Açılış masaüstü 2.8 ekran, mobil 2.2 ekran; devamı içerikle doğal akar"},
+    "layout":{"grid_system":"Sıvı kenarlar ve özgün asimetrik iki sütun","max_content_width":"1600px","columns":"Masaüstü 2, mobilde ana içerik 1; fotoğraf çifti kontrollü 2","gutter":"clamp(22px,4.6vw,88px)","breakpoints":[360,760,1100,1600],"alignment_tendency":"Başlık ve eylem solda; ikinci fotoğraf ve destek içeriği karşı kolonda"},
+    "shape":{"border_radius":{"small":"0px","medium":"0px","large":"Çerçeveli kompozisyonda 48% 48% 0 0","pill":"Kullanılmıyor"},"border_usage":"Form alanı ve hizmet satırında ince ayırıcı","divider_style":"Tonlanmış 1px çizgi; süs için bölücü yok"},
+    "elevation":{"shadow_style":"Yüzey gölgesi yok","levels":{"low":"none","medium":"none","high":"none"},"depth_cues":"Video hareketi, farklı metin düzlemi, kareden metne geçiş; sahte 3D yok"},
+    "iconography":{"style":"Az sayıda işlevsel tipografik ok; marka logosu icat edilmedi","stroke_weight":"Font ağırlığıyla uyumlu","size_scale":[14,20,23],"preferred_set":"İkon kütüphanesi gerektirmeyen metin tabanlı kontroller"},
+    "motion":{"easing":"cubic-bezier(.22,.7,.2,1)","duration_scale":{"micro":"200ms","normal":"600ms","macro":"800ms"},"entrance_pattern":"Açılışta tek opaklık geçişi; sahnede video zamanına bağlı maske","exit_pattern":"Sahneye özel örtüşen maske ve 12px hareket","philosophy":"Kullanıcının hareketine karşılık veren akış; scroll-jacking ve otomatik video oynatma yok"},
+    "components":{"button_style":"Düz renk, keskin köşeler, görünür focus, kontrollü 2px hover","input_style":"Alt çizgili ve görünür etiketli","card_style":"İşletme koleksiyonunda görsel bağlantı; müşteri sayfasında kutu ızgarası yok","navigation_pattern":"Masaüstü kısa menü; mobil tam ekran açılır menü ve sabit talep eylemi","modal_style":"Modal yok; talep sonucu formun altında","list_style":"Hizmet başlıkları ve her satırda tek talep eylemi","component_notes":"Sahiplik ve hizmet onayı bekleyen teklif önizlemesi olduğu görünür; gerçek gönderim yapılmaz"}
+  },
+  "design_style": {
+    "aesthetic":{"mood":"Sakin, özenli, insan odaklı","visual_metaphor":"Bakım için ayrılan zaman","era_influence":"Güncel bağımsız stüdyo ve dergi kompozisyonu","genre":"Yerel hizmet için sinematik editoryal teklif","personality_traits":["ölçülü","anlaşılır","özenli"],"adjectives":["akıcı","fotoğrafik","seyrek"]},
+    "visual_language":{"complexity":"Düşük","ornamentation":"Çok az","whitespace_usage":"Başlığa ve fotoğrafa nefes alanı","visual_weight_distribution":"Bir güçlü başlık ve bir ana medya alanı","focal_strategy":"Bakım hareketi ile eşlenen metin","contrast_level":"Yüksek metin kontrastı; yumuşak yüzey farkı","texture_usage":"Yalnız gerçek fotoğraf dokusu"},
+    "composition":{"hierarchy_method":"Ölçek ve boşluk","balance_type":"Dört kompozisyon ailesi; kontrollü asimetri","flow_direction":"Dikey, kesintisiz; kaydırma doğal tarayıcı hareketidir","grouping_strategy":"İçeriği kutu yerine yakınlık ve fotoğraf ölçüsüyle gruplama","negative_space_role":"Hizmet mesajını fotoğraf ayrıntısından ayırma"},
+    "imagery":{"photo_treatment":"Doğal çekimler; kaynak ve temsili durum belirtilir","illustration_style":"İllüstrasyon yok","graphic_elements":"İnce ilerleme çizgisi ve arayüz okları","pattern_usage":"Desen yok","image_shape":"Kare kenarlı çerçeveler; üç sayfada kemerli üst çerçeve"},
+    "interaction_feel":{"feedback_style":"Görünür seçim ve hazırlanmış metin","hover_behavior":"Küçük konum değişimi ve fotoğraf içinde 1.025 ölçek","transition_personality":"Kontrollü ve düşük genlikli","loading_style":"Poster, gerçek video karesi çözülene kadar korunur","microinteraction_density":"Düşük"},
+    "brand_voice_in_ui":{"tone":"Açık ve sakin Türkçe","formality":"Yakın ama ölçülü","cta_style":"Talep hazırla","empty_state_approach":"Sonuç yoksa açık arama yönlendirmesi","error_tone":"Ne olduğunu ve sonraki adımı belirten kısa metin"}
+  },
+  "visual_effects": {
+    "overview":{"effect_intensity":"Düşük; açılışta yoğunlaşır","performance_tier":"lightweight","fallback_strategy":"Video yoksa poster; reduced-motion açıkken video istenmez ve tüm metinler normal akışta gösterilir","primary_technology":"CSS, değiştirilmemiş Scrollcraft pin/reveal motoru ve yerel JavaScript"},
+    "background_effects":{"type":"none","description":"Sabit düz renk yüzeyler","technology":"CSS","params":{"color_palette":["#f3f1ec","#e6e2d9"],"speed":0,"density":0,"opacity":1,"blend_mode":"normal"}},
+    "particle_systems":{"enabled":false,"type":"none","description":"Parçacık yok","technology":"none","params":{"count":0,"shape":"none","size_range":[0,0],"movement_pattern":"none","color_behavior":"none","interaction":"none","spawn_area":"none"}},
+    "3d_elements":{"enabled":false,"type":"none","description":"3D yok","technology":"none","params":{"renderer":"none","lighting":"none","camera":"none","materials":"none","geometry":"none","post_processing":"none","interaction_model":"none"}},
+    "shader_effects":{"enabled":false,"type":"none","description":"Shader yok","technology":"none","params":{"uniforms":{},"vertex_manipulation":"none","fragment_output":"none","noise_type":"none","distortion":"none"}},
+    "scroll_effects":{"parallax":{"enabled":false,"layers":0,"depth_range":[0,0],"speed_curve":"none"},"scroll_triggered_animations":{"enabled":true,"trigger_points":[0,0.31,0.40,0.67,0.76,1],"animation_type":"Pin, doğal akış, fotoğraf açılımı; video karesine bağlı metin","scrub_behavior":"Scrollcraft pin ilerlemesi hedefi belirler; native ranged MP4 85ms zaman sabitiyle hedefi izler. Metinler gerçek currentTime üzerinden güncellenir."},"scroll_morphing":{"enabled":false,"description":"Geometri morph yok"}},
+    "text_effects":{"type":"masked editorial scenes","description":"Üç sahne mesajı tek video zamanını izler; küçük dikey hareket ve maske","technology":"CSS clip-path/opacity/transform, seeked olayları","params":{"split_strategy":"Sahne içi elle düzenlenen satırlar","animation_per_unit":"Sahne bloğu","stagger":"Sahneye özgü zaman aralığı","effect_style":"Örtüşen giriş ve çıkış"}},
+    "cursor_effects":{"enabled":false,"type":"none","description":"Özel imleç yok","params":{"shape":"native","size":"system","blend_mode":"normal","trail":"none","interaction_zone":"none"}},
+    "image_effects":{"type":"clip reveal and restrained hover","description":"Bir fotoğrafta açılım, diğerlerinde hafif hover","technology":"CSS ve Scrollcraft","params":{"filter_pipeline":"none","hover_transform":"scale(1.025)","reveal_animation":"up","distortion_type":"none"}},
+    "glassmorphism_neumorphism":{"enabled":false,"style":"none","params":{"blur_radius":0,"transparency":0,"border_treatment":"none","shadow_type":"none","light_source_angle":0}},
+    "canvas_drawings":{"enabled":false,"type":"none","description":"Canvas ve WebGL yok","technology":"none","params":{"draw_method":"none","animation_loop":"none","color_scheme":"none","responsiveness":"none","interaction":"none"}}
+  }
+}

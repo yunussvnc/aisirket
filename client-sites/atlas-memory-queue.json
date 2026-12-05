@@ -1,0 +1,10 @@
+{
+  "state": "pending_connection",
+  "destination": "Atlas şirket 1 kalıcı hafızası",
+  "reason": "Kayıtlı Oracle SSH anahtarı bu bilgisayarda bulunmuyor; Atlas'a yazılmadı.",
+  "local_memory": "Serena: design/customer-website-brief",
+  "memory": {
+    "kind": "report",
+    "content": "10 müşteri web önizlemesi client-sites/public içinde hazır; kaynak kullanıcı Atlas taslak10–19. Chrome426+klavye59 kontrol geçti:50ekran/10desktop+3mobil timeline/10form/reduced; hata ve dış istek0. Taste GATE:OPEN42,16uyarı; görünüm kabulü kısmi. Ayrıntı client-sites/ACCEPTANCE.md. Localhost8766 incelemesi ve Vercel statikpaketi hazır. İşletmeonayı/iletişim doğrulaması ve fizikseltelefon kabulü bekliyor. Vercel dağıtımı/müşteriye gönderim yapılmadı. Bu rapor Atlas şirket hafızasına henüz aktarılmadı; yerel proje hafızasında kayıtlı."
+  }
+}

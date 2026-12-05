@@ -1,0 +1,161 @@
+{
+  "pages": [
+    "sibel-la"
+  ],
+  "timeline": [
+    {
+      "slug": "sibel-la",
+      "samples": [
+        {
+          "progress": 0.05,
+          "time": 0.427166,
+          "duration": 8.583333,
+          "scene": "0",
+          "measured": 0.0498,
+          "paused": true
+        },
+        {
+          "progress": 0.45,
+          "time": 3.827341,
+          "duration": 8.583333,
+          "scene": "1",
+          "measured": 0.4459,
+          "paused": true
+        },
+        {
+          "progress": 0.9,
+          "time": 7.688999,
+          "duration": 8.583333,
+          "scene": "2",
+          "measured": 0.8958,
+          "paused": true
+        },
+        {
+          "progress": 0.25,
+          "time": 2.135833,
+          "duration": 8.583333,
+          "scene": "0",
+          "measured": 0.2488,
+          "paused": true
+        }
+      ]
+    }
+  ],
+  "mobileTimeline": [
+    {
+      "slug": "sibel-la",
+      "samples": [
+        {
+          "progress": 0.15,
+          "time": 1.282178,
+          "duration": 8.583333
+        },
+        {
+          "progress": 0.75,
+          "time": 6.393489,
+          "duration": 8.583333
+        },
+        {
+          "progress": 0.3,
+          "time": 2.564357,
+          "duration": 8.583333
+        }
+      ]
+    }
+  ],
+  "responsive": [
+    {
+      "slug": "sibel-la",
+      "width": 1440,
+      "height": 900,
+      "overflow": false
+    },
+    {
+      "slug": "sibel-la",
+      "width": 1024,
+      "height": 768,
+      "overflow": false
+    },
+    {
+      "slug": "sibel-la",
+      "width": 768,
+      "height": 1024,
+      "overflow": false
+    },
+    {
+      "slug": "sibel-la",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "slug": "sibel-la",
+      "width": 320,
+      "height": 720,
+      "overflow": false
+    }
+  ],
+  "reduced": [
+    "sibel-la"
+  ],
+  "forms": [
+    "sibel-la"
+  ],
+  "keyboard": [
+    {
+      "name": "İçeriğe geç",
+      "visible": true,
+      "outline": "3px"
+    },
+    {
+      "name": "SİBEL' LA AĞDA ve GÜZELLİK SALONU başlangıç",
+      "visible": true,
+      "outline": "3px"
+    },
+    {
+      "name": "Bakım",
+      "visible": true,
+      "outline": "3px"
+    },
+    {
+      "name": "İletişim",
+      "visible": true,
+      "outline": "3px"
+    },
+    {
+      "name": "Talep hazırla",
+      "visible": true,
+      "outline": "3px"
+    },
+    {
+      "name": "Talep hazırla",
+      "visible": true,
+      "outline": "3px"
+    },
+    {
+      "name": "Ağda için talep hazırla",
+      "visible": true,
+      "outline": "3px"
+    },
+    {
+      "name": "Güzellik için talep hazırla",
+      "visible": true,
+      "outline": "3px"
+    },
+    {
+      "name": "Kuaför için talep hazırla",
+      "visible": true,
+      "outline": "3px"
+    },
+    {
+      "name": "+905302487680",
+      "visible": true,
+      "outline": "3px"
+    }
+  ],
+  "errors": [],
+  "navigationDisposals": [],
+  "requests": 138,
+  "checks": 59,
+  "outbound": []
+}
