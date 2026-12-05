@@ -28,7 +28,8 @@ Taslaklar gerçek işletme onayı, canlı yayın veya müşteri gönderimi deği
 | HTTP Range | bytes=1000-1999 isteği 206 ve tam 1000 bayt döndürdü |
 | Sözdizimi/lint | Yeni 2 Python dosyası Ruff ve py_compile; 2 JS dosyası node --check geçti |
 | Belge kontrolü | git diff --check geçti |
-| Taste görünüm denetimi | GATE: OPEN 42 (rounds used up); 42 açık bulgu ve 16 uyarı, 3 tur tamamlandı |
+| Taste görünüm denetimi | GATE: OPEN 42 (rounds used up)
+; 42 açık bulgu ve 16 uyarı, 3 tur tamamlandı |
 
 Kanıtlar: review/browser-results.json, browser-focused-results.json ve
 taste-gate-round3.txt. Ekran görüntüleri review/shots altında yereldedir;
