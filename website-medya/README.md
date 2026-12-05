@@ -24,6 +24,14 @@ Ek varyasyonları `01-hero-v2.png` gibi adlandır.
 
 ## Görsel yaklaşım
 
+5 Aralık 2026 kullanıcı kararı: ana tasarım ilham kaynağı her zaman
+[Pear](https://pear.no/). ButikAI ve işletme demolarında hikâye akışı, kaydırmaya
+bağlı sahneler, güçlü tipografi ve geniş görsel alanlar bu referansla değerlendirilir.
+Marka, içerik ve ticari vaatler ilgili işletmeye özgü hazırlanır. Mobil okunurluk,
+hareket azaltma tercihi ve hızlı erişilen iletişim eylemleri korunur.
+Önceki bağımsız görsel promptları hazırlık malzemesidir; Pear tarzı kesintisiz bir
+ana sahne için ayrıca birbirine bağlı sahne/video planı gerekir.
+
 ButikAI: küçük ve orta ölçekli işletmeler için web sitesi, müşteri iletişimi ve
 otomasyon. Mevcut site paleti: lacivert #030712, turkuaz #2dd4bf, mor #8b5cf6.
 Sıcak insan sahneleri ve az sayıda sade dijital öğe kullan. Başlık ve butonları

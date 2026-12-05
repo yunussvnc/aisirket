@@ -8,3 +8,7 @@ Fazın kabul kriterlerini doğrula, Türkçe commit başlığı ve açıklaması
 `origin/main` dalına gönder, uzak commit'i doğrula ve sonraki faza geç.
 Faz kısmi ise durumunu kısmi olarak kaydet. Force push kullanma.
 Ücret, canlı dağıtım, dış iletişim ve iş başvurusu için patron onayı gerekir.
+
+Web tasarımında patronun kalıcı ana ilham kaynağı https://pear.no/ adresidir.
+ButikAI ve işletme demolarında bu referansı tasarım başlangıcında değerlendir;
+markayı, içeriği ve etkileşim yoğunluğunu ilgili işletmeye uyarla.

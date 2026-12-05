@@ -1,5 +1,10 @@
 # Devam noktası
 
+5 Aralık 2026 DESIGN-REF-01: Patronun kalıcı ana tasarım referansı https://pear.no/
+olarak AGENTS.md ve website-medya/README.md içine kaydedildi. Kabul: iki dosyada
+bağlantı mevcut; git diff --check geçti. Bu faz yalnızca tercih kaydıdır;
+uygulama veya canlı dağıtım yapılmadı.
+
 4 Aralık 2026 WEB-MEDIA-01: website-medya/gelenler klasörü ve beş Gemini promptu
 hazırlandı. Kabul: dosya adları, kullanım yerleri, referans sırası ve mobil/hareket
 azaltma hedefleri belgelendi. Kontrol: beş prompt ve gelenler klasörü mevcut;
