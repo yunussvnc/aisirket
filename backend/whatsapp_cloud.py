@@ -31,12 +31,22 @@ class Settings:
     app_secret: str = field(default="", repr=False)
     verify_token: str = field(default="", repr=False)
     graph_version: str = ""
+    company_id: int = 0
 
     @classmethod
     def from_env(cls) -> "Settings":
+        def env(*names: str) -> str:
+            # WhatsApp shares the Meta app with Instagram, so the app secret and
+            # verify token fall back to the shared META_* values.
+            return next((value for name in names if (value := os.getenv(name, "").strip())), "")
+
+        company = os.getenv("WHATSAPP_COMPANY_ID", "")
         return cls(os.getenv("WHATSAPP_ENABLED") == "1", os.getenv("WHATSAPP_SEND_ENABLED") == "1",
-                   *(os.getenv("WHATSAPP_" + key, "").strip() for key in
-                     ("PHONE_NUMBER_ID", "ACCESS_TOKEN", "APP_SECRET", "VERIFY_TOKEN", "GRAPH_VERSION")))
+                   env("WHATSAPP_PHONE_NUMBER_ID"), env("WHATSAPP_ACCESS_TOKEN"),
+                   env("WHATSAPP_APP_SECRET", "META_APP_SECRET"),
+                   env("WHATSAPP_VERIFY_TOKEN", "META_WEBHOOK_VERIFY_TOKEN"),
+                   env("WHATSAPP_GRAPH_VERSION") or "v27.0",
+                   int(company) if company.isascii() and company.isdigit() and len(company) < 10 else 0)
 
     @property
     def ready(self) -> bool:

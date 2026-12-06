@@ -32,6 +32,7 @@ from backend.workflow import cancel_goal, create_goal, lock_operations, stop_run
 from backend.outreach_api import register as register_outreach
 from backend.pipeline_api import register as register_pipeline
 from backend.instagram_api import register as register_instagram
+from backend.whatsapp_api import register as register_whatsapp
 from backend.social_api import register as register_social
 from backend.site_api import register as register_site
 from backend.workforce_api import register as register_workforce
@@ -214,6 +215,7 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
     register_outreach(app, get_db, current_user)
     register_pipeline(app, get_db, current_user)
     register_instagram(app, get_db, current_user)
+    register_whatsapp(app, get_db, current_user)
     register_social(app, get_db, current_user)
 
     @app.post("/api/goals", status_code=201)

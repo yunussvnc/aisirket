@@ -35,6 +35,29 @@ class InstagramMessage(Base):
     ai_error: Mapped[str | None] = mapped_column(String(48))
 
 
+class WhatsAppMessage(Base):
+    """Verified inbound WhatsApp Cloud API message; a reply may be attempted at most once."""
+
+    __tablename__ = "whatsapp_messages"
+    __table_args__ = (
+        UniqueConstraint("phone_id", "message_id"),
+        CheckConstraint("reply_status IN ('none','sending','sent','failed','unknown')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    phone_id: Mapped[str] = mapped_column(String(40))
+    message_id: Mapped[str] = mapped_column(String(300))
+    sender: Mapped[str] = mapped_column(String(20))
+    text: Mapped[str] = mapped_column(String(4096))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    stored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reply_text: Mapped[str | None] = mapped_column(String(4096))
+    reply_status: Mapped[str] = mapped_column(String(16), server_default="none")
+    reply_id: Mapped[str | None] = mapped_column(String(300))
+    reply_error: Mapped[str | None] = mapped_column(String(40))
+    reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class SocialSettings(Base):
     __tablename__ = "social_settings"
     company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), primary_key=True)
