@@ -20,3 +20,5 @@ public-site/*.tsbuildinfo
 /client-sites/public/*/.taste-skill/
 /client-sites/review/shots/
 /artifacts/client-sites/
+/tools/stitch/node_modules/
+/tools/stitch/out/

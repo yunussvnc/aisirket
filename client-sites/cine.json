@@ -1,0 +1,326 @@
+{
+ "note": "Cinematic layer for every preview: transition, palette, type and the chapter copy that the source manifests do not carry. Real-business facts stay in clients.json.",
+ "transitions": {
+  "silk": "Diagonal, feathered silk band",
+  "silk-r": "Silk band from the opposite corner",
+  "rise": "Soft wavy edge rising like steam",
+  "pour": "Soft wavy edge pouring from the top",
+  "sweep": "Clean light sweep with a bright edge",
+  "iris": "Feathered circle opening from the centre",
+  "blinds": "Horizontal slats opening one after another",
+  "tiles": "Grid tiles settling in a measured order",
+  "veil": "Radial veil lifting from a corner"
+ },
+ "sites": {
+  "sibel-la": {
+   "transition": "silk",
+   "deep": "#1b1512",
+   "ink": "#f6f1ea",
+   "accent": "#e9cfc4",
+   "display": "Cormorant Garamond",
+   "body": "Bricolage Grotesque",
+   "align": "split",
+   "h1": "Güzelliğe kendi *ritminde.*",
+   "scenes": [
+    "photo-3993320",
+    "photo-12932911",
+    "photo-36436447",
+    "photo-6487888",
+    "photo-20092122"
+   ],
+   "mood_title": "Gürültüden uzak, *dingin* bir saat.",
+   "mood_lead": "Kuaför koltuğundan bakım odasına, acele etmeyen bir akış. Geldiğiniz andan çıkana kadar."
+  },
+  "kozyatagi-guzellik": {
+   "transition": "rise",
+   "deep": "#141a16",
+   "ink": "#f1f3ec",
+   "accent": "#bfd3b8",
+   "display": "EB Garamond",
+   "body": "Jost",
+   "align": "split",
+   "h1": "Detaylarında *sen* varsın.",
+   "scenes": [
+    "photo-7446914",
+    "photo-2268404",
+    "photo-10944916",
+    "photo-8834043",
+    "photo-4965824"
+   ],
+   "mood_title": "Küçük ayrıntılar, *temiz* bir masa.",
+   "mood_lead": "El ve ayak bakımında özen, kuaförde sakin bir ritim. Kadıköy’de kendinize ayırdığınız bir saat."
+  },
+  "asia-kadikoy": {
+   "transition": "blinds",
+   "deep": "#0e0e10",
+   "ink": "#f2f0ee",
+   "accent": "#c9b8a6",
+   "display": "Cormorant Garamond",
+   "body": "Hanken Grotesk",
+   "align": "right",
+   "h1": "Kendine bir *an* ayır.",
+   "scenes": [
+    "photo-12115040",
+    "photo-38407790",
+    "photo-9774665",
+    "photo-18120174",
+    "photo-36436447"
+   ],
+   "mood_title": "Işığı kısılmış bir oda, *yavaş* bir nefes.",
+   "mood_lead": "Bakım bir uygulamadan çok bir mola. ASİA’da gün kısa bir süreliğine duruyor."
+  },
+  "trend-beauty": {
+   "transition": "tiles",
+   "deep": "#0d1226",
+   "ink": "#eef1fb",
+   "accent": "#8fa6ff",
+   "display": "Gabarito",
+   "body": "Figtree",
+   "align": "split",
+   "h1": "Bakımına yeni bir *bakış.*",
+   "scenes": [
+    "photo-4965824",
+    "photo-9774665",
+    "photo-10944916",
+    "photo-36436447",
+    "photo-12115040"
+   ],
+   "mood_title": "Net çizgiler, *parlak* bir sonuç.",
+   "mood_lead": "Trend beauty için güncel, düzenli ve açık bir bakım deneyimi önerisi.",
+   "dense": true
+  },
+  "blue-white": {
+   "transition": "pour",
+   "deep": "#0c1824",
+   "ink": "#f0f5fa",
+   "accent": "#a9cbe8",
+   "display": "Vollkorn",
+   "body": "Work Sans",
+   "align": "center",
+   "h1": "Günün içinde *sakin* bir alan.",
+   "scenes": [
+    "photo-18120174",
+    "photo-12932911",
+    "photo-9774665",
+    "photo-38407790",
+    "photo-12115040"
+   ],
+   "mood_title": "Beyaz havlular, *serin* bir ışık.",
+   "mood_lead": "Blue white için sade, ferah ve temiz bir salon atmosferi önerisi.",
+   "dense": true
+  },
+  "lavinia-beauty": {
+   "transition": "veil",
+   "deep": "#16170f",
+   "ink": "#f4f2e8",
+   "accent": "#cfd0a2",
+   "display": "EB Garamond",
+   "body": "Figtree",
+   "align": "split",
+   "h1": "Küçük bir mola. *Sana* ait.",
+   "scenes": [
+    "photo-36436447",
+    "photo-12932911",
+    "photo-9774665",
+    "photo-37719545",
+    "photo-12115040"
+   ],
+   "mood_title": "Bir fincan çay kadar *kısa,* bir gün kadar iyi.",
+   "mood_lead": "Lavinia Beauty için ajandanızın arasında kalan sakin bir bakım molası önerisi."
+  },
+  "lune-acibadem": {
+   "transition": "iris",
+   "deep": "#1a0d12",
+   "ink": "#f7eef0",
+   "accent": "#e2b3c0",
+   "display": "Cormorant Garamond",
+   "body": "Jost",
+   "align": "center",
+   "h1": "Bir dokunuşla *kendine* dön.",
+   "scenes": [
+    "photo-20092122",
+    "photo-9146381",
+    "photo-3993320",
+    "photo-38407790",
+    "photo-18120174"
+   ],
+   "mood_title": "Kuaför, güzellik ve *spa* aynı çatı altında.",
+   "mood_lead": "Lune için gece kadar sakin, ay ışığı kadar yumuşak bir bakım akışı önerisi."
+  },
+  "elisa-world": {
+   "transition": "silk-r",
+   "deep": "#1c120d",
+   "ink": "#f8efe7",
+   "accent": "#e3b796",
+   "display": "Vollkorn",
+   "body": "Hanken Grotesk",
+   "align": "right",
+   "h1": "Bakımına *yer* aç.",
+   "scenes": [
+    "photo-37719545",
+    "photo-12115040",
+    "photo-2268404",
+    "photo-36436447",
+    "photo-9774665"
+   ],
+   "mood_title": "Toprak tonları, *sıcak* bir karşılama.",
+   "mood_lead": "Elisa World için kendi bakım hikâyenizi başlatabileceğiniz bir yer önerisi."
+  },
+  "calista": {
+   "transition": "rise",
+   "deep": "#1a1610",
+   "ink": "#f8f3e8",
+   "accent": "#e2cf9f",
+   "display": "Cormorant Garamond",
+   "body": "Work Sans",
+   "align": "split",
+   "h1": "Kendine ait bir *bakım* ritmi.",
+   "scenes": [
+    "photo-12932911",
+    "photo-7446914",
+    "photo-9774665",
+    "photo-36436447",
+    "photo-2268404"
+   ],
+   "mood_title": "Kum rengi bir oda, *yumuşak* bir saat.",
+   "mood_lead": "Calista Güzellik Merkezi için düzenli, sakin ve size ayarlı bir bakım ritmi önerisi."
+  },
+  "catmosfer": {
+   "transition": "sweep",
+   "deep": "#081816",
+   "ink": "#eef7f5",
+   "accent": "#8fd6c8",
+   "display": "Schibsted Grotesk",
+   "body": "Schibsted Grotesk",
+   "align": "split",
+   "h1": "Cildine *alan* aç.",
+   "scenes": [
+    "photo-9774665",
+    "photo-12115040",
+    "photo-36436447",
+    "photo-12932911",
+    "photo-38407790"
+   ],
+   "mood_title": "Temiz bir ışık, *açık* bir konuşma.",
+   "mood_lead": "Cilt bakımı ve lazer epilasyonda önce bilgi, sonra uygulama. Her adım görüşmede netleşir."
+  },
+  "dis-klinigi": {
+   "transition": "sweep",
+   "deep": "#071a1c",
+   "ink": "#eef7f7",
+   "accent": "#7fd0d4",
+   "display": "Schibsted Grotesk",
+   "body": "Schibsted Grotesk",
+   "align": "split",
+   "h1": "Diş kliniği. Önce sizi *dinleyelim.*",
+   "mood_title": "Aydınlık bir oda, *açık* bir anlatım.",
+   "mood_lead": "Her işlemden önce ne yapılacağını birlikte konuşmak için sakin bir klinik.",
+   "labels": [
+    "Başlangıç",
+    "Görüşme",
+    "Klinik",
+    "Bir gün",
+    "Talep"
+   ],
+   "dense": true
+  },
+  "kafe": {
+   "transition": "rise",
+   "deep": "#17110c",
+   "ink": "#f7efe6",
+   "accent": "#d9b48a",
+   "display": "Gabarito",
+   "body": "Figtree",
+   "align": "split",
+   "h1": "Kahve hazır. Biraz *kalın.*",
+   "mood_title": "Buharı tüten bir fincan, *uzun* bir sohbet.",
+   "mood_lead": "Tezgâhtan masaya, öğleden akşama sakin bir mahalle kafesi kurgusu.",
+   "labels": [
+    "Başlangıç",
+    "Menü",
+    "Mekân",
+    "Tezgâh",
+    "Buluşma"
+   ]
+  },
+  "restoran": {
+   "transition": "pour",
+   "deep": "#160b0a",
+   "ink": "#faf1ec",
+   "accent": "#e5735f",
+   "display": "EB Garamond",
+   "body": "Jost",
+   "align": "right",
+   "h1": "Mutfaktan *masanıza.*",
+   "mood_title": "Ateşin başında, *sabırla* pişen bir akşam.",
+   "mood_lead": "Mutfağın ritmi, masanın sohbeti. Restoran kurgusu için sahneler.",
+   "labels": [
+    "Başlangıç",
+    "Menü",
+    "Mutfak",
+    "Masa",
+    "Rezervasyon"
+   ]
+  },
+  "butik-otel": {
+   "transition": "blinds",
+   "deep": "#14150e",
+   "ink": "#f6f3e8",
+   "accent": "#c9c79a",
+   "display": "Vollkorn",
+   "body": "Work Sans",
+   "align": "split",
+   "h1": "Bir oda. Kendinize ait *zaman.*",
+   "mood_title": "Perdeden süzülen *sabah* ışığı.",
+   "mood_lead": "Pencere, dinlenme köşesi ve acele etmeyen bir gün. Butik otel kurgusu.",
+   "labels": [
+    "Başlangıç",
+    "Odalar",
+    "Işık",
+    "Oda",
+    "Konaklama"
+   ],
+   "dense": true
+  },
+  "pilates": {
+   "transition": "iris",
+   "deep": "#1d1416",
+   "ink": "#faf0ef",
+   "accent": "#e7b9b3",
+   "display": "Gabarito",
+   "body": "Figtree",
+   "align": "center",
+   "h1": "Harekete biraz *yer* açın.",
+   "mood_title": "Derin bir nefes, *dengeli* bir hareket.",
+   "mood_lead": "Aydınlık bir stüdyo, sakin bir eğitmen, size uyan bir tempo. Pilates kurgusu.",
+   "labels": [
+    "Başlangıç",
+    "Dersler",
+    "Stüdyo",
+    "Hareket",
+    "Başla"
+   ],
+   "dense": true
+  },
+  "mimarlik": {
+   "transition": "tiles",
+   "deep": "#0f0f0f",
+   "ink": "#f4f2ef",
+   "accent": "#e2483c",
+   "display": "Hanken Grotesk",
+   "body": "Hanken Grotesk",
+   "align": "right",
+   "h1": "Mekânı birlikte *düşünelim.*",
+   "mood_title": "Çizgiden malzemeye, *ölçülü* bir süreç.",
+   "mood_lead": "Bir planın kâğıttan mekâna dönüşmesi. Mimarlık ofisi kurgusu.",
+   "labels": [
+    "Başlangıç",
+    "Proje",
+    "Mekân",
+    "Süreç",
+    "Fikir"
+   ],
+   "dense": true
+  }
+ }
+}

@@ -1,6 +1,16 @@
 # Devam noktası
 
 
+6 Aralık 2026 CLIENT-CINE-01 yerel kabul: patron Pear mantığıyla yapılan
+Sibel’la örneğini onayladı ("Tamam hoşuma gitti uyarla"). 16 sayfa (10 salon +
+6 sektör) ortak sinematik motora taşındı: assets/cine.css + cine.js, site başına
+ayar client-sites/cine.json, şablon scripts/build_cine_sites.py. Her sitenin kendi
+geçişi (silk, rise, pour, sweep, iris, blinds, tiles, veil), paleti ve açılış
+sahnesi var. Chrome: tests/cine-sites-browser.mjs 639 kontrol, 80 ekran ölçümü,
+16 sahne akışı, 16 form, 16 reduced-motion, 10 Tab; JS hatası 0, dış istek 0.
+Eski iki tarayıcı testi kaldırıldı. Yayın/Vercel/müşteriye gönderim 0.
+butikai.online henüz güncellenmedi. Kanıt: client-sites/CINE-ACCEPTANCE.md.
+
 6 Aralık 2026 CLIENT-SECTORS-01 yerel kabul: patronun "dişçiler, kafeler,
 restoranlar için yap hazırda kalsın" isteğiyle altı kurgu sektör demosu (diş
 kliniği, kafe, restoran, butik otel, pilates, mimarlık) client-sites/public/sektor-*

@@ -1,0 +1,1101 @@
+{
+  "pages": [
+    "sibel-la",
+    "kozyatagi-guzellik",
+    "asia-kadikoy",
+    "trend-beauty",
+    "blue-white",
+    "lavinia-beauty",
+    "lune-acibadem",
+    "elisa-world",
+    "calista",
+    "catmosfer",
+    "dis-klinigi",
+    "kafe",
+    "restoran",
+    "butik-otel",
+    "pilates",
+    "mimarlik"
+  ],
+  "responsive": [
+    {
+      "slug": "sibel-la",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "sibel-la",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "sibel-la",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "sibel-la",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "sibel-la",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "asia-kadikoy",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "trend-beauty",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "blue-white",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "blue-white",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "blue-white",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "blue-white",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "blue-white",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "lavinia-beauty",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "lune-acibadem",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "elisa-world",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "elisa-world",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "elisa-world",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "elisa-world",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "elisa-world",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "calista",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "calista",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "calista",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "calista",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "calista",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "catmosfer",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "catmosfer",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "catmosfer",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "catmosfer",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "catmosfer",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "kafe",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kafe",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kafe",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kafe",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kafe",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "restoran",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "restoran",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "restoran",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "restoran",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "restoran",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "butik-otel",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "butik-otel",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "butik-otel",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "butik-otel",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "butik-otel",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "pilates",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "pilates",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "pilates",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "pilates",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "pilates",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "mimarlik",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "mimarlik",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "mimarlik",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "mimarlik",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "mimarlik",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    }
+  ],
+  "scenes": [
+    {
+      "slug": "sibel-la",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "asia-kadikoy",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "trend-beauty",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "blue-white",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "lavinia-beauty",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "lune-acibadem",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "elisa-world",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "calista",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "catmosfer",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "dis-klinigi",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "kafe",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "restoran",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "butik-otel",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "pilates",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    },
+    {
+      "slug": "mimarlik",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "filter": "blur(0.6px) saturate(1)"
+      }
+    }
+  ],
+  "forms": [
+    {
+      "slug": "sibel-la",
+      "passed": true
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "passed": true
+    },
+    {
+      "slug": "asia-kadikoy",
+      "passed": true
+    },
+    {
+      "slug": "trend-beauty",
+      "passed": true
+    },
+    {
+      "slug": "blue-white",
+      "passed": true
+    },
+    {
+      "slug": "lavinia-beauty",
+      "passed": true
+    },
+    {
+      "slug": "lune-acibadem",
+      "passed": true
+    },
+    {
+      "slug": "elisa-world",
+      "passed": true
+    },
+    {
+      "slug": "calista",
+      "passed": true
+    },
+    {
+      "slug": "catmosfer",
+      "passed": true
+    },
+    {
+      "slug": "dis-klinigi",
+      "passed": true
+    },
+    {
+      "slug": "kafe",
+      "passed": true
+    },
+    {
+      "slug": "restoran",
+      "passed": true
+    },
+    {
+      "slug": "butik-otel",
+      "passed": true
+    },
+    {
+      "slug": "pilates",
+      "passed": true
+    },
+    {
+      "slug": "mimarlik",
+      "passed": true
+    }
+  ],
+  "reduced": [
+    {
+      "slug": "sibel-la",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "kozyatagi-guzellik",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "asia-kadikoy",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "trend-beauty",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "blue-white",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "lavinia-beauty",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "lune-acibadem",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "elisa-world",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "calista",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "catmosfer",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "dis-klinigi",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "kafe",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "restoran",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "butik-otel",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "pilates",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "mimarlik",
+      "filter": "none",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    }
+  ],
+  "keyboard": [
+    {
+      "tag": "A",
+      "text": "İçeriğe geç",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Sibel’la",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Hizmetler",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Atmosfer",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Koleksiyon",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Talep hazırla →",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "BUTTON",
+      "text": "01 Başlangıç",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "BUTTON",
+      "text": "02 Hizmetler",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "BUTTON",
+      "text": "03 Atmosfer",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "BUTTON",
+      "text": "04 Süreç",
+      "visible": true,
+      "outline": true
+    }
+  ],
+  "errors": [],
+  "checks": 639,
+  "outbound": []
+}
