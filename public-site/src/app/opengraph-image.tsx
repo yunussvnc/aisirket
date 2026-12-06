@@ -16,8 +16,8 @@ export default function OpenGraphImage() {
           justifyContent: "space-between",
           padding: "72px",
           background:
-            "radial-gradient(circle at 20% 0%, #172554 0%, #030712 58%, #02040a 100%)",
-          color: "#f8fafc",
+            "radial-gradient(circle at 20% 0%, #2a1d16 0%, #0d0b0a 58%, #090807 100%)",
+          color: "#f4efe8",
           fontFamily: "sans-serif",
         }}
       >
@@ -27,13 +27,13 @@ export default function OpenGraphImage() {
               width: "52px",
               height: "52px",
               borderRadius: "14px",
-              background: "linear-gradient(135deg, #2dd4bf, #3b82f6, #a855f7)",
+              background: "linear-gradient(135deg, #f0a57a, #d79f93, #b9776d)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               fontSize: "26px",
               fontWeight: 800,
-              color: "#030712",
+              color: "#0d0b0a",
             }}
           >
             B
@@ -54,7 +54,7 @@ export default function OpenGraphImage() {
           >
             İşletmenizin Geleceğini Yapay Zekâ ile İnşa Edin.
           </div>
-          <div style={{ fontSize: "26px", color: "#94a3b8", lineHeight: 1.4 }}>
+          <div style={{ fontSize: "26px", color: "#a9a095", lineHeight: 1.4 }}>
             AI Şirket OS · Müşteri İletişimi · Dijital Otomasyon
           </div>
         </div>
@@ -64,7 +64,7 @@ export default function OpenGraphImage() {
             display: "flex",
             justifyContent: "space-between",
             fontSize: "20px",
-            color: "#2dd4bf",
+            color: "#f0a57a",
           }}
         >
           <span>Türkiye merkezli bağımsız yapay zekâ girişimi</span>

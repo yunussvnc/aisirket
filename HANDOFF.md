@@ -1,6 +1,18 @@
 # Devam noktası
 
 
+6 Aralık 2026 SITE-CINE-01 yerel kabul: patron "butika en özeli olsun en
+güzeli olsun" dedi. butikai.online (public-site/) ana sayfası tek sabit sahneye
+taşındı: src/components/CineStage.tsx (9 geçiş maskesi, odak çekme, okuma
+çizgisi), src/config/scenes.ts, altı bölüm (başlangıç, vitrin, hizmetler, AI
+Şirket OS, süreç, iletişim). Vitrinde altı kurgu sektör kendi geçişiyle sahneye
+girer; tıklanınca zamanlı geçiş, otomatik akış durdurulabilir. Sıcak ev paleti,
+Bricolage Grotesque + Cormorant + Figtree yerel fontları; iç sayfalar aynı
+paletle uyumlandı. Stok fotoğraflar Pexels, sayfada isimle anıldı. Chrome:
+public-site/tests/home-cine-browser.mjs 62 kontrol (5 ekran, sahne akışı, vitrin,
+EN, reduced-motion, 8 Tab, 5 iç sayfa×2 ekran); JS hatası 0, dış istek 0.
+ESLint, tsc ve next build temiz. Canlı dağıtım YAPILMADI; patron onayı bekliyor.
+
 6 Aralık 2026 CLIENT-CINE-01 yerel kabul: patron Pear mantığıyla yapılan
 Sibel’la örneğini onayladı ("Tamam hoşuma gitti uyarla"). 16 sayfa (10 salon +
 6 sektör) ortak sinematik motora taşındı: assets/cine.css + cine.js, site başına

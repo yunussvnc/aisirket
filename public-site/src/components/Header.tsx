@@ -12,6 +12,15 @@ export function Header() {
   const { locale, t, setLocale } = useLanguage();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  // Transparent over the opening scene; a frosted bar once the page moves.
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -30,7 +39,13 @@ export function Header() {
       >
         {t.nav.skip}
       </a>
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#030712]/78 backdrop-blur-xl">
+      <header
+        className={`sticky top-0 z-40 border-b transition-[background-color,border-color] duration-500 ${
+          isScrolled || open
+            ? "border-white/10 bg-[#0d0b0a]/72 backdrop-blur-xl"
+            : "border-transparent bg-transparent"
+        }`}
+      >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <Logo />
 
@@ -66,7 +81,7 @@ export function Header() {
                 onClick={() => setLocale("tr")}
                 className={`rounded-md px-2 py-1 transition-colors ${
                   locale === "tr"
-                    ? "bg-gradient-to-r from-violet-600 to-blue-600 text-white"
+                    ? "bg-[var(--ink)] text-[var(--deep)]"
                     : "text-slate-300 hover:text-white"
                 }`}
                 aria-pressed={locale === "tr"}
@@ -78,7 +93,7 @@ export function Header() {
                 onClick={() => setLocale("en")}
                 className={`rounded-md px-2 py-1 transition-colors ${
                   locale === "en"
-                    ? "bg-gradient-to-r from-violet-600 to-blue-600 text-white"
+                    ? "bg-[var(--ink)] text-[var(--deep)]"
                     : "text-slate-300 hover:text-white"
                 }`}
                 aria-pressed={locale === "en"}
@@ -89,7 +104,7 @@ export function Header() {
 
             <Link
               href="/contact"
-              className="rounded-lg bg-gradient-to-r from-violet-600 via-blue-600 to-teal-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_0_24px_rgba(59,130,246,0.35)] transition-opacity hover:opacity-95"
+              className="rounded-full bg-[var(--ink)] px-4 py-2 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white"
             >
               {t.nav.cta}
             </Link>
@@ -122,7 +137,7 @@ export function Header() {
           <nav
             id="mobile-nav"
             aria-label="Mobile"
-            className="border-t border-white/10 bg-[#050a18]/95 px-4 py-4 backdrop-blur-xl lg:hidden"
+            className="border-t border-white/10 bg-[#120f0d]/95 px-4 py-4 backdrop-blur-xl lg:hidden"
           >
             <div className="flex flex-col gap-1.5">
               {navRoutes.map((route) => {
@@ -146,7 +161,7 @@ export function Header() {
               <Link
                 href="/contact"
                 onClick={() => setOpen(false)}
-                className="mt-2 rounded-lg bg-gradient-to-r from-violet-600 via-blue-600 to-teal-500 px-4 py-2.5 text-center text-sm font-semibold text-white"
+                className="mt-2 rounded-full bg-[var(--ink)] px-4 py-2.5 text-center text-sm font-semibold text-[var(--deep)] hover:bg-white"
               >
                 {t.nav.cta}
               </Link>

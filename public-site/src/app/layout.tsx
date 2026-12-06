@@ -7,7 +7,7 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const viewport: Viewport = {
-  themeColor: "#030712",
+  themeColor: "#0d0b0a",
   width: "device-width",
   initialScale: 1,
 };
@@ -53,8 +53,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="tr" className="h-full antialiased">
-      <body className="flex min-h-full flex-col text-slate-100 selection:bg-teal-400/30 selection:text-teal-100">
+    <html lang="tr" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        {/* Static flag so reveal styles only apply when scripts run; content stays visible without JS. */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
+      <body className="flex min-h-full flex-col text-slate-100 selection:bg-teal-400/40 selection:text-white">
         <Providers>
           <AmbientBackground />
           <Header />

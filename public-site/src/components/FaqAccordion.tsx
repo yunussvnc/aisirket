@@ -9,7 +9,7 @@ export function FaqAccordion() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#070f23]/60 backdrop-blur-md">
+    <div className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#15110f]/60 backdrop-blur-md">
       {t.faq.items.map((item, idx) => {
         const isOpen = openIdx === idx;
         return (

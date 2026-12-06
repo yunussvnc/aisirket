@@ -11,7 +11,7 @@ export function Footer() {
   const year = 2026;
 
   return (
-    <footer className="mt-auto border-t border-white/10 bg-[#02050d]/85 backdrop-blur-md">
+    <footer className="relative z-10 mt-auto border-t border-white/10 bg-[#0a0908]/85 backdrop-blur-md">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-1">

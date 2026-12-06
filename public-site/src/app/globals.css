@@ -1,37 +1,120 @@
 @import "tailwindcss";
 
+/* Self-hosted fonts (SIL OFL, licences in /public/fonts). Latin + latin-ext cover Turkish. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/bricolage-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/bricolage.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("/fonts/cormorant-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("/fonts/cormorant.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Figtree";
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/figtree-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4;
+}
+@font-face {
+  font-family: "Figtree";
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/figtree.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+
 :root {
-  --bg-obsidian: #030712;
-  --bg-navy: #060d1f;
-  --surface-glass: rgba(11, 18, 36, 0.62);
-  --surface-glass-strong: rgba(13, 21, 44, 0.82);
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-glow: rgba(56, 189, 248, 0.35);
-  --accent-purple: #8b5cf6;
-  --accent-turquoise: #2dd4bf;
-  --accent-electric: #3b82f6;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
+  --deep: #0d0b0a;
+  --deep-2: #15110f;
+  --ink: #f4efe8;
+  --ink-soft: rgba(244, 239, 232, 0.74);
+  --ink-faint: rgba(244, 239, 232, 0.56);
+  --line: rgba(244, 239, 232, 0.18);
+  --accent: #f0a57a;
+  --surface-glass: rgba(21, 17, 15, 0.64);
+  --border-subtle: rgba(244, 239, 232, 0.13);
+}
+
+/*
+ * Brand palette. The older pages use Tailwind's teal/violet/sky utility names;
+ * remapping those ramps keeps every page in the same warm house palette
+ * without rewriting each class. teal = apricot, violet = dusty rose, sky/blue = sand.
+ */
+@theme {
+  --color-teal-200: #fbd9c4;
+  --color-teal-300: #f6bf9c;
+  --color-teal-400: #f0a57a;
+  --color-teal-500: #d98a5e;
+  --color-teal-600: #ad5a32;
+  --color-cyan-300: #f6bf9c;
+  --color-cyan-400: #f0a57a;
+  --color-cyan-500: #d98a5e;
+  --color-emerald-500: #d98a5e;
+  --color-violet-200: #f1d6d0;
+  --color-violet-300: #e6bcb2;
+  --color-violet-400: #d79f93;
+  --color-violet-500: #b9776d;
+  --color-violet-600: #8f4f48;
+  --color-purple-300: #e6bcb2;
+  --color-purple-500: #b9776d;
+  --color-fuchsia-500: #b9776d;
+  --color-indigo-500: #8f4f48;
+  --color-sky-200: #ede3d3;
+  --color-sky-300: #dfd0b8;
+  --color-sky-400: #cbb79a;
+  --color-sky-500: #a48d6f;
+  --color-blue-300: #dfd0b8;
+  --color-blue-500: #a48d6f;
+  --color-blue-600: #76624b;
+  --color-slate-50: #faf7f3;
+  --color-slate-100: #f4efe8;
+  --color-slate-200: #e4ddd4;
+  --color-slate-300: #cdc4b9;
+  --color-slate-400: #a9a095;
+  --color-slate-500: #8a8177;
+  --color-slate-950: #0d0b0a;
 }
 
 @theme inline {
-  --color-background: var(--bg-obsidian);
-  --color-foreground: var(--text-primary);
-  --font-sans: "Segoe UI Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-background: var(--deep);
+  --color-foreground: var(--ink);
+  --font-sans: "Figtree", "Segoe UI Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--bg-obsidian);
-  color: var(--text-primary);
+  background-color: var(--deep);
+  color: var(--ink);
 }
 
 body {
-  background: radial-gradient(circle at 18% 0%, #0b1433 0%, #030712 46%, #02040a 100%);
-  color: var(--text-primary);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at 18% 0%, #1d1713 0%, #0d0b0a 48%, #090807 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
   overflow-x: hidden;
 }
 
@@ -39,14 +122,26 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Serif accent inside display headings: <em> reads as a quieter second voice. */
+h1 em,
+h2 em,
+.serif-em em {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: -0.01em;
 }
 
 .glass-card {
   background: var(--surface-glass);
   border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px) saturate(1.1);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
     0 18px 42px -18px rgba(0, 0, 0, 0.65);
@@ -54,21 +149,21 @@ h4 {
 
 .glass-card-hover {
   transition:
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
 }
 
 .glass-card-hover:hover {
   transform: translateY(-3px);
-  border-color: rgba(45, 212, 191, 0.35);
+  border-color: rgba(240, 165, 122, 0.4);
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
-    0 22px 48px -18px rgba(59, 130, 246, 0.28);
+    0 22px 48px -18px rgba(240, 165, 122, 0.22);
 }
 
 .text-gradient {
-  background: linear-gradient(115deg, #f8fafc 10%, #38bdf8 48%, #a855f7 78%, #2dd4bf 100%);
+  background: linear-gradient(115deg, #f4efe8 20%, #f6bf9c 60%, #e6bcb2 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -76,8 +171,8 @@ h4 {
 
 .bg-grid-pattern {
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(244, 239, 232, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 239, 232, 0.05) 1px, transparent 1px);
   background-size: 56px 56px;
 }
 
@@ -110,8 +205,285 @@ h4 {
 }
 
 :focus-visible {
-  outline: 2px solid #2dd4bf;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* ---------- Home: one fixed stage, chapters scroll over it ---------- */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--deep);
+  pointer-events: none;
+}
+.stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.stage-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(13, 11, 10, 0.6) 0%, rgba(13, 11, 10, 0.1) 26%, rgba(13, 11, 10, 0.14) 58%, rgba(13, 11, 10, 0.8) 100%),
+    linear-gradient(90deg, rgba(13, 11, 10, 0.66) 0%, rgba(13, 11, 10, 0) 64%);
+}
+.stage-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(13, 11, 10, 0.58);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.stage[data-dim="true"] .stage-dim {
+  opacity: 1;
+}
+.stage-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Thin frame: corner ticks and a reading line on the right edge. */
+.frame {
+  position: fixed;
+  inset: 14px;
+  z-index: 30;
+  pointer-events: none;
+}
+.frame::before,
+.frame::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--line);
+  border-style: solid;
+}
+.frame::before {
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 1px 1px;
+}
+.frame::after {
+  right: 0;
+  bottom: 0;
+  border-width: 0 1px 1px 0;
+}
+.frame-read {
+  position: absolute;
+  right: 0;
+  top: 22%;
+  height: 56%;
+  width: 1px;
+  background: var(--line);
+}
+.frame-read::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: top;
+  transform: scaleY(var(--read, 0));
+}
+
+/* Scene caption, bottom left: which world is on stage and how it arrived. */
+.caption {
+  position: fixed;
+  left: 30px;
+  bottom: 26px;
+  z-index: 30;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.caption b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.caption .num {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+/* Chapter index, right edge. */
+.chapter-index {
+  position: fixed;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chapter-index button {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 28px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.chapter-index button span {
+  opacity: 0;
+  transform: translateX(6px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+.chapter-index button i {
+  display: block;
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+  transition:
+    width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease;
+}
+/* Labels appear on demand so they never sit over chapter content. */
+.chapter-index:hover button span,
+.chapter-index button:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+.chapter-index button[aria-current="true"] {
+  color: var(--ink);
+}
+.chapter-index button[aria-current="true"] i {
+  width: 34px;
+  background: var(--accent);
+}
+.chapter-index button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* Headline words rise in one after another (enabled by JS; static otherwise). */
+.js [data-words] .word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.js [data-words] .word > span {
+  display: inline-block;
+  transform: translateY(108%);
+  transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.js .in [data-words] .word > span,
+.js [data-words].in .word > span {
+  transform: none;
+}
+.js .rise {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.js .in .rise,
+.js .rise.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Showcase chooser. */
+.pick {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 2.2rem 1fr auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 46px;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  transition: color 0.3s ease;
+}
+.pick .n {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.pick .name {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  letter-spacing: -0.02em;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pick .how {
+  font-size: 12px;
+  color: var(--ink-faint);
+  text-align: right;
+}
+.pick:hover,
+.pick[aria-pressed="true"] {
+  color: var(--ink);
+}
+.pick[aria-pressed="true"] .n {
+  color: var(--accent);
+}
+.pick[aria-pressed="true"] .name {
+  transform: translateX(10px);
+}
+.pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* Process line fills as the steps scroll past. */
+.steps-line {
+  position: relative;
+  height: 1px;
+  background: var(--line);
+}
+.steps-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+}
+
+@media (max-width: 1023px) {
+  .chapter-index {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .frame {
+    inset: 8px;
+  }
+  /* On phones the caption would sit on the call to action; the scene speaks for itself. */
+  .caption {
+    display: none;
+  }
+  .stage-scrim {
+    background: linear-gradient(180deg, rgba(13, 11, 10, 0.62) 0%, rgba(13, 11, 10, 0.3) 35%, rgba(13, 11, 10, 0.6) 70%, rgba(13, 11, 10, 0.88) 100%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -122,10 +494,17 @@ h4 {
   .animate-drift-alt {
     animation: none !important;
   }
-  .glass-card-hover {
+  .glass-card-hover,
+  .js [data-words] .word > span,
+  .js .rise {
     transition: none !important;
   }
   .glass-card-hover:hover {
     transform: none !important;
+  }
+  .js [data-words] .word > span,
+  .js .rise {
+    transform: none !important;
+    opacity: 1 !important;
   }
 }

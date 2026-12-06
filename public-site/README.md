@@ -22,6 +22,10 @@ Python Playwright kurulu bir ortamdan, e-posta kimlik bilgisi OLMAYAN yerel
 Başarı/hata arayüzü ağ taklidiyle denenir; gerçek SMTP gönderimi sayılmaz.
 Gerçek gönderim ayrıca kendi alıcı adresinde kabul edilmelidir.
 
+Ana sayfa sahne motoru için aynı sunucuya karşı `node tests/home-cine-browser.mjs`
+çalıştırılır (Chrome gerekir). Sahne fotoğrafları `public/scenes`, künyeleri
+`src/config/scene-credits.json`; fontlar ve OFL lisansları `public/fonts` altındadır.
+
 ## E-posta
 
 Genel adres: `yunusemree.sevinc@gmail.com`. İletişim ve veri silme sayfaları

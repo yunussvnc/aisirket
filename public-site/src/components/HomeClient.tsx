@@ -1,428 +1,348 @@
 "use client";
 
+import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Cpu,
-  MessageSquare,
-  Layers,
-  Mail,
-  MapPin,
-  MessageCircle,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
-import { motion } from "motion/react";
-import { siteConfig } from "@/config/site";
+import { ArrowRight, Pause, Play, ShieldCheck } from "lucide-react";
+import { ALL_SCENES, CHAPTER_SCENES, SHOWCASE, type SectorKey } from "@/config/scenes";
+import credits from "@/config/scene-credits.json";
 import { useLanguage } from "@/i18n/language-context";
+import { CineStage } from "./CineStage";
 import { ContactForm } from "./ContactForm";
 import { FaqAccordion } from "./FaqAccordion";
-import { Reveal } from "./Reveal";
 import { ServiceGrid } from "./ServiceGrid";
 import { StatusBadge } from "./StatusBadge";
 
 const DEPT_KEYS = ["ceo", "sales", "marketing", "support", "dev", "finance", "ops"] as const;
+const CHAPTER_IDS = ["baslangic", "vitrin", "hizmetler", "ai-company-os", "surec", "iletisim"] as const;
+const SHOWCASE_CHAPTER = 1;
+const AUTOPLAY_MS = 4200;
+
+/** Photo file stem prefix → sector, for the stage caption. */
+const SECTOR_OF_FILE: [string, SectorKey][] = [
+  ["kafe", "kafe"],
+  ["restoran", "restoran"],
+  ["butik-otel", "otel"],
+  ["pilates", "pilates"],
+  ["dis-klinigi", "klinik"],
+  ["mimarlik", "mimarlik"],
+];
+
+const usedFiles = new Set(ALL_SCENES.map((s) => s.file));
+const usedCredits = credits.filter((c) => usedFiles.has(c.file));
+
+const delay = (s: number): CSSProperties => ({ transitionDelay: `${s}s` });
+
+/** Splits "plain *accent* plain" into words that rise in one by one; *…* renders as <em>. */
+function Words({ text }: { text: string }) {
+  let n = 0;
+  return (
+    <>
+      {text.split("*").map((part, i) => {
+        const words = part.split(/\s+/).filter(Boolean).map((w) => {
+          const k = n++;
+          // The space sits outside the inline-block word, or it would collapse.
+          return (
+            <Fragment key={k}>
+              <span className="word">
+                <span style={delay(0.15 + k * 0.07)}>{w}</span>
+              </span>{" "}
+            </Fragment>
+          );
+        });
+        return i % 2 ? <em key={i}>{words}</em> : <span key={i}>{words}</span>;
+      })}
+    </>
+  );
+}
+
+interface ChapterProps {
+  index: number;
+  scene: string;
+  isDim?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+function Chapter({ index, scene, isDim = false, className = "", children }: ChapterProps) {
+  return (
+    <section
+      id={CHAPTER_IDS[index]}
+      data-scene={scene}
+      data-dim={String(isDim)}
+      className={`relative flex min-h-[100svh] scroll-mt-16 items-center px-5 py-24 sm:px-10 lg:px-16 ${className}`}
+    >
+      <div data-reveal className="mx-auto w-full max-w-6xl">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+const eyebrowCls = "rise text-[11px] font-semibold tracking-[0.18em] text-[var(--accent)] uppercase";
+const h2Cls = "mt-4 text-[clamp(2.1rem,4.6vw,3.8rem)] leading-[1.02] font-semibold text-[var(--ink)]";
+const leadCls = "rise mt-5 max-w-2xl text-base leading-relaxed text-[var(--ink-soft)] sm:text-lg";
 
 export function HomeClient() {
-  const { locale, t } = useLanguage();
+  const { t } = useLanguage();
+  const h = t.home;
+  const [chapter, setChapter] = useState(0);
+  const [sceneFile, setSceneFile] = useState<string>(CHAPTER_SCENES.hero.file);
+  const [picked, setPicked] = useState(0);
+  const [isAutoplay, setIsAutoplay] = useState(true);
+
+  const handleChapter = useCallback((i: number) => setChapter(i), []);
+  const handleScene = useCallback((f: string) => setSceneFile(f), []);
+
+  // The showcase changes on its own while it is on screen, until the visitor picks or pauses.
+  useEffect(() => {
+    if (chapter !== SHOWCASE_CHAPTER || !isAutoplay) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setPicked((p) => (p + 1) % SHOWCASE.length), AUTOPLAY_MS);
+    return () => window.clearInterval(id);
+  }, [chapter, isAutoplay]);
+
+  const sceneIndex = Math.max(0, ALL_SCENES.findIndex((s) => s.file === sceneFile));
+  const scene = ALL_SCENES[sceneIndex];
+  const sector = SECTOR_OF_FILE.find(([prefix]) => sceneFile.startsWith(prefix))?.[1] ?? "restoran";
+  const go = (i: number) => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(CHAPTER_IDS[i])?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+  };
+  const pick = (i: number) => {
+    setIsAutoplay(false);
+    setPicked(i);
+  };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      {/* 1. HERO */}
-      <section className="relative pt-14 pb-20 sm:pt-20 sm:pb-28">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45 }}
-            >
-              <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-400/10 px-3.5 py-1 text-xs font-semibold text-teal-200">
-                <Sparkles className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
-                {t.hero.eyebrow}
-              </span>
+    <div className="relative z-10 -mt-16">
+      <CineStage onChapter={handleChapter} onScene={handleScene} />
 
-              <h1 className="mt-6 text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl lg:leading-[1.06]">
-                <span className="text-gradient">{t.hero.title}</span>
-              </h1>
+      <div className="frame" aria-hidden="true">
+        <div className="frame-read" />
+      </div>
+      <p className="caption" data-testid="caption" style={{ opacity: chapter <= SHOWCASE_CHAPTER ? 1 : 0 }}>
+        <span className="num">{String(sceneIndex + 1).padStart(2, "0")}</span>
+        <span>
+          {h.sceneLabel} · <b>{h.showcase.sectors[sector]}</b> · {h.transitions[scene.transition]}
+        </span>
+      </p>
+      <nav className="chapter-index" aria-label={h.showcase.eyebrow}>
+        {h.chapters.map((label, i) => (
+          <button
+            key={CHAPTER_IDS[i]}
+            type="button"
+            onClick={() => go(i)}
+            aria-current={i === chapter ? "true" : "false"}
+          >
+            <span>{label}</span>
+            <i />
+          </button>
+        ))}
+      </nav>
 
-              <p className="mt-6 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                {t.hero.subtitle}
-              </p>
+      {/* 1. Opening */}
+      <Chapter index={0} scene={CHAPTER_SCENES.hero.file} className="items-end pt-32 pb-28 sm:pb-32">
+        <p className={eyebrowCls}>{h.eyebrow}</p>
+        <h1
+          data-words
+          className="mt-5 max-w-4xl text-[clamp(2.7rem,7.4vw,6.4rem)] leading-[0.96] font-semibold text-[var(--ink)]"
+        >
+          <Words text={h.title} />
+        </h1>
+        <p className={leadCls} style={delay(0.55)}>
+          {h.subtitle}
+        </p>
+        <div className="rise mt-9 flex flex-wrap items-center gap-3" style={delay(0.7)}>
+          <a
+            href="#vitrin"
+            onClick={(e) => {
+              e.preventDefault();
+              go(SHOWCASE_CHAPTER);
+            }}
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white"
+          >
+            {h.primary}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </a>
+          <Link
+            href="/contact"
+            className="inline-flex min-h-12 items-center rounded-full border border-white/25 bg-black/10 px-6 text-sm font-semibold text-[var(--ink)] backdrop-blur-md transition-colors hover:border-[var(--accent)]"
+          >
+            {h.secondary}
+          </Link>
+        </div>
+        <p className="rise mt-6 max-w-xl text-xs text-[var(--ink-faint)]" style={delay(0.8)}>
+          {t.hero.note}
+        </p>
+      </Chapter>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                <Link
-                  href="/services"
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-blue-600 to-teal-500 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_0_32px_rgba(59,130,246,0.4)] transition-transform hover:-translate-y-0.5"
-                >
-                  {t.hero.primary}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-slate-100 backdrop-blur-md transition-colors hover:border-teal-400/40 hover:bg-white/10"
-                >
-                  {t.hero.secondary}
-                </Link>
-              </div>
-
-              <p className="mt-6 text-xs text-slate-400">{t.hero.note}</p>
-            </motion.div>
+      {/* 2. Showcase: every sector enters with its own motion */}
+      <Chapter index={1} scene={SHOWCASE[picked].scene.file}>
+        <div className="max-w-xl">
+          <p className={eyebrowCls}>{h.showcase.eyebrow}</p>
+          <h2 data-words className={h2Cls}>
+            <Words text={h.showcase.title} />
+          </h2>
+          <p className={leadCls} style={delay(0.4)}>
+            {h.showcase.lead}
+          </p>
+          <div className="rise mt-8" style={delay(0.5)} role="group" aria-label={h.showcase.eyebrow}>
+            {SHOWCASE.map(({ key, scene: s }, i) => (
+              <button
+                key={key}
+                type="button"
+                className="pick"
+                aria-pressed={i === picked}
+                onClick={() => pick(i)}
+              >
+                <span className="n">{String(i + 1).padStart(2, "0")}</span>
+                <span className="name">{h.showcase.sectors[key]}</span>
+                <span className="how">{h.transitions[s.transition]}</span>
+              </button>
+            ))}
           </div>
-
-          {/* Animated AI Company OS Core Visual */}
-          <div className="lg:col-span-5">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="glass-card relative overflow-hidden rounded-3xl p-6"
+          <div className="rise mt-5 flex items-start gap-4" style={delay(0.6)}>
+            <button
+              type="button"
+              onClick={() => setIsAutoplay((v) => !v)}
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/20 px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
             >
-              <div
-                className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-violet-500/25 blur-3xl"
-                aria-hidden="true"
-              />
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <div className="flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-teal-300" aria-hidden="true" />
-                  <span className="text-xs font-semibold tracking-wide text-slate-200 uppercase">
-                    {t.hero.coreLabel}
-                  </span>
-                </div>
-                <StatusBadge status="development" />
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-2.5">
-                {DEPT_KEYS.map((key, i) => (
-                  <div
-                    key={key}
-                    className={`rounded-xl border border-white/10 bg-[#050b1c]/80 p-3 ${
-                      i === 0 ? "col-span-2 border-violet-400/35 bg-violet-500/10" : ""
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-white">
-                        {t.os.departments[key].name}
-                      </span>
-                      <span className="h-1.5 w-1.5 rounded-full bg-teal-400" aria-hidden="true" />
-                    </div>
-                    {i === 0 && (
-                      <p className="mt-1 text-xs text-slate-300">
-                        {t.os.departments[key].desc}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-slate-400">
-                <span>WhatsApp · Instagram · CRM</span>
-                <Link
-                  href="/ai-company-os"
-                  className="inline-flex items-center gap-1 font-semibold text-teal-300 hover:text-teal-200"
-                >
-                  {t.os.cta}
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            </motion.div>
+              {isAutoplay ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
+              {isAutoplay ? h.showcase.pause : h.showcase.play}
+            </button>
+            <p className="text-xs leading-relaxed text-[var(--ink-faint)]">{h.showcase.note}</p>
           </div>
         </div>
-      </section>
+      </Chapter>
 
-      {/* 2. SERVICES */}
-      <section id="services" className="py-16 sm:py-20">
-        <Reveal>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
-                {t.services.eyebrow}
-              </p>
-              <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl">
-                {t.services.title}
-              </h2>
-              <p className="mt-3 max-w-2xl text-sm text-slate-400 sm:text-base">
-                {t.services.lead}
-              </p>
-            </div>
-            <Link
-              href="/services"
-              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-teal-300 hover:text-teal-200"
-            >
-              {t.services.all}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+      {/* 3. Services */}
+      <Chapter index={2} scene={CHAPTER_SCENES.services.file} isDim>
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div>
+            <p className={eyebrowCls}>{t.services.eyebrow}</p>
+            <h2 data-words className={h2Cls}>
+              <Words text={h.servicesTitle} />
+            </h2>
+            <p className={leadCls} style={delay(0.4)}>
+              {t.services.lead}
+            </p>
           </div>
-        </Reveal>
-
+          <Link
+            href="/services"
+            className="rise inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:text-[var(--ink)]"
+          >
+            {t.services.all}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
         <div className="mt-10">
           <ServiceGrid />
         </div>
-      </section>
+      </Chapter>
 
-      {/* 3. AI COMPANY OS */}
-      <section id="ai-company-os" className="py-16 sm:py-20">
-        <Reveal>
-          <div className="glass-card relative overflow-hidden rounded-3xl p-7 sm:p-10">
-            <div
-              className="pointer-events-none absolute -bottom-24 right-0 h-64 w-64 rounded-full bg-teal-400/15 blur-3xl"
-              aria-hidden="true"
-            />
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs font-semibold tracking-wider text-violet-300 uppercase">
-                {t.os.eyebrow}
-              </span>
-              <StatusBadge status="development" />
-            </div>
-
-            <div className="mt-3 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-              <div className="max-w-2xl">
-                <h2 className="text-3xl font-bold text-white sm:text-4xl">
-                  {t.os.title}
-                </h2>
-                <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-                  {t.os.lead}
-                </p>
-              </div>
-              <Link
-                href="/ai-company-os"
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-5 py-3 text-sm font-semibold text-white hover:opacity-95"
-              >
-                <Layers className="h-4 w-4" aria-hidden="true" />
-                {t.os.cta}
-              </Link>
-            </div>
-
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {DEPT_KEYS.map((key) => (
-                <div
-                  key={key}
-                  className="rounded-2xl border border-white/10 bg-[#040a1a]/75 p-4"
-                >
-                  <h3 className="text-sm font-semibold text-white">
-                    {t.os.departments[key].name}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                    {t.os.departments[key].desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* 4. HOW IT WORKS */}
-      <section className="py-16 sm:py-20">
-        <Reveal>
-          <p className="text-xs font-semibold tracking-wider text-sky-300 uppercase">
-            {t.how.eyebrow}
-          </p>
-          <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl">
-            {t.how.title}
-          </h2>
-        </Reveal>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {t.how.steps.map((step, i) => (
-            <Reveal key={step.title} delay={i * 0.06}>
-              <div className="glass-card h-full rounded-2xl p-6">
-                <span className="font-mono text-xs font-bold text-teal-300">
-                  0{i + 1}
-                </span>
-                <h3 className="mt-3 text-lg font-semibold text-white">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  {step.desc}
-                </p>
-              </div>
-            </Reveal>
-          ))}
+      {/* 4. AI Company OS */}
+      <Chapter index={3} scene={CHAPTER_SCENES.os.file} isDim>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className={eyebrowCls}>{t.os.eyebrow}</p>
+          <span className="rise">
+            <StatusBadge status="development" />
+          </span>
         </div>
-      </section>
-
-      {/* 5. WHATSAPP & INSTAGRAM INTEGRATIONS */}
-      <section className="py-16 sm:py-20">
-        <Reveal>
-          <div className="glass-card rounded-3xl p-7 sm:p-10">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
-                {t.integrations.eyebrow}
-              </p>
-              <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl">
-                {t.integrations.title}
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-                {t.integrations.lead}
-              </p>
-            </div>
-
-            <div className="mt-8 grid gap-5 md:grid-cols-2">
-              <div className="rounded-2xl border border-teal-400/20 bg-[#050e1c]/80 p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-400/15 text-teal-300">
-                    <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <StatusBadge status="development" />
-                </div>
-                <h3 className="mt-4 text-lg font-semibold text-white">
-                  {t.integrations.whatsapp.name}
-                </h3>
-                <p className="mt-2 text-sm text-slate-400">
-                  {t.integrations.whatsapp.desc}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-violet-400/20 bg-[#0b0a1f]/80 p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
-                    <MessageSquare className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <StatusBadge status="development" />
-                </div>
-                <h3 className="mt-4 text-lg font-semibold text-white">
-                  {t.integrations.instagram.name}
-                </h3>
-                <p className="mt-2 text-sm text-slate-400">
-                  {t.integrations.instagram.desc}
-                </p>
-              </div>
-            </div>
-
-            <p className="mt-6 flex items-center gap-2 text-xs text-slate-400">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
-              {t.integrations.disclaimer}
-            </p>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* 6. USE CASES */}
-      <section className="py-16 sm:py-20">
-        <Reveal>
-          <p className="text-xs font-semibold tracking-wider text-violet-300 uppercase">
-            {t.useCases.eyebrow}
-          </p>
-          <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl">
-            {t.useCases.title}
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm text-slate-400 sm:text-base">
-            {t.useCases.lead}
-          </p>
-        </Reveal>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {t.useCases.items.map((item, idx) => (
-            <Reveal key={item.title} delay={Math.min(idx * 0.05, 0.2)}>
-              <div className="glass-card glass-card-hover h-full rounded-2xl p-6">
-                <h3 className="text-base font-semibold text-white">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  {item.desc}
-                </p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* 7. ABOUT */}
-      <section id="about" className="py-16 sm:py-20">
-        <Reveal>
-          <div className="grid gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-6">
-              <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
-                {t.about.eyebrow}
-              </p>
-              <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl">
-                {t.about.title}
-              </h2>
-              <p className="mt-4 text-base text-slate-200">{t.about.lead}</p>
-              <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-400">
-                {t.about.body.map((p) => (
-                  <p key={p}>{p}</p>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid gap-4 lg:col-span-6">
-              {t.about.values.map((v) => (
-                <div key={v.title} className="glass-card rounded-2xl p-5">
-                  <h3 className="text-base font-semibold text-white">{v.title}</h3>
-                  <p className="mt-1.5 text-sm text-slate-400">{v.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* 8. FAQ */}
-      <section id="faq" className="py-16 sm:py-20">
-        <Reveal>
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold tracking-wider text-sky-300 uppercase">
-              {t.faq.eyebrow}
-            </p>
-            <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl">
-              {t.faq.title}
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <h2 data-words className={h2Cls}>
+              <Words text={h.osTitle} />
             </h2>
+            <p className={leadCls} style={delay(0.4)}>
+              {t.os.lead}
+            </p>
           </div>
-          <div className="mt-8">
-            <FaqAccordion />
-          </div>
-        </Reveal>
-      </section>
+          <Link
+            href="/ai-company-os"
+            className="rise inline-flex min-h-12 shrink-0 items-center gap-2 self-start rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white lg:self-end"
+          >
+            {t.os.cta}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+        <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+          {DEPT_KEYS.map((key, i) => (
+            <li
+              key={key}
+              className={`rise bg-[#15110f]/85 p-5 backdrop-blur-md ${i === 0 ? "sm:col-span-2" : ""}`}
+              style={delay(0.2 + i * 0.05)}
+            >
+              <span className="text-[11px] tracking-[0.14em] text-[var(--ink-faint)] tabular-nums">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3 className="mt-2 text-base font-semibold text-[var(--ink)]">{t.os.departments[key].name}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-soft)]">{t.os.departments[key].desc}</p>
+            </li>
+          ))}
+        </ol>
+      </Chapter>
 
-      {/* 9. CONTACT */}
-      <section id="contact" className="py-16 pb-24 sm:py-20 sm:pb-28">
-        <Reveal>
-          <div className="grid gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
-                {t.contact.eyebrow}
-              </p>
-              <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl">
-                {t.contact.title}
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
-                {t.contact.lead}
-              </p>
+      {/* 5. Process */}
+      <Chapter index={4} scene={CHAPTER_SCENES.process.file} isDim>
+        <p className={eyebrowCls}>{t.how.eyebrow}</p>
+        <h2 data-words className={`${h2Cls} max-w-3xl`}>
+          <Words text={h.processTitle} />
+        </h2>
+        <div className="mt-12" data-steps>
+          <div className="steps-line" />
+          <ol className="grid gap-8 pt-8 sm:grid-cols-2 lg:grid-cols-4">
+            {t.how.steps.map((step, i) => (
+              <li key={step.title} className="rise" style={delay(0.15 + i * 0.1)}>
+                <span className="font-serif text-4xl text-[var(--accent)]">0{i + 1}</span>
+                <h3 className="mt-3 text-lg font-semibold text-[var(--ink)]">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">{step.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className="rise mt-12 flex max-w-3xl items-start gap-2.5 text-sm leading-relaxed text-[var(--ink-soft)]">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+          {t.integrations.disclaimer}
+        </p>
+      </Chapter>
 
-              <div className="mt-6 space-y-3 text-sm text-slate-300">
-                <div className="flex items-center gap-2.5">
-                  <MapPin className="h-4 w-4 text-teal-300" aria-hidden="true" />
-                  <span>
-                    <strong className="text-white">{t.contact.locationLabel}:</strong>{" "}
-                    {siteConfig.location[locale]}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 text-violet-300" aria-hidden="true" />
-                  <span>
-                    <strong className="text-white">{t.contact.emailLabel}:</strong>{" "}
-                    {siteConfig.contactEmail ? (
-                      <a
-                        href={`mailto:${siteConfig.contactEmail}`}
-                        className="text-teal-300 hover:underline"
-                      >
-                        {siteConfig.contactEmail}
-                      </a>
-                    ) : (
-                      <span className="text-slate-400">{t.contact.emailPending}</span>
-                    )}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500">{t.contact.whatsappNote}</p>
+      {/* 6. FAQ and contact */}
+      <Chapter index={5} scene={CHAPTER_SCENES.contact.file} isDim className="pb-32">
+        <div className="grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <p className={eyebrowCls}>{t.contact.eyebrow}</p>
+            <h2 data-words className={h2Cls}>
+              <Words text={h.contactTitle} />
+            </h2>
+            <p className={leadCls} style={delay(0.4)}>
+              {t.contact.lead}
+            </p>
+            <div className="rise mt-10" style={delay(0.5)}>
+              <h3 className="text-[11px] font-semibold tracking-[0.18em] text-[var(--ink-faint)] uppercase">
+                {t.faq.title}
+              </h3>
+              <div className="mt-4">
+                <FaqAccordion />
               </div>
             </div>
-
-            <div className="lg:col-span-7">
-              <ContactForm />
-            </div>
           </div>
-        </Reveal>
-      </section>
+          <div className="rise lg:col-span-7" style={delay(0.3)}>
+            <ContactForm />
+          </div>
+        </div>
+        <p className="mt-14 text-[11px] leading-relaxed text-[var(--ink-faint)]">
+          {h.credits}:{" "}
+          {usedCredits.map((c, i) => (
+            <span key={c.file}>
+              {i > 0 && " · "}
+              <a href={c.source} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                {c.photographer}
+              </a>
+            </span>
+          ))}{" "}
+          (Pexels)
+        </p>
+      </Chapter>
     </div>
   );
 }

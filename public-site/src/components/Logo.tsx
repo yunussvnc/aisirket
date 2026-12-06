@@ -13,7 +13,7 @@ export function Logo({ size = "md" }: LogoProps) {
       aria-label="ButikAI"
     >
       <span
-        className="relative flex items-center justify-center rounded-xl border border-white/15 bg-gradient-to-br from-violet-600/30 via-blue-600/20 to-teal-400/25 shadow-[0_0_24px_rgba(59,130,246,0.28)] transition-transform duration-300 group-hover:scale-105"
+        className="relative flex items-center justify-center rounded-xl border border-white/15 bg-white/5 transition-transform duration-300 group-hover:scale-105"
         style={{ width: iconSize, height: iconSize }}
         aria-hidden="true"
       >
@@ -26,9 +26,9 @@ export function Logo({ size = "md" }: LogoProps) {
         >
           <defs>
             <linearGradient id="orkiva-g" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#2DD4BF" />
-              <stop offset="0.5" stopColor="#3B82F6" />
-              <stop offset="1" stopColor="#A855F7" />
+              <stop stopColor="#F6BF9C" />
+              <stop offset="0.5" stopColor="#F0A57A" />
+              <stop offset="1" stopColor="#D79F93" />
             </linearGradient>
           </defs>
           <circle cx="12" cy="12" r="8.5" stroke="url(#orkiva-g)" strokeWidth="2.2" />
@@ -37,14 +37,12 @@ export function Logo({ size = "md" }: LogoProps) {
             fill="url(#orkiva-g)"
             fillOpacity="0.88"
           />
-          <circle cx="12" cy="12" r="2.1" fill="#030712" />
+          <circle cx="12" cy="12" r="2.1" fill="#0d0b0a" />
         </svg>
       </span>
       <span className="font-display text-lg font-bold tracking-tight text-slate-50">
         Butik
-        <span className="bg-gradient-to-r from-teal-300 via-sky-400 to-violet-400 bg-clip-text text-transparent">
-          AI
-        </span>
+        <span className="ml-0.5 font-serif text-[1.2em] leading-none font-medium text-[var(--accent)]">AI</span>
       </span>
     </Link>
   );

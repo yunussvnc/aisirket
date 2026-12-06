@@ -59,7 +59,7 @@ export function AboutClient() {
       <div className="mt-14 flex flex-wrap gap-4">
         <Link
           href="/ai-company-os"
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-blue-600 to-teal-500 px-5 py-3 text-sm font-semibold text-white"
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-5 py-3 text-sm font-semibold text-[var(--deep)] hover:bg-white"
         >
           {t.nav.os}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

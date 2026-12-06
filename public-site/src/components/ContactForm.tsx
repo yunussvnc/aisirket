@@ -134,7 +134,7 @@ export function ContactForm() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-invalid={Boolean(fieldErrors.name)}
-            className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#040917]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#100d0b]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
           />
           {fieldErrors.name && (
             <p className="mt-1 text-xs text-rose-400">{fieldErrors.name}</p>
@@ -155,7 +155,7 @@ export function ContactForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={Boolean(fieldErrors.email)}
-            className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#040917]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#100d0b]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
           />
           {fieldErrors.email && (
             <p className="mt-1 text-xs text-rose-400">{fieldErrors.email}</p>
@@ -176,7 +176,7 @@ export function ContactForm() {
             maxLength={120}
             value={company}
             onChange={(e) => setCompany(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#040917]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#100d0b]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
           />
         </div>
 
@@ -189,7 +189,7 @@ export function ContactForm() {
             name="topic"
             value={selectedTopic}
             onChange={(e) => setTopic(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#040917] px-3.5 py-2.5 text-sm text-white focus:border-teal-400 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#100d0b] px-3.5 py-2.5 text-sm text-white focus:border-teal-400 focus:outline-none"
           >
             {t.contact.form.topics.map((opt) => (
               <option key={opt} value={opt}>
@@ -213,7 +213,7 @@ export function ContactForm() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           aria-invalid={Boolean(fieldErrors.message)}
-          className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#040917]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
+          className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#100d0b]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
         />
         {fieldErrors.message && (
           <p className="mt-1 text-xs text-rose-400">{fieldErrors.message}</p>
@@ -226,7 +226,7 @@ export function ContactForm() {
             type="checkbox"
             checked={consent}
             onChange={(e) => setConsent(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-white/25 bg-[#040917] accent-teal-400"
+            className="mt-0.5 h-4 w-4 rounded border-white/25 bg-[#100d0b] accent-teal-400"
           />
           <span>
             {t.contact.form.consent}{" "}
@@ -277,7 +277,7 @@ export function ContactForm() {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 via-blue-600 to-teal-500 px-5 py-3 text-sm font-semibold text-white shadow-[0_0_28px_rgba(59,130,246,0.35)] transition-opacity hover:opacity-95 disabled:opacity-60 sm:w-auto"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--ink)] px-5 py-3 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white disabled:opacity-60 sm:w-auto"
       >
         <Send className="h-4 w-4" aria-hidden="true" />
         {status === "sending" ? t.contact.form.sending : t.contact.form.submit}

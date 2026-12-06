@@ -148,7 +148,7 @@ export function AiCompanyOsDemo() {
                   className={`flex items-center gap-2.5 rounded-xl border p-3 text-left text-xs font-semibold transition-all ${
                     isSelected
                       ? "border-teal-400/50 bg-white/10 text-white shadow-[0_0_20px_rgba(45,212,191,0.18)]"
-                      : "border-white/10 bg-[#050b1a]/70 text-slate-300 hover:border-white/25 hover:text-white"
+                      : "border-white/10 bg-[#15110f]/70 text-slate-300 hover:border-white/25 hover:text-white"
                   }`}
                 >
                   <span
@@ -168,7 +168,7 @@ export function AiCompanyOsDemo() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22 }}
-            className="mt-5 flex-1 rounded-xl border border-white/10 bg-[#040917]/80 p-4"
+            className="mt-5 flex-1 rounded-xl border border-white/10 bg-[#100d0b]/80 p-4"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-semibold text-white">
@@ -243,8 +243,8 @@ export function AiCompanyOsDemo() {
                   <div
                     className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-sm ${
                       isCustomer
-                        ? "rounded-br-sm bg-gradient-to-r from-violet-600 to-blue-600 text-white"
-                        : "rounded-bl-sm border border-white/10 bg-[#0b142c] text-slate-100"
+                        ? "rounded-br-sm bg-[var(--ink)] text-[var(--deep)]"
+                        : "rounded-bl-sm border border-white/10 bg-[#221a16] text-slate-100"
                     }`}
                   >
                     {msg.text}
@@ -272,12 +272,12 @@ export function AiCompanyOsDemo() {
                   ? "Örnek mesaj yazın (ör. fiyat veya randevu)…"
                   : "Type a sample message (e.g. price or appointment)…"
               }
-              className="flex-1 rounded-xl border border-white/15 bg-[#040917]/90 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none sm:text-sm"
+              className="flex-1 rounded-xl border border-white/15 bg-[#100d0b]/90 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none sm:text-sm"
             />
             <button
               type="submit"
               aria-label={t.contact.form.submit}
-              className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-teal-500 px-3.5 py-2 text-white hover:opacity-95"
+              className="inline-flex items-center justify-center rounded-full bg-[var(--ink)] px-3.5 py-2 text-[var(--deep)] hover:opacity-95"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
