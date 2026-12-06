@@ -107,6 +107,8 @@ def main() -> None:
     gallery=head('ButikAI | Kadıköy tasarım önizlemeleri','10 işletme için hazırlanan, işletme onayı bekleyen özgün web tasarım önerileri.','','poster-5308682.jpg')+f'''<body class="collection"><a class="skip" href="#icerik">İçeriğe geç</a><header class="wrap collection-nav"><a class="brand" href="./">ButikAI</a><span>Tasarım koleksiyonu</span></header><main id="icerik" class="wrap"><section class="collection-title"><h1>Her işletmenin<br>kendi ritmi var.</h1><p>Kadıköy’deki 10 işletme için hazırlanan web sayfası önerileri. Bir tasarımı aç, görüntüyü kaydırarak ilerlet ve randevu talebi örneğini dene.</p><p class="note">Bunlar resmî işletme siteleri değildir. İşletme onayı beklenir; fotoğraf ve videolar temsili materyaldir.</p></section><div class="collection-toolbar"><p id="client-count" role="status">10 tasarım önizlemesi</p><label class="field" for="search-clients"><span>İşletme ara</span><input type="search" id="search-clients" placeholder="İşletme adı yaz"></label></div><div class="collection-grid">{''.join(cards)}</div><p class="empty" id="no-results" hidden>Bu adla bir önizleme bulunamadı.</p></main><footer class="wrap collection-footer"><p>ButikAI · 5 Aralık 2026 · Yerel inceleme koleksiyonu</p><p>Kaynak: kullanıcının paylaştığı Atlas aday e-postası. Otomatik müşteri gönderimi yapılmaz.</p></footer><script src="assets/site.js" defer></script></body></html>'''
     (PUBLIC/'index.html').write_text(gallery,encoding='utf-8')
     print('Built 10 customer previews and collection; no network calls, no messages.')
+    from build_sector_sites import build_all
+    build_all()
 
 
 if __name__=='__main__':

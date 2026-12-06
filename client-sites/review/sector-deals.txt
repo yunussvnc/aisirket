@@ -1,0 +1,331 @@
+
+SECTOR dis-klinigi
+gate: a build is already open here (round 0 of 3); now checking client-sites/public/sektor-dis-klinigi/index.html. Its rounds stay.
+
+hero: film (Cinema frame: the film's poster with the words on it)  demo: <skill>/assets/layout/hero-film.html
+  One rounded frame on the container's lines fills the first screen less 16px; the film's poster in it, the headline, the line and the buttons on its dark foot ( For a client with a real film, or a strong photograph with a calm dark foot.
+  h1: --ly-h1 72 / 40px, leading 1.02, at most 3 / 3 lines, 42 characters
+  grid:
+    frame: span-12 (1280) from 16 under the nav to 16 above the fold
+    words: in a solid box of the page's inverse ground at the frame's lower left, 32 in (max 600 wide: h1 15ch, lead 42ch); never on a scrim
+    play: the frame's right foot, 64 in
+  at 1440:
+    hero: 1440x900
+    frame: 1280x716 at x 80, y 120
+    h1: 72 (70.6) on 3 lines from y 358, in the box (padding 48)
+    play: a 64px white disc, its label 20px in a solid pill of the inverse ground, the running time 14px under it
+    measured: hero 900/900, h1 71px (weight 400) on 3 lines, its box from y 358, the visual 1280x716 at x 80, y 120
+  at 390:
+    hero: 844: exactly one screen
+    frame: 342x724 at y 96
+    words: the box across the frame's foot, 12 in, padding 24; the play disc (52) and its label first, then the h1 40 on 3 lines, lead 17, buttons stacked
+    measured: hero 844/844, h1 39px on 3 lines from y 389, the visual 342x724 at y 96
+  moment: the play control: the film plays in the frame with controls (data-film) or the control goes to the film's page; the poster never autoplays sound
+  grounds and effects: none (kind other: flat colour, photographs, type; --kind tech for hardware); moments: one or two photo- and type-led ones (moments.mjs pick --page <kind>)
+  mistakes: a play button with no film behind it; words over the poster's busy part; an autoplaying film with sound; a poster that is a stock picture; the frame narrower than the container; a scrim or gradient over the film to carry white words
+
+type: the pairing start.mjs dealt (VI-02); keep its :root lines as printed (headlines 400; 400 to 500 on tech).
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<!-- <html lang="en" data-radius="soft">; keep this <style> after the links: layout.css resets --ly-scale -->
+<style>
+:root {
+  --p-bg: #f7f9f8; --p-surface: #ebf0ee; --p-ink: #06525c; --p-muted: #2f737d;
+  --p-accent: #06525c; --p-accent-ink: #f7f9f8; --p-action: #06525c; --p-action-ink: #f7f9f8;
+  --p-inv-bg: #06525c; --p-inv-surface: #205d66; --p-inv-ink: #f7f9f8; --p-inv-muted: #c1d0d2;
+  --p-inv-accent: #f7f9f8; --p-inv-accent-ink: #06525c; --p-inv-action: #f7f9f8; --p-inv-action-ink: #06525c;
+  --font-display: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-text: "Schibsted Grotesk", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.042em;
+  --ly-scale: 0.98;
+}
+</style>
+
+seed 9685ee2e · page service · live WebGL contexts 0 of 4
+1. photo-chapters       scroll · section · scroll · needs a photograph
+   A short story in three to five photographs, one large frame at a time: the section holds on screen while, under its h2, one photograph the width of the page is uncovered by the next from its foot upward, settling from a slight zoom, and a panel in the page's ground on the photograph's lower left changes to that chapter (its number, a title and two lines). Each chapter has about two thirds of a screen of scroll: the wipe takes under half of it and the photograph holds for the rest. Live at every width on a screen 600px or taller, phones included.
+
+
+SECTOR kafe
+gate: a build is already open here (round 0 of 3); now checking client-sites/public/sektor-kafe/index.html. Its rounds stay.
+
+hero: place (Place, Recipe 3: the photograph under the header, the words under it)  demo: <skill>/assets/layout/hero-place.html
+  The only place hero, never dealt (ST-53, ST-55, PH-47, PH-81): the client's own photograph of the place full-bleed under the header with nothing on it, and on the ground under it the h1 left and, from the split line, the kind of place, where and today's hours, and one filled button.
+  h1: --t-h1 (place: 48 / 32) 48 / 32px, leading 1.104, at most 2 / 3 lines, 48 characters
+  grid:
+    photo: full bleed, y 72 to 552 (--photo: min(480px, 53svh)), the subject in the middle 640px, nothing on it (no text, scrim, gradient, fade or box)
+    h1: columns 1-6 (x 120-708 on the 1200 place column), --hgap 40 under the photograph
+    aside: columns 7-12 (from x 732): the sub-line, two lines at most, then one filled 48px button 24 under it
+    below: below 1024 everything stacks: the photograph 56vw (at most 46svh), then the h1, the sub-line and the button
+  at 1440:
+    hero: 1440x900: exactly one screen; the visit block is screen 2, never in screen 1
+    photo: 1440x477 at y 72 (53svh at 900 tall; 480 on a taller screen)
+    text: h1 48/53 on 2 lines, its capitals at y 589; sub 20/30 from x 732; button 48, 24 under the sub; the row ends by about y 750
+    measured: hero 900/900, h1 48px on 2 lines from y 589, the photograph 1440x477 at y 72
+  at 390:
+    hero: 844: one screen, the action bar at its foot
+    photo: 390x293 (4:3) at y 56, the subject centred (a phone crop through <picture> when the desktop one cuts it)
+    text: --hgap 24: h1 32/37 on at most 3 lines from y 373, sub 18/28 (the opening days and time), one full-width 48px button; ends by 844 - 24 - the bar
+    measured: hero 844/844, h1 32px on 2 lines from y 373
+  moment: none: the entrance only, then nothing moves by itself (a place is kind other); the page's moments are dealt apart
+  grounds and effects: none (kind other: flat colour, photographs, type; --kind tech for hardware); moments: one or two photo- and type-led ones (moments.mjs pick --page <kind>)
+  mistakes: words, a scrim, a gradient or a box on the photograph; a dealt hero (split, photo, film, editorial) on a place; the visit block or the address inside the first screen; a stock photograph standing in for the client's own place; rounded corners on the photograph (place photographs are square); two buttons, or a pill button
+
+type: the pairing start.mjs dealt (VI-02); keep its :root lines as printed (headlines 400; 400 to 500 on tech).
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..600&family=Figtree:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<!-- <html lang="en" data-radius="soft">; keep this <style> after the links: layout.css resets --ly-scale -->
+<style>
+:root {
+  --p-bg: #e5e1d8; --p-surface: #dad5ca; --p-ink: #2a1d17; --p-muted: #65564c;
+  --p-accent: #456f3a; --p-accent-ink: #ffffff; --p-action: #456f3a; --p-action-ink: #ffffff;
+  --p-inv-bg: #2a1d17; --p-inv-surface: #352822; --p-inv-ink: #e5e1d8; --p-inv-muted: #9e968e;
+  --p-inv-accent: #e5e1d8; --p-inv-accent-ink: #2a1d17; --p-inv-action: #e5e1d8; --p-inv-action-ink: #2a1d17;
+  --font-display: "Gabarito", system-ui, sans-serif;
+  --font-text: "Figtree", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+}
+</style>
+
+seed cd50c507 · page place · live WebGL contexts 0 of 4
+1. picture-develops     transition · section/hero · enter · needs a photograph
+   One large photograph develops once as it comes on screen. On a place, product or service page (look "film") it comes up out of the paper like a print in the developer tray: a faint grey print at first, its darks arriving before its light tones, then its colour, while it settles from a slight zoom, about 1.6 s. The halftone look ("print", a two-tone dot print in the page's ground and ink giving way to the photograph) is not dealt: tech leaves this moment out, so it is kept only as opts look "print".
+
+
+SECTOR restoran
+gate: a build is already open here (round 0 of 3); now checking client-sites/public/sektor-restoran/index.html. Its rounds stay.
+
+hero: place (Place, Recipe 3: the photograph under the header, the words under it)  demo: <skill>/assets/layout/hero-place.html
+  The only place hero, never dealt (ST-53, ST-55, PH-47, PH-81): the client's own photograph of the place full-bleed under the header with nothing on it, and on the ground under it the h1 left and, from the split line, the kind of place, where and today's hours, and one filled button.
+  h1: --t-h1 (place: 48 / 32) 48 / 32px, leading 1.104, at most 2 / 3 lines, 48 characters
+  grid:
+    photo: full bleed, y 72 to 552 (--photo: min(480px, 53svh)), the subject in the middle 640px, nothing on it (no text, scrim, gradient, fade or box)
+    h1: columns 1-6 (x 120-708 on the 1200 place column), --hgap 40 under the photograph
+    aside: columns 7-12 (from x 732): the sub-line, two lines at most, then one filled 48px button 24 under it
+    below: below 1024 everything stacks: the photograph 56vw (at most 46svh), then the h1, the sub-line and the button
+  at 1440:
+    hero: 1440x900: exactly one screen; the visit block is screen 2, never in screen 1
+    photo: 1440x477 at y 72 (53svh at 900 tall; 480 on a taller screen)
+    text: h1 48/53 on 2 lines, its capitals at y 589; sub 20/30 from x 732; button 48, 24 under the sub; the row ends by about y 750
+    measured: hero 900/900, h1 48px on 2 lines from y 589, the photograph 1440x477 at y 72
+  at 390:
+    hero: 844: one screen, the action bar at its foot
+    photo: 390x293 (4:3) at y 56, the subject centred (a phone crop through <picture> when the desktop one cuts it)
+    text: --hgap 24: h1 32/37 on at most 3 lines from y 373, sub 18/28 (the opening days and time), one full-width 48px button; ends by 844 - 24 - the bar
+    measured: hero 844/844, h1 32px on 2 lines from y 373
+  moment: none: the entrance only, then nothing moves by itself (a place is kind other); the page's moments are dealt apart
+  grounds and effects: none (kind other: flat colour, photographs, type; --kind tech for hardware); moments: one or two photo- and type-led ones (moments.mjs pick --page <kind>)
+  mistakes: words, a scrim, a gradient or a box on the photograph; a dealt hero (split, photo, film, editorial) on a place; the visit block or the address inside the first screen; a stock photograph standing in for the client's own place; rounded corners on the photograph (place photographs are square); two buttons, or a pill button
+
+type: the pairing start.mjs dealt (VI-02); keep its :root lines as printed (headlines 400; 400 to 500 on tech).
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400..600&family=Jost:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<!-- <html lang="en" data-radius="soft">; keep this <style> after the links: layout.css resets --ly-scale -->
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f2f2f2; --p-ink: #0a0a0a; --p-muted: #6b6b6b;
+  --p-accent: #d92b21; --p-accent-ink: #ffffff; --p-action: #d92b21; --p-action-ink: #ffffff;
+  --p-inv-bg: #000000; --p-inv-surface: #010101; --p-inv-ink: #ffffff; --p-inv-muted: #868686;
+  --p-inv-accent: #d92b21; --p-inv-accent-ink: #ffffff; --p-inv-action: #d92b21; --p-inv-action-ink: #ffffff;
+  --font-display: "EB Garamond", Georgia, serif;
+  --font-text: "Jost", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.012em;
+}
+</style>
+
+seed 8b61801c · page place · live WebGL contexts 0 of 4
+1. word-highlight       scroll · statement · scroll
+   One large statement rests at half ink (readable, about 4 to 1) and turns to ink word by word as it crosses the middle of the screen, a strong word to the accent; it runs back on the way up.
+
+
+SECTOR butik-otel
+gate: a build is already open here (round 0 of 3); now checking client-sites/public/sektor-butik-otel/index.html. Its rounds stay.
+
+hero: place (Place, Recipe 3: the photograph under the header, the words under it)  demo: <skill>/assets/layout/hero-place.html
+  The only place hero, never dealt (ST-53, ST-55, PH-47, PH-81): the client's own photograph of the place full-bleed under the header with nothing on it, and on the ground under it the h1 left and, from the split line, the kind of place, where and today's hours, and one filled button.
+  h1: --t-h1 (place: 48 / 32) 48 / 32px, leading 1.104, at most 2 / 3 lines, 48 characters
+  grid:
+    photo: full bleed, y 72 to 552 (--photo: min(480px, 53svh)), the subject in the middle 640px, nothing on it (no text, scrim, gradient, fade or box)
+    h1: columns 1-6 (x 120-708 on the 1200 place column), --hgap 40 under the photograph
+    aside: columns 7-12 (from x 732): the sub-line, two lines at most, then one filled 48px button 24 under it
+    below: below 1024 everything stacks: the photograph 56vw (at most 46svh), then the h1, the sub-line and the button
+  at 1440:
+    hero: 1440x900: exactly one screen; the visit block is screen 2, never in screen 1
+    photo: 1440x477 at y 72 (53svh at 900 tall; 480 on a taller screen)
+    text: h1 48/53 on 2 lines, its capitals at y 589; sub 20/30 from x 732; button 48, 24 under the sub; the row ends by about y 750
+    measured: hero 900/900, h1 48px on 2 lines from y 589, the photograph 1440x477 at y 72
+  at 390:
+    hero: 844: one screen, the action bar at its foot
+    photo: 390x293 (4:3) at y 56, the subject centred (a phone crop through <picture> when the desktop one cuts it)
+    text: --hgap 24: h1 32/37 on at most 3 lines from y 373, sub 18/28 (the opening days and time), one full-width 48px button; ends by 844 - 24 - the bar
+    measured: hero 844/844, h1 32px on 2 lines from y 373
+  moment: none: the entrance only, then nothing moves by itself (a place is kind other); the page's moments are dealt apart
+  grounds and effects: none (kind other: flat colour, photographs, type; --kind tech for hardware); moments: one or two photo- and type-led ones (moments.mjs pick --page <kind>)
+  mistakes: words, a scrim, a gradient or a box on the photograph; a dealt hero (split, photo, film, editorial) on a place; the visit block or the address inside the first screen; a stock photograph standing in for the client's own place; rounded corners on the photograph (place photographs are square); two buttons, or a pill button
+
+type: the pairing start.mjs dealt (VI-02); keep its :root lines as printed (headlines 400; 400 to 500 on tech).
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vollkorn:wght@400..600&family=Work+Sans:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<!-- <html lang="en" data-radius="soft">; keep this <style> after the links: layout.css resets --ly-scale -->
+<style>
+:root {
+  --p-bg: #ecebe7; --p-surface: #e1dfd9; --p-ink: #38450f; --p-muted: #5a6537;
+  --p-accent: #38450f; --p-accent-ink: #ecebe7; --p-action: #38450f; --p-action-ink: #ecebe7;
+  --p-inv-bg: #38450f; --p-inv-surface: #435020; --p-inv-ink: #ecebe7; --p-inv-muted: #bbbfaf;
+  --p-inv-accent: #ecebe7; --p-inv-accent-ink: #38450f; --p-inv-action: #ecebe7; --p-inv-action-ink: #38450f;
+  --font-display: "Vollkorn", Georgia, serif;
+  --font-text: "Work Sans", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.015em;
+}
+</style>
+
+seed a9d13803 · page place · live WebGL contexts 0 of 4
+1. photo-chapters       scroll · section · scroll · needs a photograph
+   A short story in three to five photographs, one large frame at a time: the section holds on screen while, under its h2, one photograph the width of the page is uncovered by the next from its foot upward, settling from a slight zoom, and a panel in the page's ground on the photograph's lower left changes to that chapter (its number, a title and two lines). Each chapter has about two thirds of a screen of scroll: the wipe takes under half of it and the photograph holds for the rest. Live at every width on a screen 600px or taller, phones included.
+
+
+SECTOR pilates
+gate: a build is already open here (round 0 of 3); now checking client-sites/public/sektor-pilates/index.html. Its rounds stay.
+
+hero: place (Place, Recipe 3: the photograph under the header, the words under it)  demo: <skill>/assets/layout/hero-place.html
+  The only place hero, never dealt (ST-53, ST-55, PH-47, PH-81): the client's own photograph of the place full-bleed under the header with nothing on it, and on the ground under it the h1 left and, from the split line, the kind of place, where and today's hours, and one filled button.
+  h1: --t-h1 (place: 48 / 32) 48 / 32px, leading 1.104, at most 2 / 3 lines, 48 characters
+  grid:
+    photo: full bleed, y 72 to 552 (--photo: min(480px, 53svh)), the subject in the middle 640px, nothing on it (no text, scrim, gradient, fade or box)
+    h1: columns 1-6 (x 120-708 on the 1200 place column), --hgap 40 under the photograph
+    aside: columns 7-12 (from x 732): the sub-line, two lines at most, then one filled 48px button 24 under it
+    below: below 1024 everything stacks: the photograph 56vw (at most 46svh), then the h1, the sub-line and the button
+  at 1440:
+    hero: 1440x900: exactly one screen; the visit block is screen 2, never in screen 1
+    photo: 1440x477 at y 72 (53svh at 900 tall; 480 on a taller screen)
+    text: h1 48/53 on 2 lines, its capitals at y 589; sub 20/30 from x 732; button 48, 24 under the sub; the row ends by about y 750
+    measured: hero 900/900, h1 48px on 2 lines from y 589, the photograph 1440x477 at y 72
+  at 390:
+    hero: 844: one screen, the action bar at its foot
+    photo: 390x293 (4:3) at y 56, the subject centred (a phone crop through <picture> when the desktop one cuts it)
+    text: --hgap 24: h1 32/37 on at most 3 lines from y 373, sub 18/28 (the opening days and time), one full-width 48px button; ends by 844 - 24 - the bar
+    measured: hero 844/844, h1 32px on 2 lines from y 373
+  moment: none: the entrance only, then nothing moves by itself (a place is kind other); the page's moments are dealt apart
+  grounds and effects: none (kind other: flat colour, photographs, type; --kind tech for hardware); moments: one or two photo- and type-led ones (moments.mjs pick --page <kind>)
+  mistakes: words, a scrim, a gradient or a box on the photograph; a dealt hero (split, photo, film, editorial) on a place; the visit block or the address inside the first screen; a stock photograph standing in for the client's own place; rounded corners on the photograph (place photographs are square); two buttons, or a pill button
+
+type: the pairing start.mjs dealt (VI-02); keep its :root lines as printed (headlines 400; 400 to 500 on tech).
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..600&family=Figtree:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<!-- <html lang="en" data-radius="soft">; keep this <style> after the links: layout.css resets --ly-scale -->
+<style>
+:root {
+  --p-bg: #f6f0eb; --p-surface: #ebe0d9; --p-ink: #2c2325; --p-muted: #6a5d5e;
+  --p-accent: #9a3c4c; --p-accent-ink: #ffffff; --p-action: #9a3c4c; --p-action-ink: #ffffff;
+  --p-inv-bg: #2c2325; --p-inv-surface: #382f31; --p-inv-ink: #f6f0eb; --p-inv-muted: #a39b99;
+  --p-inv-accent: #f6f0eb; --p-inv-accent-ink: #2c2325; --p-inv-action: #f6f0eb; --p-inv-action-ink: #2c2325;
+  --font-display: "Gabarito", system-ui, sans-serif;
+  --font-text: "Figtree", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+}
+</style>
+
+seed 3af74403 · page place · live WebGL contexts 0 of 4
+1. picture-develops     transition · section/hero · enter · needs a photograph
+   One large photograph develops once as it comes on screen. On a place, product or service page (look "film") it comes up out of the paper like a print in the developer tray: a faint grey print at first, its darks arriving before its light tones, then its colour, while it settles from a slight zoom, about 1.6 s. The halftone look ("print", a two-tone dot print in the page's ground and ink giving way to the photograph) is not dealt: tech leaves this moment out, so it is kept only as opts look "print".
+
+
+SECTOR mimarlik
+gate: a build is already open here (round 0 of 3); now checking client-sites/public/sektor-mimarlik/index.html. Its rounds stay.
+
+hero: split (Split, the picture on the right)  demo: <skill>/assets/layout/hero-split.html
+  Text left, the real thing right, both whole on the first screen: a photograph of the product in use, the place or the people; a phone or one window for software.
+  h1: --ly-h1 72 / 40px, leading 1.02, at most 3 / 3 lines, 45 characters
+  grid:
+    text: span-5 (519), top-aligned: the first line (a notice line or the h1) on the picture's top line, y 120
+    visual: span-6 start-7 (628), ending on the right line, as tall as the hero's content box (716 at 1440x900: 900 - 120 - 64)
+  at 1440:
+    hero: 1440x900
+    text: 519 wide; a notice line 14px at y 120, 16 to the h1; h1 72/1.02 on 3 lines from y 158 (from y 120 with no notice line, its capitals trimmed to the picture's top); lead 20/30 on 3 lines, max 42ch, 24 under the h1; buttons 44, 32 under the lead
+    visual: 628x716 at x 732, y 120 (48 under the header), radius --r-lg on all four corners
+    float: one opaque card 300 wide, flat (a hairline, no shadow), 24 in from the picture's lower-left: a live fact (out of the oven at 10:30, next free slot)
+    measured: hero 900/900, h1 72px (weight 400) on 3 lines, its box from y 158, the visual 628x716 at x 732, y 120
+  at 390:
+    hero: 844: exactly one screen
+    text: h1 40 on 2 lines from y 134 under the notice line, lead 17/25.5 on 4 lines, buttons stacked full width (44 + 12 + 44)
+    visual: 342 x what is left (303 here, at least 240), 32 under the buttons, cover-cropped round the subject
+    measured: hero 844/844, h1 40px on 2 lines from y 134, the visual 342x303 at y 517
+  moment: none on a photograph (the float card's dot breathes every 2.4 s); one loop inside a window or phone for software
+  grounds and effects: none (kind other: flat colour, photographs, type; --kind tech for hardware); moments: one or two photo- and type-led ones (moments.mjs pick --page <kind>)
+  mistakes: the picture out to the viewport edge (one-sided bleed); a photograph cropped through faces; the picture above the text on a phone; a picture narrower than six columns; the float card covering the subject; a second float card
+
+type: the pairing start.mjs dealt (VI-02); keep its :root lines as printed (headlines 400; 400 to 500 on tech).
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<!-- <html lang="en" data-radius="soft">; keep this <style> after the links: layout.css resets --ly-scale -->
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f2f2f2; --p-ink: #0a0a0a; --p-muted: #6b6b6b;
+  --p-accent: #d92b21; --p-accent-ink: #ffffff; --p-action: #d92b21; --p-action-ink: #ffffff;
+  --p-inv-bg: #000000; --p-inv-surface: #010101; --p-inv-ink: #ffffff; --p-inv-muted: #868686;
+  --p-inv-accent: #d92b21; --p-inv-accent-ink: #ffffff; --p-inv-action: #d92b21; --p-inv-action-ink: #ffffff;
+  --font-display: "Hanken Grotesk", system-ui, sans-serif;
+  --font-text: "Hanken Grotesk", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.038em;
+}
+</style>
+
+seed 65b4682a · page service · live WebGL contexts 0 of 4
+1. pinned-chapters      scroll · section · scroll
+   A feature section holds on screen for two screens of scroll while its three steps open one at a time at the left and one frame at the right changes to each step's picture with a short crossfade.

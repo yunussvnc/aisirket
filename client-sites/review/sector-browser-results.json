@@ -1,0 +1,689 @@
+{
+  "pages": [
+    "dis-klinigi",
+    "kafe",
+    "restoran",
+    "butik-otel",
+    "pilates",
+    "mimarlik"
+  ],
+  "responsive": [
+    {
+      "slug": "dis-klinigi",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 900
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 768
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1180
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1024
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 844
+    },
+    {
+      "slug": "dis-klinigi",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 760
+    },
+    {
+      "slug": "kafe",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 900
+    },
+    {
+      "slug": "kafe",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 768
+    },
+    {
+      "slug": "kafe",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1180
+    },
+    {
+      "slug": "kafe",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1024
+    },
+    {
+      "slug": "kafe",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 844
+    },
+    {
+      "slug": "kafe",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 760
+    },
+    {
+      "slug": "restoran",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 900
+    },
+    {
+      "slug": "restoran",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 768
+    },
+    {
+      "slug": "restoran",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1180
+    },
+    {
+      "slug": "restoran",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1024
+    },
+    {
+      "slug": "restoran",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 844
+    },
+    {
+      "slug": "restoran",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 760
+    },
+    {
+      "slug": "butik-otel",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 900
+    },
+    {
+      "slug": "butik-otel",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 768
+    },
+    {
+      "slug": "butik-otel",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1180
+    },
+    {
+      "slug": "butik-otel",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1024
+    },
+    {
+      "slug": "butik-otel",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 844
+    },
+    {
+      "slug": "butik-otel",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 760
+    },
+    {
+      "slug": "pilates",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 900
+    },
+    {
+      "slug": "pilates",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 768
+    },
+    {
+      "slug": "pilates",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1180
+    },
+    {
+      "slug": "pilates",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1024
+    },
+    {
+      "slug": "pilates",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 844
+    },
+    {
+      "slug": "pilates",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 760
+    },
+    {
+      "slug": "mimarlik",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 900
+    },
+    {
+      "slug": "mimarlik",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 768
+    },
+    {
+      "slug": "mimarlik",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1180
+    },
+    {
+      "slug": "mimarlik",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 1024
+    },
+    {
+      "slug": "mimarlik",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 844
+    },
+    {
+      "slug": "mimarlik",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "missing": [],
+      "moment": "1",
+      "failed": 0,
+      "heroHeight": 760
+    }
+  ],
+  "forms": [
+    {
+      "slug": "dis-klinigi",
+      "passed": true
+    },
+    {
+      "slug": "kafe",
+      "passed": true
+    },
+    {
+      "slug": "restoran",
+      "passed": true
+    },
+    {
+      "slug": "butik-otel",
+      "passed": true
+    },
+    {
+      "slug": "pilates",
+      "passed": true
+    },
+    {
+      "slug": "mimarlik",
+      "passed": true
+    }
+  ],
+  "motion": [
+    {
+      "slug": "dis-klinigi",
+      "motion": [
+        {
+          "chapter": 0,
+          "words": 0,
+          "live": true,
+          "failed": 0
+        },
+        {
+          "chapter": 2,
+          "words": 0,
+          "live": true,
+          "failed": 0
+        },
+        {
+          "chapter": 0,
+          "words": 0,
+          "live": true,
+          "failed": 0
+        }
+      ]
+    },
+    {
+      "slug": "kafe",
+      "motion": [
+        {
+          "chapter": -1,
+          "words": 0,
+          "live": false,
+          "failed": 0
+        },
+        {
+          "chapter": -1,
+          "words": 0,
+          "live": false,
+          "failed": 0
+        },
+        {
+          "chapter": -1,
+          "words": 0,
+          "live": false,
+          "failed": 0
+        }
+      ]
+    },
+    {
+      "slug": "restoran",
+      "motion": [
+        {
+          "chapter": -1,
+          "words": 14,
+          "live": false,
+          "failed": 0
+        },
+        {
+          "chapter": -1,
+          "words": 14,
+          "live": false,
+          "failed": 0
+        },
+        {
+          "chapter": -1,
+          "words": 14,
+          "live": false,
+          "failed": 0
+        }
+      ]
+    },
+    {
+      "slug": "butik-otel",
+      "motion": [
+        {
+          "chapter": 0,
+          "words": 0,
+          "live": true,
+          "failed": 0
+        },
+        {
+          "chapter": 2,
+          "words": 0,
+          "live": true,
+          "failed": 0
+        },
+        {
+          "chapter": 0,
+          "words": 0,
+          "live": true,
+          "failed": 0
+        }
+      ]
+    },
+    {
+      "slug": "pilates",
+      "motion": [
+        {
+          "chapter": -1,
+          "words": 0,
+          "live": false,
+          "failed": 0
+        },
+        {
+          "chapter": -1,
+          "words": 0,
+          "live": false,
+          "failed": 0
+        },
+        {
+          "chapter": -1,
+          "words": 0,
+          "live": false,
+          "failed": 0
+        }
+      ]
+    },
+    {
+      "slug": "mimarlik",
+      "motion": [
+        {
+          "chapter": 0,
+          "words": 0,
+          "live": true,
+          "failed": 0
+        },
+        {
+          "chapter": 2,
+          "words": 0,
+          "live": true,
+          "failed": 0
+        },
+        {
+          "chapter": 0,
+          "words": 0,
+          "live": true,
+          "failed": 0
+        }
+      ]
+    }
+  ],
+  "reduced": [
+    {
+      "slug": "dis-klinigi",
+      "still": "reduced",
+      "live": false,
+      "overflow": false,
+      "images": 4,
+      "animated": "none"
+    },
+    {
+      "slug": "kafe",
+      "still": "reduced",
+      "live": false,
+      "overflow": false,
+      "images": 4,
+      "animated": "none"
+    },
+    {
+      "slug": "restoran",
+      "still": "reduced",
+      "live": false,
+      "overflow": false,
+      "images": 3,
+      "animated": "none"
+    },
+    {
+      "slug": "butik-otel",
+      "still": "reduced",
+      "live": false,
+      "overflow": false,
+      "images": 4,
+      "animated": "none"
+    },
+    {
+      "slug": "pilates",
+      "still": "reduced",
+      "live": false,
+      "overflow": false,
+      "images": 4,
+      "animated": "none"
+    },
+    {
+      "slug": "mimarlik",
+      "still": "reduced",
+      "live": false,
+      "overflow": false,
+      "images": 4,
+      "animated": "none"
+    }
+  ],
+  "keyboard": [
+    {
+      "tag": "A",
+      "text": "İçeriğe geç",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Diş kliniği",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Keşfet",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Süreç",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Taslak hazırla",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "A",
+      "text": "Görüşme taslağı",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "BUTTON",
+      "text": "Seç",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "BUTTON",
+      "text": "Seç",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "BUTTON",
+      "text": "Seç",
+      "visible": true,
+      "outline": true
+    },
+    {
+      "tag": "SELECT",
+      "text": "İlk görüşmeKontrol görüşmesiGenel bilgi",
+      "visible": true,
+      "outline": true
+    }
+  ],
+  "errors": [],
+  "checks": 285,
+  "outbound": []
+}

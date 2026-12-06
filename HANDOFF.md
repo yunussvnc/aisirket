@@ -1,6 +1,15 @@
 # Devam noktası
 
 
+6 Aralık 2026 CLIENT-SECTORS-01 yerel kabul: patronun "dişçiler, kafeler,
+restoranlar için yap hazırda kalsın" isteğiyle altı kurgu sektör demosu (diş
+kliniği, kafe, restoran, butik otel, pilates, mimarlık) client-sites/public/sektor-*
+altında; koleksiyon 16 tasarıma çıktı. Chrome: 285 kontrol, 36 ekran ölçümü,
+6 form, 6 hareket, 6 reduced-motion; JS hatası 0, dış istek 0. Otel formunda
+düzeltilen tarih aralığından sonra formun kilitli kalması hatası giderildi.
+Ruff/node --check/git diff --check temiz. Yayın/Vercel/müşteriye gönderim 0.
+Kanıt: client-sites/SECTOR-ACCEPTANCE.md, tasarım: client-sites/design/SECTOR-BRIEF.md.
+
 6 Aralık 2026 CLIENT-SITES-01 yerel kabul kısmi: kullanıcı Atlas taslak10–19
 listesini paylaştı; client-sites/public altında10 ayrı salon önizlemesi ve
 aramalı koleksiyon hazır. Dört beceri kullanıldı; ücretsiz Pexels temsili klip,
