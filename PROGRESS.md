@@ -12,8 +12,17 @@ mutlak yollarla kopyalar. Sitede /ornekler sayfası yalnız 6 kurgu sektör demo
 listeler; menüde "Örnekler", vitrinde seçili sektörün demo bağlantısı var. Salon
 sayfaları /ornekler/<slug> adresinde listelenmeden ve X-Robots-Tag noindex ile
 durur. Chrome: cine-sites-browser 639 kontrol, home-cine-browser 76 kontrol;
-JS hatası 0, dış istek 0; lint/tsc/build/ruff temiz. Canlı dağıtım: Oracle SSH
-anahtarı (Downloads/oracle-dagitim) bu makinede bulunamadı; dağıtım bekliyor.
+JS hatası 0, dış istek 0; lint/tsc/build/ruff temiz.
+Canlı dağıtım (patron onaylı): db16278 sürümü Oracle'da
+/opt/butikai-public-site/releases/db16278... altına kuruldu, önceki e75de30
+(release.env.before-db16278... yedeğiyle) geri dönüş için duruyor. Kaynak
+git archive ile scp edildi, sha256 doğrulandı; docker build, website sağlıklı,
+edge yeniden başladı. butikai.online: /, /ornekler, 6 sektör demosu, salon
+sayfaları 200; salonlarda X-Robots-Tag noindex, galeride yok; bilinmeyen slug
+404; sitemap /ornekler içeriyor; HTTP->HTTPS 308; Let's Encrypt sertifikası
+4 Mart 2027'ye kadar. Canlı adrese karşı home-cine-browser: 76 kontrol, hata 0,
+dış istek 0. Not: bu makineden Oracle'a TCP bağlantısı ara ara (~1/6) zaman
+aşımına düşüyor; sayfa değil ağ yolu kaynaklı, tekrar denemede düzeliyor.
 
 6 Aralık 2026 SITE-CINE-01 yerel kabul: patron "butika en özeli olsun en
 güzeli olsun" dedi. butikai.online (public-site/) ana sayfası tek sabit sahneye
