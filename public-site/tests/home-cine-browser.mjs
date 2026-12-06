@@ -191,6 +191,28 @@ try {
     }
   }
 
+  // Public gallery lists only the six sector demos; each demo runs inside the site.
+  for (const [w, hgt] of [[1440, 900], [390, 844]]) {
+    await viewport(w, hgt);
+    await go("/ornekler");
+    await pause(900);
+    const g = await value(`({cards:[...document.querySelectorAll('main a[href^="/ornekler/"]')].map(a=>a.getAttribute('href')),h1:document.querySelectorAll('h1').length,overflow:document.documentElement.scrollWidth>innerWidth+1,imgs:[...document.querySelectorAll('main img')].every(i=>i.complete&&i.naturalWidth>0)})`);
+    assert(g.cards.length === 6 && g.cards.every((h) => h.startsWith("/ornekler/sektor-")), "gallery shows six sector demos " + JSON.stringify(g.cards));
+    assert(g.h1 === 1 && !g.overflow && g.imgs, "gallery layout " + w + " " + JSON.stringify(g));
+    await shot("ornekler-" + w);
+  }
+  await viewport(1440, 900);
+  await go("/");
+  assert(await value(`[...document.querySelectorAll('header a')].some(a=>a.getAttribute('href')==='/ornekler')`), "nav links the gallery");
+  assert((await value(`document.querySelector('#vitrin a[href^="/ornekler/sektor-"]').getAttribute('href')`)) === "/ornekler/sektor-kafe", "showcase links its demo");
+  for (const demo of ["sektor-kafe", "sektor-dis-klinigi", "sibel-la", "catmosfer"]) {
+    await go("/ornekler/" + demo);
+    const ok = await value(`new Promise(done=>{const t0=Date.now();(function poll(){const c=document.getElementById('stage');let ok=false;try{const d=c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data;ok=d[3]>0;}catch(e){}if(ok||Date.now()-t0>8000)done(ok);else setTimeout(poll,150);})();})`);
+    assert(ok, demo + " runs inside the site");
+    assert((await value(`getComputedStyle(document.body).fontFamily`)).length > 0 && (await value(`document.querySelector('meta[name=robots]').content`)).includes("noindex"), demo + " stays noindex");
+    if (demo === "catmosfer") await shot("demo-" + demo);
+  }
+
   const outbound = requests.filter((u) => !u.startsWith(BASE) && !u.startsWith("data:"));
   assert(errors.length === 0, "no errors " + JSON.stringify(errors));
   assert(outbound.length === 0, "no outbound requests " + JSON.stringify(outbound));

@@ -1,6 +1,20 @@
 # Devam noktası
 
 
+6 Aralık 2026 SITE-EXAMPLES-01 yerel kabul: patron "bu sayfayı da web sitemize
+bağlayalım ... kapak resimleri ve içerik resimlerin çoğu aynı ... her site
+bağımsız olacak ... en son canlıya al" dedi; salonlar için "Gizli bağlantı"
+seçeneğini onayladı. 10 salona 50 yeni Pexels fotoğrafı seçildi (salon başına 5,
+hiçbiri iki salonda yok): scripts/fetch_salon_media.py, client-sites/salon-media.json,
+assets/salons/. Koleksiyon kapakları artık her salonun kendi açılış karesi.
+scripts/export_examples.py önizlemeleri public-site/public/ornekler altına
+mutlak yollarla kopyalar. Sitede /ornekler sayfası yalnız 6 kurgu sektör demosunu
+listeler; menüde "Örnekler", vitrinde seçili sektörün demo bağlantısı var. Salon
+sayfaları /ornekler/<slug> adresinde listelenmeden ve X-Robots-Tag noindex ile
+durur. Chrome: cine-sites-browser 639 kontrol, home-cine-browser 76 kontrol;
+JS hatası 0, dış istek 0; lint/tsc/build/ruff temiz. Canlı dağıtım: Oracle SSH
+anahtarı (Downloads/oracle-dagitim) bu makinede bulunamadı; dağıtım bekliyor.
+
 6 Aralık 2026 SITE-CINE-01 yerel kabul: patron "butika en özeli olsun en
 güzeli olsun" dedi. butikai.online (public-site/) ana sayfası tek sabit sahneye
 taşındı: src/components/CineStage.tsx (9 geçiş maskesi, odak çekme, okuma

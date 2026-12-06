@@ -201,17 +201,26 @@ export function HomeClient() {
               </button>
             ))}
           </div>
-          <div className="rise mt-5 flex items-start gap-4" style={delay(0.6)}>
+          <div className="rise mt-6 flex flex-wrap items-center gap-3" style={delay(0.55)}>
+            <a
+              href={`/ornekler/${SHOWCASE[picked].demo}`}
+              className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white"
+            >
+              {t.examples.openShowcase}: {h.showcase.sectors[SHOWCASE[picked].key]}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
             <button
               type="button"
               onClick={() => setIsAutoplay((v) => !v)}
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/20 px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/20 px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
             >
               {isAutoplay ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
               {isAutoplay ? h.showcase.pause : h.showcase.play}
             </button>
-            <p className="text-xs leading-relaxed text-[var(--ink-faint)]">{h.showcase.note}</p>
           </div>
+          <p className="rise mt-4 max-w-md text-xs leading-relaxed text-[var(--ink-faint)]" style={delay(0.6)}>
+            {h.showcase.note}
+          </p>
         </div>
       </Chapter>
 

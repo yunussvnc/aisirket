@@ -78,8 +78,8 @@ Her sitenin açılış fotoğrafı farklıdır.
 
 ## Açık kalanlar
 
-- Fotoğraf havuzu sınırlı (16 salon fotoğrafı). İç sahnelerde aynı kareler farklı
-  sitelerde tekrar ediyor. Gerçek kusursuzluk için her işletmeye tek ışıkta, tek tonda
-  çekilmiş veya üretilmiş görseller gerekir.
+- Fotoğraf tekrarı giderildi: her salonun 5 sahnesi kendine ait (50 fotoğraf,
+  `client-sites/salon-media.json`). Gerçek işletme fotoğrafları geldiğinde aynı
+  dosyada değiştirilir.
 - butikai.online (public-site/) bu turda güncellenmedi.
 - Taste görünüm denetimi bu yeni düzen için koşulmadı.

@@ -1,0 +1,218 @@
+[
+  {
+    "sector": "dis-klinigi",
+    "index": 0,
+    "id": 8413334,
+    "photographer": "SHVETS production",
+    "source": "https://www.pexels.com/photo/female-dentist-doing-an-examination-on-her-elderly-patient-8413334/",
+    "alt": "Female dentist working on a patient in a modern dental office with bright lighting.",
+    "stand_in": true
+  },
+  {
+    "sector": "dis-klinigi",
+    "index": 1,
+    "id": 305567,
+    "photographer": "Daniel Frank",
+    "source": "https://www.pexels.com/photo/white-dental-equipment-near-wall-305567/",
+    "alt": "Bright and clean modern dental clinic room with advanced dental equipment.",
+    "stand_in": true
+  },
+  {
+    "sector": "dis-klinigi",
+    "index": 2,
+    "id": 19879746,
+    "photographer": "Arda Kaykısız",
+    "source": "https://www.pexels.com/photo/a-dentist-performing-a-medical-procedure-on-a-patient-19879746/",
+    "alt": "A dentist wearing a mask attends to a patient in a modern dental clinic with advanced equipment.",
+    "stand_in": true
+  },
+  {
+    "sector": "dis-klinigi",
+    "index": 3,
+    "id": 6809639,
+    "photographer": "Pavel Danilyuk",
+    "source": "https://www.pexels.com/photo/screen-and-dental-instruments-in-doctors-office-6809639/",
+    "alt": "High-tech dental office setup with advanced dental instruments and a comfortable chair.",
+    "stand_in": true
+  },
+  {
+    "sector": "kafe",
+    "index": 0,
+    "id": 6612572,
+    "photographer": "Pavel Danilyuk",
+    "source": "https://www.pexels.com/photo/an-espresso-machine-6612572/",
+    "alt": "A cozy coffee shop interior featuring a modern espresso machine and various coffee accessories.",
+    "stand_in": true
+  },
+  {
+    "sector": "kafe",
+    "index": 1,
+    "id": 19373865,
+    "photographer": "Sami TÜRK",
+    "source": "https://www.pexels.com/photo/baristas-preparing-coffee-in-a-cafe-19373865/",
+    "alt": "Baristas at work in a cozy café, using coffee machines to prepare drinks.",
+    "stand_in": true
+  },
+  {
+    "sector": "kafe",
+    "index": 2,
+    "id": 17609723,
+    "photographer": "Emre  Akyol",
+    "source": "https://www.pexels.com/photo/employee-hand-holding-coffee-cup-17609723/",
+    "alt": "A barista wearing an apron serves an iced coffee to a customer inside a coffee shop.",
+    "stand_in": true
+  },
+  {
+    "sector": "kafe",
+    "index": 3,
+    "id": 6612597,
+    "photographer": "Pavel Danilyuk",
+    "source": "https://www.pexels.com/photo/a-woman-brewing-coffee-6612597/",
+    "alt": "A barista skillfully preparing coffee using a professional espresso machine indoors.",
+    "stand_in": true
+  },
+  {
+    "sector": "restoran",
+    "index": 0,
+    "id": 36430088,
+    "photographer": "Willians Huerta",
+    "source": "https://www.pexels.com/photo/chef-adding-finishing-touches-to-gourmet-dish-36430088/",
+    "alt": "Close-up of a chef in a professional kitchen garnishing a gourmet dish with precision.",
+    "stand_in": true
+  },
+  {
+    "sector": "restoran",
+    "index": 1,
+    "id": 36430150,
+    "photographer": "Willians Huerta",
+    "source": "https://www.pexels.com/photo/chef-plating-gourmet-dish-in-kitchen-36430150/",
+    "alt": "A chef with tattoos skillfully plates a gourmet dish in a professional kitchen.",
+    "stand_in": true
+  },
+  {
+    "sector": "restoran",
+    "index": 2,
+    "id": 2977514,
+    "photographer": "Rene Terp",
+    "source": "https://www.pexels.com/photo/man-in-white-top-standing-beside-plates-2977514/",
+    "alt": "A chef prepares gourmet dishes in a professional kitchen setting, showcasing fine dining elegance.",
+    "stand_in": true
+  },
+  {
+    "sector": "restoran",
+    "index": 3,
+    "id": 36430149,
+    "photographer": "Willians Huerta",
+    "source": "https://www.pexels.com/photo/professional-chef-preparing-gourmet-dish-in-kitchen-36430149/",
+    "alt": "Chef garnishing a gourmet dish with sauce in a professional kitchen setting.",
+    "stand_in": true
+  },
+  {
+    "sector": "butik-otel",
+    "index": 0,
+    "id": 11063185,
+    "photographer": "Noel Nicolas",
+    "source": "https://www.pexels.com/photo/black-and-white-photo-of-a-bed-in-the-bedroom-11063185/",
+    "alt": "A stylish bedroom with monochrome decor, featuring a bed and artistic wall art.",
+    "stand_in": true
+  },
+  {
+    "sector": "butik-otel",
+    "index": 1,
+    "id": 26840825,
+    "photographer": "LayG Traveller",
+    "source": "https://www.pexels.com/photo/lamp-on-nightstand-26840825/",
+    "alt": "Elegant bedroom setup with a lamp on a wooden nightstand, creating a cozy ambiance.",
+    "stand_in": true
+  },
+  {
+    "sector": "butik-otel",
+    "index": 2,
+    "id": 6394607,
+    "photographer": "Max Vakhtbovych",
+    "source": "https://www.pexels.com/photo/bedroom-with-furniture-and-glowing-chandelier-at-home-6394607/",
+    "alt": "Bed with pillows and cover against armchairs in house with television set and luminous lights",
+    "stand_in": true
+  },
+  {
+    "sector": "butik-otel",
+    "index": 3,
+    "id": 6434592,
+    "photographer": "Max Vakhtbovych",
+    "source": "https://www.pexels.com/photo/modern-bedroom-interior-with-painting-against-soft-bed-6434592/",
+    "alt": "Contemporary hotel room interior with pillows and cover on bed against artwork on wall and light corridor",
+    "stand_in": true
+  },
+  {
+    "sector": "pilates",
+    "index": 0,
+    "id": 18499500,
+    "photographer": "Lê Đức",
+    "source": "https://www.pexels.com/photo/a-modern-fitness-studio-18499500/",
+    "alt": "Spacious and minimalist pilates studio featuring wooden reformers for fitness workouts.",
+    "stand_in": true
+  },
+  {
+    "sector": "pilates",
+    "index": 1,
+    "id": 36833354,
+    "photographer": "Paulina Vargas",
+    "source": "https://www.pexels.com/photo/modern-pilates-studio-with-reformers-36833354/",
+    "alt": "Interior of a modern Pilates studio featuring multiple reformer machines in a calming atmosphere.",
+    "stand_in": true
+  },
+  {
+    "sector": "pilates",
+    "index": 2,
+    "id": 18499504,
+    "photographer": "Lê Đức",
+    "source": "https://www.pexels.com/photo/a-modern-fitness-studio-18499504/",
+    "alt": "A contemporary Pilates studio equipped with multiple wooden reformers for fitness training.",
+    "stand_in": true
+  },
+  {
+    "sector": "pilates",
+    "index": 3,
+    "id": 18499505,
+    "photographer": "Lê Đức",
+    "source": "https://www.pexels.com/photo/a-modern-fitness-studio-18499505/",
+    "alt": "Bright, minimalist Pilates studio featuring several reformer machines ready for fitness enthusiasts.",
+    "stand_in": true
+  },
+  {
+    "sector": "mimarlik",
+    "index": 0,
+    "id": 29012619,
+    "photographer": "Beyza Kılıçdere",
+    "source": "https://www.pexels.com/photo/bright-modern-living-room-with-soft-white-interiors-29012619/",
+    "alt": "A minimalist living room with soft white sofas and large curtains, creating a cozy atmosphere.",
+    "stand_in": true
+  },
+  {
+    "sector": "mimarlik",
+    "index": 1,
+    "id": 6980724,
+    "photographer": "Max Vakhtbovych",
+    "source": "https://www.pexels.com/photo/television-against-sofa-in-modern-living-room-6980724/",
+    "alt": "Contemporary room interior with couch and TV with black screen against tables under shiny chandelier in house",
+    "stand_in": true
+  },
+  {
+    "sector": "mimarlik",
+    "index": 2,
+    "id": 12277631,
+    "photographer": "dada _design",
+    "source": "https://www.pexels.com/photo/gray-lounge-chair-beside-wooden-cabinet-with-potted-plant-on-top-12277631/",
+    "alt": "Stylish lounge corner with modern chair and potted plant in minimalist setting.",
+    "stand_in": true
+  },
+  {
+    "sector": "mimarlik",
+    "index": 3,
+    "id": 8146330,
+    "photographer": "Max Vakhtbovych",
+    "source": "https://www.pexels.com/photo/empty-modern-house-room-8146330/",
+    "alt": "Bright and empty modern room with hardwood floors and large window view.",
+    "stand_in": true
+  }
+]

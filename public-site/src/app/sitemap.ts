@@ -5,6 +5,7 @@ const ROUTES = [
   "",
   "/about",
   "/services",
+  "/ornekler",
   "/ai-company-os",
   "/contact",
   "/privacy-policy",
@@ -17,6 +18,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${siteConfig.url}${route}`,
     lastModified: siteConfig.legalLastUpdated,
     changeFrequency: route === "" ? "weekly" : "monthly",
-    priority: route === "" ? 1 : route === "/ai-company-os" || route === "/services" ? 0.9 : 0.7,
+    priority: route === "" ? 1 : route === "/ai-company-os" || route === "/services" || route === "/ornekler" ? 0.9 : 0.7,
   }));
 }

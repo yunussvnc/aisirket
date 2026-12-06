@@ -1,0 +1,452 @@
+[
+ {
+  "salon": "sibel-la",
+  "index": 0,
+  "id": 3993320,
+  "photographer": "cottonbro studio",
+  "source": "https://www.pexels.com/photo/woman-getting-a-haircut-3993320/",
+  "alt": "A female stylist expertly applying hair color to a client in a modern salon setting.",
+  "stand_in": true
+ },
+ {
+  "salon": "sibel-la",
+  "index": 1,
+  "id": 6763116,
+  "photographer": "Tima Miroshnichenko",
+  "source": "https://www.pexels.com/photo/person-with-white-and-pink-socks-6763116/",
+  "alt": "Close-up of a woman using a wax strip for leg hair removal on a sofa.",
+  "stand_in": true
+ },
+ {
+  "salon": "sibel-la",
+  "index": 2,
+  "id": 10028673,
+  "photographer": "Deni Priyo",
+  "source": "https://www.pexels.com/photo/close-up-of-women-hairdressing-10028673/",
+  "alt": "Close-up of hair stylist using a hairdryer and brush to style long hair.",
+  "stand_in": true
+ },
+ {
+  "salon": "sibel-la",
+  "index": 3,
+  "id": 15764070,
+  "photographer": "Grove Brands",
+  "source": "https://www.pexels.com/photo/a-person-is-using-a-purple-dye-on-a-pot-15764070/",
+  "alt": "An esthetician wearing gloves stirring purple wax in a wax pot indoors.",
+  "stand_in": true
+ },
+ {
+  "salon": "sibel-la",
+  "index": 4,
+  "id": 6599031,
+  "photographer": "Antoni Shkraba",
+  "source": "https://www.pexels.com/photo/woman-cutting-mans-hair-6599031/",
+  "alt": "A woman hairdresser styling a man's hair in a luxurious salon, creating a warm, relaxed atmosphere.",
+  "stand_in": true
+ },
+ {
+  "salon": "kozyatagi-guzellik",
+  "index": 0,
+  "id": 7446914,
+  "photographer": "Gustavo Fring",
+  "source": "https://www.pexels.com/photo/a-manicurist-cleaning-a-woman-s-fingernails-7446914/",
+  "alt": "Close-up of a professional manicure session with tools and black gloves in a modern salon.",
+  "stand_in": true
+ },
+ {
+  "salon": "kozyatagi-guzellik",
+  "index": 1,
+  "id": 3738377,
+  "photographer": "Polina Tankilevitch",
+  "source": "https://www.pexels.com/photo/person-wearing-black-gloves-3738377/",
+  "alt": "Close-up of a manicure session with black gloves applying hand treatment in a salon setting.",
+  "stand_in": true
+ },
+ {
+  "salon": "kozyatagi-guzellik",
+  "index": 2,
+  "id": 6135674,
+  "photographer": "Gabriel Puyén",
+  "source": "https://www.pexels.com/photo/empty-pedicure-salon-with-comfortable-armchairs-6135674/",
+  "alt": "A stylish pedicure salon setup featuring comfortable armchairs and pedicure chairs with basins.",
+  "stand_in": true
+ },
+ {
+  "salon": "kozyatagi-guzellik",
+  "index": 3,
+  "id": 19695948,
+  "photographer": "Jonathan Borba",
+  "source": "https://www.pexels.com/photo/man-soaking-feet-in-spa-19695948/",
+  "alt": "Man enjoying a soothing foot soak with Himalayan salt in a relaxing spa setting.",
+  "stand_in": true
+ },
+ {
+  "salon": "kozyatagi-guzellik",
+  "index": 4,
+  "id": 4783345,
+  "photographer": "Artem Podrez",
+  "source": "https://www.pexels.com/photo/client-s-hand-on-nail-dryer-4783345/",
+  "alt": "Close-up of a woman's hand with a bracelet using a nail dryer in a salon setting.",
+  "stand_in": true
+ },
+ {
+  "salon": "asia-kadikoy",
+  "index": 0,
+  "id": 6187296,
+  "photographer": "Tima Miroshnichenko",
+  "source": "https://www.pexels.com/photo/a-woman-having-a-massage-6187296/",
+  "alt": "Close-up of a woman receiving a relaxing face massage promoting wellness.",
+  "stand_in": true
+ },
+ {
+  "salon": "asia-kadikoy",
+  "index": 1,
+  "id": 1926811,
+  "photographer": "Aan Amrin",
+  "source": "https://www.pexels.com/photo/lighted-candles-on-white-candle-holder-1926811/",
+  "alt": "Relaxing spa scene featuring flickering candles, soft towels, and fresh flowers.",
+  "stand_in": true
+ },
+ {
+  "salon": "asia-kadikoy",
+  "index": 2,
+  "id": 373922,
+  "photographer": "Burst",
+  "source": "https://www.pexels.com/photo/grey-stone-on-grey-scarf-373922/",
+  "alt": "Elegant spa setup featuring a lit candle and a bath bomb on a soft towel, perfect for relaxation.",
+  "stand_in": true
+ },
+ {
+  "salon": "asia-kadikoy",
+  "index": 3,
+  "id": 6629549,
+  "photographer": "kaboompics",
+  "source": "https://www.pexels.com/photo/hands-of-a-person-massaging-a-woman-s-head-6629549/",
+  "alt": "A serene head massage session at a spa, enhancing relaxation and wellness.",
+  "stand_in": true
+ },
+ {
+  "salon": "asia-kadikoy",
+  "index": 4,
+  "id": 6187298,
+  "photographer": "Tima Miroshnichenko",
+  "source": "https://www.pexels.com/photo/person-s-hands-massaging-a-person-s-face-6187298/",
+  "alt": "Close-up of hands performing a soothing facial massage for relaxation and wellness.",
+  "stand_in": true
+ },
+ {
+  "salon": "trend-beauty",
+  "index": 0,
+  "id": 5149734,
+  "photographer": "Jonas Wilson",
+  "source": "https://www.pexels.com/photo/woman-having-her-makeup-done-in-front-of-a-ring-light-5149734/",
+  "alt": "Elegant makeup application in a studio setting with professional lighting.",
+  "stand_in": true
+ },
+ {
+  "salon": "trend-beauty",
+  "index": 1,
+  "id": 5128267,
+  "photographer": "Nataliya Vaitkevich",
+  "source": "https://www.pexels.com/photo/woman-with-black-hair-brush-5128267/",
+  "alt": "A professional applying eyelash extensions using a blue applicator brush for a refined look.",
+  "stand_in": true
+ },
+ {
+  "salon": "trend-beauty",
+  "index": 2,
+  "id": 38194468,
+  "photographer": "Visen Group",
+  "source": "https://www.pexels.com/photo/close-up-of-eyelash-extension-application-with-blue-nails-38194468/",
+  "alt": "Detailed shot of eyelash extension application on a woman with blue painted nails.",
+  "stand_in": true
+ },
+ {
+  "salon": "trend-beauty",
+  "index": 3,
+  "id": 34930095,
+  "photographer": "José Antonio Otegui Auzmendi",
+  "source": "https://www.pexels.com/photo/cosmetologist-performing-eyelash-extension-on-client-34930095/",
+  "alt": "Professional cosmetologist applying eyelash extensions in a salon setting under focused lighting.",
+  "stand_in": true
+ },
+ {
+  "salon": "trend-beauty",
+  "index": 4,
+  "id": 1121110,
+  "photographer": "Anderson Guerra",
+  "source": "https://www.pexels.com/photo/makeup-palette-kit-1121110/",
+  "alt": "Close-up of colorful makeup palettes showcasing a range of vibrant shades. Ideal for beauty concepts.",
+  "stand_in": true
+ },
+ {
+  "salon": "blue-white",
+  "index": 0,
+  "id": 7750124,
+  "photographer": "Max Vakhtbovych",
+  "source": "https://www.pexels.com/photo/leather-chairs-in-front-of-round-mirrors-7750124/",
+  "alt": "Bright and elegant hair salon interior featuring modern lighting and round mirrors for a chic and relaxing atmosphere.",
+  "stand_in": true
+ },
+ {
+  "salon": "blue-white",
+  "index": 1,
+  "id": 7691115,
+  "photographer": "ROMAN ODINTSOV",
+  "source": "https://www.pexels.com/photo/close-up-shot-of-skincare-products-7691115/",
+  "alt": "Clean and simple display of white skincare bottles on a towel, perfect for self-care themes.",
+  "stand_in": true
+ },
+ {
+  "salon": "blue-white",
+  "index": 2,
+  "id": 12932367,
+  "photographer": "Atlantic Ambience",
+  "source": "https://www.pexels.com/photo/clean-cotton-towels-12932367/",
+  "alt": "Soft white towels neatly stacked, ideal for spa or bathroom decor themes.",
+  "stand_in": true
+ },
+ {
+  "salon": "blue-white",
+  "index": 3,
+  "id": 33412989,
+  "photographer": "The Ghazi",
+  "source": "https://www.pexels.com/photo/modern-minimalist-beauty-salon-interior-design-33412989/",
+  "alt": "Elegant beauty salon interior with minimalist design and calming ambiance for relaxation and pampering.",
+  "stand_in": true
+ },
+ {
+  "salon": "blue-white",
+  "index": 4,
+  "id": 29614917,
+  "photographer": "Asad Photo Maldives",
+  "source": "https://www.pexels.com/photo/spa-bathroom-with-rolled-towels-and-sink-29614917/",
+  "alt": "Serene bathroom featuring rolled towels, a bowl sink, and soap dispenser.",
+  "stand_in": true
+ },
+ {
+  "salon": "lavinia-beauty",
+  "index": 0,
+  "id": 8049843,
+  "photographer": "Cup of  Couple",
+  "source": "https://www.pexels.com/photo/a-plastic-containers-on-a-wooden-table-8049843/",
+  "alt": "White cosmetic containers with green leaves backdrop, perfect for eco-friendly product representation.",
+  "stand_in": true
+ },
+ {
+  "salon": "lavinia-beauty",
+  "index": 1,
+  "id": 6690235,
+  "photographer": "Tara Winstead",
+  "source": "https://www.pexels.com/photo/a-cream-in-a-round-container-with-branches-of-bamboo-leaves-6690235/",
+  "alt": "Top view of a skincare cream container surrounded by lush green leaves, offering a natural and organic feel.",
+  "stand_in": true
+ },
+ {
+  "salon": "lavinia-beauty",
+  "index": 2,
+  "id": 8489916,
+  "photographer": "PNW Production",
+  "source": "https://www.pexels.com/photo/plastic-container-on-wood-in-close-up-view-8489916/",
+  "alt": "A simple white skincare container atop a wood slice surrounded by fresh green leaves.",
+  "stand_in": true
+ },
+ {
+  "salon": "lavinia-beauty",
+  "index": 3,
+  "id": 6167444,
+  "photographer": "Vie Studio",
+  "source": "https://www.pexels.com/photo/glass-cosmetic-jars-on-white-marble-surface-6167444/",
+  "alt": "Elegant display of skincare products and lavender on a marble surface.",
+  "stand_in": true
+ },
+ {
+  "salon": "lavinia-beauty",
+  "index": 4,
+  "id": 36436447,
+  "photographer": "Taiye Salawu",
+  "source": "https://www.pexels.com/photo/relaxing-facial-treatment-in-abuja-spa-36436447/",
+  "alt": "Woman enjoying a rejuvenating facial mask treatment at a spa in Abuja, Nigeria.",
+  "stand_in": true
+ },
+ {
+  "salon": "lune-acibadem",
+  "index": 0,
+  "id": 14615063,
+  "photographer": "Daniil Kondrashin",
+  "source": "https://www.pexels.com/photo/a-woman-at-a-hairdresser-14615063/",
+  "alt": "A stylist blow-dries a woman's hair using a brush and hairdryer in a salon.",
+  "stand_in": true
+ },
+ {
+  "salon": "lune-acibadem",
+  "index": 1,
+  "id": 6487888,
+  "photographer": "Matheus Wladeka",
+  "source": "https://www.pexels.com/photo/close-up-of-the-hands-of-a-hairdresser-at-work-6487888/",
+  "alt": "Close-up of a stylist trimming hair with a comb and scissors indoors.",
+  "stand_in": true
+ },
+ {
+  "salon": "lune-acibadem",
+  "index": 2,
+  "id": 35844834,
+  "photographer": "Emirhan Sayar",
+  "source": "https://www.pexels.com/photo/modern-hair-salon-interior-at-night-35844834/",
+  "alt": "Cozy and stylish hair salon with modern decor and warm lighting, captured at night.",
+  "stand_in": true
+ },
+ {
+  "salon": "lune-acibadem",
+  "index": 3,
+  "id": 6187652,
+  "photographer": "Tima Miroshnichenko",
+  "source": "https://www.pexels.com/photo/a-woman-massaging-a-person-6187652/",
+  "alt": "Skilled therapist giving a relaxing hot stone massage for wellness and relaxation indoors.",
+  "stand_in": true
+ },
+ {
+  "salon": "lune-acibadem",
+  "index": 4,
+  "id": 6187645,
+  "photographer": "Tima Miroshnichenko",
+  "source": "https://www.pexels.com/photo/pebbles-on-a-person-s-bare-back-6187645/",
+  "alt": "Close-up of a soothing hot stone massage session for relaxation and therapy.",
+  "stand_in": true
+ },
+ {
+  "salon": "elisa-world",
+  "index": 0,
+  "id": 5137544,
+  "photographer": "cottonbro studio",
+  "source": "https://www.pexels.com/photo/woman-in-white-long-sleeve-shirt-standing-beside-brown-wooden-table-5137544/",
+  "alt": "Woman arranging indoor plants in a stylish, warm-toned room.",
+  "stand_in": true
+ },
+ {
+  "salon": "elisa-world",
+  "index": 1,
+  "id": 5177994,
+  "photographer": "Antoni Shkraba",
+  "source": "https://www.pexels.com/photo/person-plucking-woman-s-eyebrow-5177994/",
+  "alt": "Detailed image of woman getting eyebrows plucked with tweezers by a beautician wearing gloves.",
+  "stand_in": true
+ },
+ {
+  "salon": "elisa-world",
+  "index": 2,
+  "id": 34607130,
+  "photographer": "alirezamani wedding team",
+  "source": "https://www.pexels.com/photo/close-up-of-woman-s-eyes-with-dramatic-makeup-34607130/",
+  "alt": "Intense close-up photography of a woman's eyes with striking makeup and elegant ring.",
+  "stand_in": true
+ },
+ {
+  "salon": "elisa-world",
+  "index": 3,
+  "id": 10504653,
+  "photographer": "Ron Lach",
+  "source": "https://www.pexels.com/photo/woman-in-dress-touching-jug-10504653/",
+  "alt": "A woman in a brown dress interacts with large terracotta jugs on a patterned rug in a rustic, draped setting.",
+  "stand_in": true
+ },
+ {
+  "salon": "elisa-world",
+  "index": 4,
+  "id": 34565299,
+  "photographer": "The Daphne Lens",
+  "source": "https://www.pexels.com/photo/rustic-wall-shelf-with-terracotta-vases-and-lamp-34565299/",
+  "alt": "Outdoor wall display featuring a rustic shelf with terracotta pottery and an elegant lamp.",
+  "stand_in": true
+ },
+ {
+  "salon": "calista",
+  "index": 0,
+  "id": 7195801,
+  "photographer": "Max Vakhtbovych",
+  "source": "https://www.pexels.com/photo/backwash-chairs-in-stylish-beauty-salon-7195801/",
+  "alt": "Backwash chairs with sinks placed in stylish spacious beauty salon with mirror and various cosmetology products under bright glowing lamps",
+  "stand_in": true
+ },
+ {
+  "salon": "calista",
+  "index": 1,
+  "id": 7755447,
+  "photographer": "RDNE Stock project",
+  "source": "https://www.pexels.com/photo/a-woman-lying-near-the-sink-7755447/",
+  "alt": "A serene woman enjoys a hair wash and massage at a contemporary hair salon.",
+  "stand_in": true
+ },
+ {
+  "salon": "calista",
+  "index": 2,
+  "id": 6899554,
+  "photographer": "Max Vakhtbovych",
+  "source": "https://www.pexels.com/photo/table-for-beauty-procedure-in-clinic-6899554/",
+  "alt": "Interior of modern beauty office with couch for skincare procedures under glowing light",
+  "stand_in": true
+ },
+ {
+  "salon": "calista",
+  "index": 3,
+  "id": 7755482,
+  "photographer": "RDNE Stock project",
+  "source": "https://www.pexels.com/photo/a-woman-sitting-near-the-sink-7755482/",
+  "alt": "A woman enjoys a relaxing hair wash at a modern salon, symbolizing self-care and pampering.",
+  "stand_in": true
+ },
+ {
+  "salon": "calista",
+  "index": 4,
+  "id": 7195806,
+  "photographer": "Max Vakhtbovych",
+  "source": "https://www.pexels.com/photo/beauty-salon-with-reception-desk-7195806/",
+  "alt": "Reception counter placed in spacious stylish beauty salon with black chairs and decorated bricks walls with paintings under bright illumination",
+  "stand_in": true
+ },
+ {
+  "salon": "catmosfer",
+  "index": 0,
+  "id": 8090124,
+  "photographer": "cottonbro studio",
+  "source": "https://www.pexels.com/photo/close-up-photo-of-woman-with-black-curly-hair-8090124/",
+  "alt": "A futuristic portrait of a woman with laser scanning lines on her face, representing advanced technology.",
+  "stand_in": true
+ },
+ {
+  "salon": "catmosfer",
+  "index": 1,
+  "id": 4586726,
+  "photographer": "Anna Shvets",
+  "source": "https://www.pexels.com/photo/cosmetologist-performing-scar-whitening-on-a-woman-4586726/",
+  "alt": "A cosmetologist performing laser treatment on a woman in a clinic setting.",
+  "stand_in": true
+ },
+ {
+  "salon": "catmosfer",
+  "index": 2,
+  "id": 14438392,
+  "photographer": "ANVA Marketing",
+  "source": "https://www.pexels.com/photo/a-person-holding-a-white-cosmetic-machine-14438392/",
+  "alt": "Close-up of a hand holding a laser hair removal device in a clinic setting.",
+  "stand_in": true
+ },
+ {
+  "salon": "catmosfer",
+  "index": 3,
+  "id": 7446659,
+  "photographer": "Gustavo Fring",
+  "source": "https://www.pexels.com/photo/woman-getting-a-facial-treatment-7446659/",
+  "alt": "Aesthetician providing a rejuvenating facial treatment to a client in a modern spa clinic setup.",
+  "stand_in": true
+ },
+ {
+  "salon": "catmosfer",
+  "index": 4,
+  "id": 3736280,
+  "photographer": "Polina Tankilevitch",
+  "source": "https://www.pexels.com/photo/equipment-in-beauty-salon-3736280/",
+  "alt": "High-tech skincare device setup for advanced beauty treatment in clinic.",
+  "stand_in": true
+ }
+]

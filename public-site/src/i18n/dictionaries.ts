@@ -2,6 +2,7 @@ const tr = {
   nav: {
     home: "Ana Sayfa",
     services: "Hizmetler",
+    examples: "Örnekler",
     os: "AI Şirket OS",
     about: "Hakkımızda",
     contact: "İletişim",
@@ -42,7 +43,7 @@ const tr = {
       lead: "Kafe buhar gibi yükselir, restoran tabağa dökülür, otel panjur gibi açılır. Her işletmeye kendi hareketini, rengini ve yazı karakterini veriyoruz. Bir sektör seçin, sahne değişsin.",
       pause: "Otomatik geçişi durdur",
       play: "Otomatik geçişi başlat",
-      note: "Bu sahneler kurgu sektör demolarıdır. Fotoğraflar temsili stok görsellerdir (Pexels); gerçek projede işletmenin kendi fotoğrafları kullanılır.",
+      note: "Kurgu sektör demoları · temsili stok fotoğraflar (Pexels). Gerçek projede işletmenin kendi fotoğrafları kullanılır.",
       sectors: {
         kafe: "Kafe",
         restoran: "Restoran",
@@ -68,6 +69,16 @@ const tr = {
     processTitle: "Mesajdan aksiyona *dört* adım.",
     contactTitle: "Sahnenizi *birlikte* kuralım.",
     credits: "Fotoğraflar",
+  },
+  examples: {
+    eyebrow: "Örnek siteler",
+    title: "Altı sektör. Altı ayrı *dünya.*",
+    lead: "Her demo kendi renkleri, yazı karakteri ve geçişiyle çalışan tam bir sitedir. Açın, kaydırın, formu deneyin; sizin işletmeniz için aynı özenle hazırlarız.",
+    open: "Demoyu açın",
+    openShowcase: "Bu demoyu açın",
+    note: "Demolar kurgu markalarla hazırlanmıştır; gerçek işletme, fiyat veya müsaitlik bilgisi içermez. Fotoğraflar temsili stok görsellerdir (Pexels). Formlar hiçbir yere gönderim yapmaz.",
+    ctaTitle: "Sizin sahneniz nasıl olsun?",
+    cta: "Projenizi konuşalım",
   },
   services: {
     eyebrow: "Hizmetlerimiz",
@@ -305,6 +316,7 @@ const en: Dictionary = {
   nav: {
     home: "Home",
     services: "Services",
+    examples: "Examples",
     os: "AI Company OS",
     about: "About",
     contact: "Contact",
@@ -345,7 +357,7 @@ const en: Dictionary = {
       lead: "A café rises like steam, a restaurant pours onto the plate, a hotel opens like blinds. Every business gets its own motion, colour and type. Pick a sector and watch the stage change.",
       pause: "Pause automatic change",
       play: "Play automatic change",
-      note: "These scenes are fictional sector demos. Photos are representative stock images (Pexels); real projects use the business's own photography.",
+      note: "Fictional sector demos · representative stock photos (Pexels). Real projects use the business's own photography.",
       sectors: {
         kafe: "Café",
         restoran: "Restaurant",
@@ -371,6 +383,16 @@ const en: Dictionary = {
     processTitle: "From message to action in *four* steps.",
     contactTitle: "Let's build your stage *together.*",
     credits: "Photos",
+  },
+  examples: {
+    eyebrow: "Example sites",
+    title: "Six sectors. Six separate *worlds.*",
+    lead: "Each demo is a complete site with its own colours, type and transition. Open it, scroll, try the form; we build yours with the same care.",
+    open: "Open the demo",
+    openShowcase: "Open this demo",
+    note: "Demos use fictional brands and contain no real business, price or availability information. Photos are representative stock images (Pexels). Forms send nothing anywhere.",
+    ctaTitle: "What should your stage look like?",
+    cta: "Talk about your project",
   },
   services: {
     eyebrow: "Our Services",

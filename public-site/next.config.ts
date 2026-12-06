@@ -29,7 +29,16 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      {
+        // Previews are demos and unlisted salon proposals: never in search results.
+        source: "/ornekler/:path+",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+      },
     ];
+  },
+  // Static previews exported by scripts/export_examples.py live in public/ornekler/<slug>/index.html.
+  async rewrites() {
+    return [{ source: "/ornekler/:slug", destination: "/ornekler/:slug/index.html" }];
   },
 };
 

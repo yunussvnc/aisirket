@@ -187,18 +187,17 @@ def _overlay(slug: str) -> dict:
 def render_salon(c: dict, credits: list[dict]) -> str:
     o = _overlay(c['slug'])
     brand_html = 'Sibel’<i>la</i>' if c['slug'] == 'sibel-la' else esc(c['brand'])
-    used = sorted({int(n.split('-')[1]) for n in o['scenes']})
-    by_id = {x['id']: x for x in credits}
+    own = sorted((x for x in credits if x['salon'] == c['slug']), key=lambda x: x['index'])
+    assert len(own) == 5, f"{c['slug']}: run scripts/fetch_salon_media.py download"
     credits_html = ' · '.join(
-        f'<a href="{esc(by_id[i].get("source") or f"https://www.pexels.com/photo/{i}/")}" target="_blank" rel="noopener noreferrer">{esc(by_id[i]["photographer"])}</a>'
-        for i in used if i in by_id)
+        f'<a href="{esc(x["source"])}" target="_blank" rel="noopener noreferrer">{esc(x["photographer"])}</a>' for x in own)
     phone = c['phone']
     return page({
         'title': f"{c['brand']} | Kadıköy {c['category']}", 'description': c['intro'],
         'comment': 'Original review concept. User-provided business facts; all media are licensed representative stock.',
         'brand_html': brand_html, 'kicker': f"Kadıköy · {c['category']}", 'h1': o['h1'], 'lead': c['intro'],
         'hero_cta': 'Hizmetler', 'top_cta': 'Talep hazırla', 'labels': SALON_LABELS,
-        'scenes': [f'../assets/{n}.jpg' for n in o['scenes']],
+        'scenes': [f"../assets/salons/{c['slug']}-{x['index']}-1280.jpg" for x in own],
         'offer_title': 'Bakım için bir *başlangıç.*',
         'offer_lead': 'Önce ne aradığınızı konuşalım. Bir başlık seçin, talep notu hazırlansın.',
         'offers': [(x, SERVICE_NOTES.get(x, 'Ayrıntılar işletmeyle görüşmede netleşir.'), x) for x in c['services']],

@@ -1,0 +1,15 @@
+{
+ "note": "Photo ids per salon, first is the opening scene and gallery cover. Chosen from scripts/fetch_salon_media.py candidates; no photo serves two salons.",
+ "salons": {
+  "sibel-la": [3993320, 6763116, 10028673, 15764070, 6599031],
+  "kozyatagi-guzellik": [7446914, 3738377, 6135674, 19695948, 4783345],
+  "asia-kadikoy": [6187296, 1926811, 373922, 6629549, 6187298],
+  "trend-beauty": [5149734, 5128267, 38194468, 34930095, 1121110],
+  "blue-white": [7750124, 7691115, 12932367, 33412989, 29614917],
+  "lavinia-beauty": [8049843, 6690235, 8489916, 6167444, 36436447],
+  "lune-acibadem": [14615063, 6487888, 35844834, 6187652, 6187645],
+  "elisa-world": [5137544, 5177994, 34607130, 10504653, 34565299],
+  "calista": [7195801, 7755447, 6899554, 7755482, 7195806],
+  "catmosfer": [8090124, 4586726, 14438392, 7446659, 3736280]
+ }
+}

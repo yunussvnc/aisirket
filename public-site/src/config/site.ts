@@ -35,6 +35,7 @@ export const serviceStatus: Record<string, ServiceStatus> = {
 export const navRoutes = [
   { href: "/", key: "home" },
   { href: "/services", key: "services" },
+  { href: "/ornekler", key: "examples" },
   { href: "/ai-company-os", key: "os" },
   { href: "/about", key: "about" },
   { href: "/contact", key: "contact" },

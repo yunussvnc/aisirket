@@ -22,6 +22,12 @@ Python Playwright kurulu bir ortamdan, e-posta kimlik bilgisi OLMAYAN yerel
 Başarı/hata arayüzü ağ taklidiyle denenir; gerçek SMTP gönderimi sayılmaz.
 Gerçek gönderim ayrıca kendi alıcı adresinde kabul edilmelidir.
 
+Örnek siteler: `python scripts/build_client_sites.py` ardından
+`python scripts/export_examples.py` önizlemeleri `public/ornekler` altına kopyalar.
+`/ornekler` galerisi yalnız 6 kurgu sektör demosunu listeler. Salon önizlemeleri
+`/ornekler/<slug>` adresinde listelenmez, X-Robots-Tag ve meta ile noindex kalır;
+bağlantı yalnız ilgili işletmeye gönderilir.
+
 Ana sayfa sahne motoru için aynı sunucuya karşı `node tests/home-cine-browser.mjs`
 çalıştırılır (Chrome gerekir). Sahne fotoğrafları `public/scenes`, künyeleri
 `src/config/scene-credits.json`; fontlar ve OFL lisansları `public/fonts` altındadır.

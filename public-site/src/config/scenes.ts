@@ -23,14 +23,14 @@ export interface Scene {
 
 export type SectorKey = "kafe" | "restoran" | "otel" | "pilates" | "klinik" | "mimarlik";
 
-/** The showcase: one world per sector, each with its own entrance. */
-export const SHOWCASE: { key: SectorKey; scene: Scene }[] = [
-  { key: "kafe", scene: { file: "kafe-0", transition: "rise" } },
-  { key: "restoran", scene: { file: "restoran-0", transition: "pour" } },
-  { key: "otel", scene: { file: "butik-otel-1", transition: "blinds" } },
-  { key: "pilates", scene: { file: "pilates-1", transition: "iris" } },
-  { key: "klinik", scene: { file: "dis-klinigi-2", transition: "sweep" } },
-  { key: "mimarlik", scene: { file: "mimarlik-2", transition: "tiles" } },
+/** The showcase: one world per sector, each with its own entrance. `demo` is its live preview under /ornekler. */
+export const SHOWCASE: { key: SectorKey; demo: string; scene: Scene }[] = [
+  { key: "kafe", demo: "sektor-kafe", scene: { file: "kafe-0", transition: "rise" } },
+  { key: "restoran", demo: "sektor-restoran", scene: { file: "restoran-0", transition: "pour" } },
+  { key: "otel", demo: "sektor-butik-otel", scene: { file: "butik-otel-1", transition: "blinds" } },
+  { key: "pilates", demo: "sektor-pilates", scene: { file: "pilates-1", transition: "iris" } },
+  { key: "klinik", demo: "sektor-dis-klinigi", scene: { file: "dis-klinigi-2", transition: "sweep" } },
+  { key: "mimarlik", demo: "sektor-mimarlik", scene: { file: "mimarlik-2", transition: "tiles" } },
 ];
 
 /** Fixed scenes for the other home chapters. */

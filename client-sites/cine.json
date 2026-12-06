@@ -1,5 +1,5 @@
 {
- "note": "Cinematic layer for every preview: transition, palette, type and the chapter copy that the source manifests do not carry. Real-business facts stay in clients.json.",
+ "note": "Cinematic layer for every preview: transition, palette, type and the chapter copy that the source manifests do not carry. Real-business facts stay in clients.json. Salon photos: client-sites/salon-media.json (one unique set per salon).",
  "transitions": {
   "silk": "Diagonal, feathered silk band",
   "silk-r": "Silk band from the opposite corner",
@@ -21,13 +21,6 @@
    "body": "Bricolage Grotesque",
    "align": "split",
    "h1": "Güzelliğe kendi *ritminde.*",
-   "scenes": [
-    "photo-3993320",
-    "photo-12932911",
-    "photo-36436447",
-    "photo-6487888",
-    "photo-20092122"
-   ],
    "mood_title": "Gürültüden uzak, *dingin* bir saat.",
    "mood_lead": "Kuaför koltuğundan bakım odasına, acele etmeyen bir akış. Geldiğiniz andan çıkana kadar."
   },
@@ -40,13 +33,6 @@
    "body": "Jost",
    "align": "split",
    "h1": "Detaylarında *sen* varsın.",
-   "scenes": [
-    "photo-7446914",
-    "photo-2268404",
-    "photo-10944916",
-    "photo-8834043",
-    "photo-4965824"
-   ],
    "mood_title": "Küçük ayrıntılar, *temiz* bir masa.",
    "mood_lead": "El ve ayak bakımında özen, kuaförde sakin bir ritim. Kadıköy’de kendinize ayırdığınız bir saat."
   },
@@ -59,13 +45,6 @@
    "body": "Hanken Grotesk",
    "align": "right",
    "h1": "Kendine bir *an* ayır.",
-   "scenes": [
-    "photo-12115040",
-    "photo-38407790",
-    "photo-9774665",
-    "photo-18120174",
-    "photo-36436447"
-   ],
    "mood_title": "Işığı kısılmış bir oda, *yavaş* bir nefes.",
    "mood_lead": "Bakım bir uygulamadan çok bir mola. ASİA’da gün kısa bir süreliğine duruyor."
   },
@@ -78,13 +57,6 @@
    "body": "Figtree",
    "align": "split",
    "h1": "Bakımına yeni bir *bakış.*",
-   "scenes": [
-    "photo-4965824",
-    "photo-9774665",
-    "photo-10944916",
-    "photo-36436447",
-    "photo-12115040"
-   ],
    "mood_title": "Net çizgiler, *parlak* bir sonuç.",
    "mood_lead": "Trend beauty için güncel, düzenli ve açık bir bakım deneyimi önerisi.",
    "dense": true
@@ -98,13 +70,6 @@
    "body": "Work Sans",
    "align": "center",
    "h1": "Günün içinde *sakin* bir alan.",
-   "scenes": [
-    "photo-18120174",
-    "photo-12932911",
-    "photo-9774665",
-    "photo-38407790",
-    "photo-12115040"
-   ],
    "mood_title": "Beyaz havlular, *serin* bir ışık.",
    "mood_lead": "Blue white için sade, ferah ve temiz bir salon atmosferi önerisi.",
    "dense": true
@@ -118,13 +83,6 @@
    "body": "Figtree",
    "align": "split",
    "h1": "Küçük bir mola. *Sana* ait.",
-   "scenes": [
-    "photo-36436447",
-    "photo-12932911",
-    "photo-9774665",
-    "photo-37719545",
-    "photo-12115040"
-   ],
    "mood_title": "Bir fincan çay kadar *kısa,* bir gün kadar iyi.",
    "mood_lead": "Lavinia Beauty için ajandanızın arasında kalan sakin bir bakım molası önerisi."
   },
@@ -137,13 +95,6 @@
    "body": "Jost",
    "align": "center",
    "h1": "Bir dokunuşla *kendine* dön.",
-   "scenes": [
-    "photo-20092122",
-    "photo-9146381",
-    "photo-3993320",
-    "photo-38407790",
-    "photo-18120174"
-   ],
    "mood_title": "Kuaför, güzellik ve *spa* aynı çatı altında.",
    "mood_lead": "Lune için gece kadar sakin, ay ışığı kadar yumuşak bir bakım akışı önerisi."
   },
@@ -156,13 +107,6 @@
    "body": "Hanken Grotesk",
    "align": "right",
    "h1": "Bakımına *yer* aç.",
-   "scenes": [
-    "photo-37719545",
-    "photo-12115040",
-    "photo-2268404",
-    "photo-36436447",
-    "photo-9774665"
-   ],
    "mood_title": "Toprak tonları, *sıcak* bir karşılama.",
    "mood_lead": "Elisa World için kendi bakım hikâyenizi başlatabileceğiniz bir yer önerisi."
   },
@@ -175,13 +119,6 @@
    "body": "Work Sans",
    "align": "split",
    "h1": "Kendine ait bir *bakım* ritmi.",
-   "scenes": [
-    "photo-12932911",
-    "photo-7446914",
-    "photo-9774665",
-    "photo-36436447",
-    "photo-2268404"
-   ],
    "mood_title": "Kum rengi bir oda, *yumuşak* bir saat.",
    "mood_lead": "Calista Güzellik Merkezi için düzenli, sakin ve size ayarlı bir bakım ritmi önerisi."
   },
@@ -194,13 +131,6 @@
    "body": "Schibsted Grotesk",
    "align": "split",
    "h1": "Cildine *alan* aç.",
-   "scenes": [
-    "photo-9774665",
-    "photo-12115040",
-    "photo-36436447",
-    "photo-12932911",
-    "photo-38407790"
-   ],
    "mood_title": "Temiz bir ışık, *açık* bir konuşma.",
    "mood_lead": "Cilt bakımı ve lazer epilasyonda önce bilgi, sonra uygulama. Her adım görüşmede netleşir."
   },
