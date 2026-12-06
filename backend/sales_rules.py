@@ -7,9 +7,11 @@ kurallarla yapılır; yanıta otomatik cevap verilmez.
 import re
 from datetime import date
 
-SEGMENTS = ("Diş kliniği", "Veteriner kliniği", "Kafe", "Toptancı", "Güzellik salonu", "Klinik")
+# Segmentler, butikai.online/ornekler altındaki sektör demolarıyla eşleşir; mesaj o demoya bağlanır.
+SEGMENTS = ("Kafe", "Diş kliniği", "Güzellik salonu", "Restoran", "Pilates stüdyosu", "Kuaför",
+            "Butik otel", "Veteriner kliniği", "Mimarlık ofisi")
 DISTRICTS = ("Kadıköy", "Beşiktaş", "Şişli", "Üsküdar", "Ataşehir", "Maltepe", "Bakırköy", "Fatih", "Beyoğlu",
-             "Sarıyer", "Kartal", "Pendik", "Esenyurt")  # 13 ilçe, 6 segmentle aralarında asal: 78 ayrı birleşim
+             "Sarıyer", "Kartal", "Pendik", "Esenyurt")  # 13 ilçe, 9 segmentle aralarında asal: 117 ayrı birleşim
 SERVICES = ("Randevu otomasyonu, hasta/müşteri takibi, WhatsApp randevu asistanı ve web sitesi hizmetleri "
             "sunuyoruz.")
 
@@ -24,9 +26,16 @@ def workday_index(day: date) -> int:
 
 
 def focus(day: date) -> tuple[str, str]:
-    """(segment, ilçe): tarihe göre deterministik; her iş günü farklı segment, 78 iş gününde birleşim tekrarlanmaz."""
+    """(segment, ilçe): tarihe göre deterministik; her iş günü farklı segment, 117 iş gününde birleşim tekrarlanmaz."""
     index = workday_index(day)
     return SEGMENTS[index % len(SEGMENTS)], DISTRICTS[index % len(DISTRICTS)]
+
+
+def daily_slices(day: date, count: int) -> list[tuple[str, str]]:
+    """Takvim günü başına `count` ayrı (segment, ilçe); hafta sonu da sayılır, ardışık günler birbirini sürdürür."""
+    start = day.toordinal() * count
+    return [(SEGMENTS[index % len(SEGMENTS)], DISTRICTS[index % len(DISTRICTS)])
+            for index in range(start, start + count)]
 
 
 def focus_text(day: date) -> str:

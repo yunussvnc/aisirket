@@ -1,6 +1,7 @@
 """Patrona günlük WhatsApp taslak paketi; müşteriye ağ isteği veya otomatik gönderim yapmaz."""
 
 import os
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 from urllib.parse import urlsplit
@@ -35,19 +36,95 @@ def source_url(value: object) -> str:
     return "Kaynak bağlantısı kayıtta yok"
 
 
+EXAMPLES = "https://butikai.online/ornekler"
+OPT_OUT = "İlgilenmiyorsanız belirtmeniz yeterli; tekrar yazmayacağım."
+
+
+@dataclass(frozen=True)
+class Pitch:
+    keys: tuple[str, ...]
+    label: str
+    demo: str | None  # /ornekler altındaki sektör demosu; yoksa galeri
+    value: str
+
+
+# Sıra önemlidir: ilk eşleşen kazanır ("diş kliniği" genel "klinik"ten önce gelir).
+PITCHES = (
+    Pitch(("diş", "dental", "ağız"), "diş klinikleri", "sektor-dis-klinigi",
+          "Diş kliniklerine tedavileri, hekim kadrosunu ve randevu talebini tek sayfada toplayan siteler "
+          "hazırlıyoruz; hastalar telefonda beklemeden randevu taleplerini doğrudan size iletir."),
+    Pitch(("kafe", "cafe", "kahve", "coffee", "pastane"), "kafeler", "sektor-kafe",
+          "Kafelere menüyü, çalışma saatlerini ve konumu tek dokunuşla açan siteler hazırlıyoruz; menü, "
+          "rezervasyon ve sipariş talepleri doğrudan WhatsApp'ınıza düşer."),
+    Pitch(("restoran", "restaurant", "lokanta", "meyhane", "kebap", "ocakbaşı"), "restoranlar", "sektor-restoran",
+          "Restoranlara menüyü, rezervasyon talebini ve yol tarifini tek sayfada toplayan siteler hazırlıyoruz; "
+          "misafiriniz aramadan masasını ayırtmak için size yazar."),
+    Pitch(("otel", "hotel", "pansiyon", "konuk evi"), "butik oteller", "sektor-butik-otel",
+          "Butik otellere odaları büyük fotoğraflarla anlatan siteler hazırlıyoruz; misafir aracı sitelere "
+          "gitmeden doğrudan sizinle iletişime geçer."),
+    Pitch(("pilates", "yoga", "fitness", "spor", "reformer", "stüdyo"), "pilates ve hareket stüdyoları",
+          "sektor-pilates", "Stüdyolara ders programını, eğitmenleri ve deneme dersi talebini tek sayfada toplayan "
+          "siteler hazırlıyoruz; yeni üyeler WhatsApp'tan saniyeler içinde yazar."),
+    Pitch(("mimar", "iç mimar", "tasarım", "dekorasyon", "architect"), "mimarlık ofisleri", "sektor-mimarlik",
+          "Mimarlık ofislerine projeleri büyük, etkileyici görsellerle sergileyen siteler hazırlıyoruz; yeni "
+          "müşteri işinizin kalitesini ilk bakışta görür."),
+    Pitch(("güzellik", "kuaför", "berber", "salon", "estetik", "cilt", "tırnak", "nail", "lazer", "spa", "makyaj"),
+          "güzellik salonları ve kuaförler", None,
+          "Salonlara hizmetleri, salon fotoğraflarını ve randevu talebini tek sayfada toplayan siteler "
+          "hazırlıyoruz; müşterileriniz DM'lerde kaybolmadan randevu taleplerini WhatsApp'tan iletir."),
+    Pitch(("veteriner", "pet", "vet"), "veteriner klinikleri", None,
+          "Veteriner kliniklerine hizmetleri, acil iletişim bilgisini ve randevu talebini tek sayfada toplayan "
+          "siteler hazırlıyoruz; hayvan sahipleri randevu taleplerini telefonda beklemeden iletir."),
+)
+DEFAULT_PITCH = Pitch((), "farklı sektörlerden işletmeler", None,
+                      "İşletmelere kendi kimliklerini taşıyan, telefonda hızlı açılan siteler hazırlıyoruz; "
+                      "müşteri talepleri doğrudan WhatsApp'ınıza gelir.")
+
+
+def pitch_for(category: str) -> Pitch:
+    folded = sales_rules.lower_tr(category)
+    return next((pitch for pitch in PITCHES if any(key in folded for key in pitch.keys)), DEFAULT_PITCH)
+
+
+def hook_for(business: Business) -> str:
+    """Yalnız kayıttaki gerçek Google verisinden kişisel bir açılış; hiçbir bilgi uydurulmaz."""
+    data = business.data
+    rating, reviews = data.get("rating"), data.get("reviews_count")
+    district = outreach.clean_line(str(data.get("district") or ""), 60)
+    if (isinstance(rating, (int, float)) and not isinstance(rating, bool) and isinstance(reviews, int)
+            and not isinstance(reviews, bool) and rating >= 4.5 and reviews >= 20):
+        shown = f"{rating:.1f}".replace(".", ",")
+        opening = f"Google'da {reviews} yorumla {shown} puanınızı gördüm; müşterileriniz sizden çok memnun."
+    elif district:
+        opening = f"{district} bölgesinde işletmenizi Google'da gördüm."
+    else:
+        opening = "İşletmenizi Google'da gördüm."
+    # Google kaydında site alanı boşsa bu bir eksik bilgisidir; başka kaynakta boş alan "site yok" demek değildir.
+    if business.source == "serpapi" and not data.get("website"):
+        opening += " Bir web siteniz görünmüyor; sizi arayan biri bilgiye ulaşmakta zorlanıyor olabilir."
+    return opening
+
+
 def message_for(business: Business) -> str:
     name = outreach.clean_line(str(business.data.get("name") or "İşletme"), 150)
-    category = sales_rules.lower_tr(str(business.data.get("category") or ""))
-    if any(key in category for key in ("klinik", "klini", "diş", "veteriner", "güzellik", "kuaför")):
-        topic = "randevu taleplerini ve müşteri iletişimini düzenleme"
-    elif any(key in category for key in ("kafe", "restoran", "restaurant")):
-        topic = "menü, rezervasyon talepleri ve müşteri iletişimini düzenleme"
-    else:
-        topic = "müşteri taleplerini ve günlük iş takibini düzenleme"
-    return (f"Merhaba {name} ekibi, ben ButikAI'den yazıyorum. "
-            f"İşletmenize özel web sitesi ve {topic} üzerine dijital çözümler geliştiriyoruz. "
-            "İhtiyacınız varsa hangi sürecinizi kolaylaştırabileceğimizi kısaca konuşabilir miyiz?\n\n"
-            "ButikAI · @butikai.app\n\nİlgilenmiyorsanız belirtmeniz yeterli; tekrar yazmayacağım.")
+    pitch = pitch_for(str(business.data.get("category") or ""))
+    link = f"{EXAMPLES}/{pitch.demo}" if pitch.demo else EXAMPLES
+    what = "örnek siteye" if pitch.demo else "örneklere"
+    return (f"Merhaba {name} ekibi,\n\n"
+            f"{hook_for(business)}\n\n"
+            f"Ben ButikAI'den yazıyorum. {pitch.value}\n\n"
+            f"{pitch.label[0].upper()}{pitch.label[1:]} için hazırladığımız {what} bakabilirsiniz: {link}\n\n"
+            f"İsterseniz {name} için de kendi fotoğraf ve bilgilerinizle bir ön izleme hazırlayıp buradan "
+            "gönderebilirim; beğenmezseniz hiçbir yükümlülüğünüz olmaz.\n\n"
+            f"ButikAI · butikai.online\n{OPT_OUT}")
+
+
+def maps_url(business: Business) -> str | None:
+    """Google Haritalar kaydı; yalnız SerpAPI'den gelen place_id için."""
+    place = business.external_id or ""
+    if business.source == "serpapi" and place.startswith("ChI") and place.replace("_", "").replace("-", "").isalnum():
+        return f"https://www.google.com/maps/place/?q=place_id:{place}"
+    return None
 
 
 def prepare(db: Session, company_id: int) -> tuple[str, list[int]]:
@@ -91,6 +168,7 @@ def prepare(db: Session, company_id: int) -> tuple[str, list[int]]:
                                                   for k in ("city", "district", "category")), 250)
         lines.extend(["", f"--- {len(ids)}. {name} | Taslak #{draft.id} ---", location,
                       f"Telefon: {contact[0]} (kaynak: {contact[1]})",
+                      f"Google Haritalar: {maps_url(business) or 'Harita bağlantısı kayıtta yok'}",
                       f"Kaynak: {source_url(business.data.get('source_url'))}",
                       "KOPYALANACAK MESAJ:", body, "",
                       f"WhatsApp'ta aç (göndermek için senin dokunman gerekir): {outreach.whatsapp_url(contact[0], body)}"])

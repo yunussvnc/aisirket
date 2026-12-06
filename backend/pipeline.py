@@ -33,6 +33,7 @@ log = logging.getLogger("pipeline")
 TURKEY = outreach.TURKEY
 SEND_START, SEND_END = (11, 30), (17, 0)  # İstanbul saati; hafta içi
 SEARCH_PAGES, PAGE_SIZE = 2, 20
+RESEARCH_SLICES = 4  # günde 4 ayrı segment+ilçe; ücretsiz SerpAPI (ayda 250) için SERPAPI_DAILY_LIMIT=8 önerilir
 ENRICH_LIMIT = 40
 CONTACT_PATHS = ("/iletisim", "/contact", "/bize-ulasin")
 FOLLOW_UP_AFTER = timedelta(days=3)
@@ -167,32 +168,45 @@ def notify_boss(subject: str, body: str) -> bool:
 # --- 09:00 keşif -------------------------------------------------------------------------------
 
 def research(engine: Engine, company_id: int, now: datetime) -> dict[str, Any]:
-    """Günün segment+ilçe odağını SerpAPI (Google Maps) ile arar; kota `tools.reserve_quota` ile korunur."""
+    """Günün RESEARCH_SLICES ayrı segment+ilçe dilimini SerpAPI (Google Maps) ile arar.
+
+    Her sayfa `tools.reserve_quota` ile günlük kotadan düşer; kota bitince arama durur. Bir dilimin
+    hatası diğer dilimleri durdurmaz.
+    """
     cfg = tools.config("serpapi")
     if not cfg.ready:
         return {"skipped": True, "reason": "serpapi_not_configured"}
-    segment, district = sales_rules.focus(local(now).date())
+    slices = sales_rules.daily_slices(local(now).date(), RESEARCH_SLICES)
     found = imported = 0
-    for page in range(SEARCH_PAGES):
-        with Session(engine) as db, db.begin():
-            lock_operations(db)
-            if not tools.reserve_quota(db, "serpapi"):
+    report: list[dict[str, Any]] = []
+    for segment, district in slices:
+        slice_found = slice_imported = 0
+        for page in range(SEARCH_PAGES):
+            with Session(engine) as db, db.begin():
+                lock_operations(db)
+                if not tools.reserve_quota(db, "serpapi"):
+                    report.append({"segment": segment, "district": district, "found": slice_found,
+                                   "imported": slice_imported, "quota": "exhausted"})
+                    return {"segment": slices[0][0], "district": slices[0][1], "found": found + slice_found,
+                            "imported": imported + slice_imported, "slices": report}
+            try:
+                payload = tools._call("GET", tools.SERPAPI_URL, params={
+                    "engine": "google_maps", "type": "search", "q": f"{segment} {district}, İstanbul, Türkiye",
+                    "hl": "tr", "start": str(page * PAGE_SIZE), "api_key": cfg.key})
+                listings = parse_serpapi_maps(payload, "İstanbul", segment)
+            except (tools.FetchError, ValueError):
                 break
-        try:
-            payload = tools._call("GET", tools.SERPAPI_URL, params={
-                "engine": "google_maps", "type": "search", "q": f"{segment} {district}, İstanbul, Türkiye",
-                "hl": "tr", "start": str(page * PAGE_SIZE), "api_key": cfg.key})
-            listings = parse_serpapi_maps(payload, "İstanbul", segment)
-        except (tools.FetchError, ValueError):
-            break
-        listings = [item.model_copy(update={"district": district}) for item in listings]
-        with Session(engine) as db, db.begin():
-            result = save_listings(db, company_id, "serpapi", listings)
-        found += len(listings)
-        imported += result["imported"]
-        if len(listings) < PAGE_SIZE:
-            break
-    return {"segment": segment, "district": district, "found": found, "imported": imported}
+            listings = [item.model_copy(update={"district": district}) for item in listings]
+            with Session(engine) as db, db.begin():
+                result = save_listings(db, company_id, "serpapi", listings)
+            slice_found += len(listings)
+            slice_imported += result["imported"]
+            if len(listings) < PAGE_SIZE:
+                break
+        found += slice_found
+        imported += slice_imported
+        report.append({"segment": segment, "district": district, "found": slice_found, "imported": slice_imported})
+    return {"segment": slices[0][0], "district": slices[0][1], "found": found, "imported": imported, "slices": report}
 
 
 # --- 10:00 e-posta zenginleştirme --------------------------------------------------------------

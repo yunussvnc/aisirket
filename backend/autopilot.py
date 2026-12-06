@@ -1,6 +1,6 @@
 """Satış hattı zamanlayıcısı: worker boştayken çağrılır; hafta içi İstanbul saatine göre aşamaları sırayla çalıştırır.
 
-09:00 keşif, 10:00 zenginleştirme/denetim, 11:00 taslak, 11:30-17:00 gönderim (Atlas kapısından geçenler), 18:00 rapor;
+09:00 keşif ve 10:00 zenginleştirme (her gün), 11:00 taslak, 11:30-17:00 gönderim (Atlas kapısından geçenler), 18:00 rapor;
 gelen kutusu 30 dakikada bir. `SALES_PIPELINE_ENABLED=1` değilse hiçbir şey yapmaz.
 """
 
@@ -28,14 +28,18 @@ def tick_company(engine: Engine, company_id: int, now: datetime) -> bool:
     clock = (moment.hour, moment.minute)
     # Yeni yanıtlar/çıkışlar, kuyruktaki takip mesajlarından önce uygulanır.
     worked = inbox.run_inbox(engine, company_id, now) is not None
-    if pipeline.is_workday(now) and not held:
+    if not held:
+        # Keşif ve zenginleştirme kimseye yazmaz; hafta sonu da çalışır ki pazartesi paketi dolu gelsin.
         for stage, at, work in (
             ("research", RESEARCH_AT, lambda: pipeline.research(engine, company_id, now)),
             ("enrich", ENRICH_AT, lambda: pipeline.enrich(engine, company_id, now)),
-            ("draft", DRAFT_AT, lambda: pipeline.draft(engine, company_id, now)),
         ):
             if clock >= at and pipeline.run_stage(engine, company_id, stage, now, work) is not None:
                 worked = True
+    if pipeline.is_workday(now) and not held:
+        if clock >= DRAFT_AT and pipeline.run_stage(
+                engine, company_id, "draft", now, lambda: pipeline.draft(engine, company_id, now)) is not None:
+            worked = True
         decided = pipeline.review(engine, company_id, now)
         worked |= bool(decided["approved"] or decided["rejected"])
         worked |= pipeline.send_next(engine, company_id, now) == "sent"

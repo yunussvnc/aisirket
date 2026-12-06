@@ -1,6 +1,22 @@
 # Devam noktası
 
 
+7 Aralık 2026 SALES-BOOST-01 yerel kabul: patron "mesajları daha düzenli yazsın,
+karşı tarafı ikna edecek şekilde, örneklerimiz de hazır; yeni yerler bulmuyor, sistem
+7/24 aktif çalışmıyor" dedi. Canlı inceleme: keşif günde tek segment+ilçe, en çok 2
+SerpAPI araması yapıyordu (3 Ara 0, 4 Ara 2 işletme); SerpAPI hesabı Free Plan, ayda
+250 arama. Değişiklik: segmentler sektör demolarına göre (Kafe, Diş kliniği, Güzellik
+salonu, Restoran, Pilates stüdyosu, Kuaför, Butik otel, Veteriner kliniği, Mimarlık
+ofisi; 13 ilçeyle 117 birleşim); keşif günde 4 ayrı dilim (sales_rules.daily_slices),
+her sayfa günlük kotadan düşer, kota bitince durur. Keşif ve zenginleştirme hafta sonu
+da çalışır; taslak, gönderim, rapor ve WhatsApp paketi yalnız hafta içi. WhatsApp
+mesajları sektöre özel (manual_digest.PITCHES), ilgili butikai.online/ornekler demo
+bağlantısını verir, açılışı yalnız gerçek Google verisinden kurar (puan >= 4,5 ve
+>= 20 yorum; SerpAPI kaydında site alanı boşsa "site görünmüyor"), kişiye özel ön
+izleme teklif eder; pakette Google Haritalar bağlantısı var. Çalışma anında yapay
+zekâ çağrısı/ücreti yok. Sunucuda SERPAPI_DAILY_LIMIT=8 önerilir (aylık 250 sınırı).
+tests/test_pipeline.py 86 test geçti; Ruff/mypy temiz. Canlı kurulum CI sonrası.
+
 6 Aralık 2026 SITE-EXAMPLES-01 yerel kabul: patron "bu sayfayı da web sitemize
 bağlayalım ... kapak resimleri ve içerik resimlerin çoğu aynı ... her site
 bağımsız olacak ... en son canlıya al" dedi; salonlar için "Gizli bağlantı"

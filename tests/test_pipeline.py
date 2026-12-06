@@ -389,23 +389,54 @@ def test_enrichment_firecrawl_fallback_respects_daily_limit(env, fetcher, monkey
 
 # --- keşif -------------------------------------------------------------------------------------
 
-def test_research_uses_todays_focus_and_stores_district(env, monkeypatch):
+def test_daily_slices_are_distinct_continue_across_days_and_match_demo_segments():
+    monday, tuesday = sales_rules.daily_slices(date(2026, 12, 7), 4), sales_rules.daily_slices(date(2026, 12, 8), 4)
+    assert len(set(monday)) == 4 and len({segment for segment, _ in monday}) == 4
+    assert not set(monday) & set(tuesday)
+    assert sales_rules.daily_slices(date(2026, 12, 5), 4) != sales_rules.daily_slices(date(2026, 12, 6), 4)  # hafta sonu da döner
+    assert {"Kafe", "Restoran", "Butik otel", "Pilates stüdyosu", "Mimarlık ofisi"} <= set(sales_rules.SEGMENTS)
+    assert "Toptancı" not in sales_rules.SEGMENTS
+
+
+def test_research_searches_each_daily_slice_and_stores_district(env, monkeypatch):
     engine, company = env
     monkeypatch.setenv("SERPAPI_ENABLED", "1")
     monkeypatch.setenv("SERPAPI_API_KEY", "serp-test-key")
-    monkeypatch.setenv("SERPAPI_DAILY_LIMIT", "5")
+    monkeypatch.setenv("SERPAPI_DAILY_LIMIT", "8")
     seen = []
 
     def fake_call(method, url, **options):
         seen.append(options["params"])
-        return {"local_results": [{"title": "Ay Kafe", "place_id": "p1", "website": "https://aykafe.example"}]}
+        number = len(seen)
+        return {"local_results": [{"title": f"Ay Kafe {number}", "place_id": f"p{number}",
+                                   "website": "https://aykafe.example"}]}
     monkeypatch.setattr(tools, "_call", fake_call)
     result = pipeline.research(engine, company, WED_NOON)
-    segment, district = sales_rules.focus(date(2026, 12, 2))
-    assert result["segment"] == segment and result["imported"] == 1
-    assert segment in seen[0]["q"] and district in seen[0]["q"]
+    slices = sales_rules.daily_slices(date(2026, 12, 2), pipeline.RESEARCH_SLICES)
+    assert result["imported"] == pipeline.RESEARCH_SLICES == len(seen)  # tek sonuçlu sayfa: dilim başına bir arama
+    assert [(s["segment"], s["district"]) for s in result["slices"]] == slices
+    for params, (segment, district) in zip(seen, slices):
+        assert segment in params["q"] and district in params["q"]
     with Session(engine) as db:
-        assert db.scalar(select(Business.data["district"].as_string())) == district
+        assert set(db.scalars(select(Business.data["district"].as_string()))) == {d for _, d in slices}
+
+
+def test_research_stops_when_daily_quota_is_spent(env, monkeypatch):
+    engine, company = env
+    monkeypatch.setenv("SERPAPI_ENABLED", "1")
+    monkeypatch.setenv("SERPAPI_API_KEY", "serp-test-key")
+    monkeypatch.setenv("SERPAPI_DAILY_LIMIT", "3")
+    calls = []
+
+    def full_page(method, url, **options):
+        calls.append(options["params"]["q"])
+        start = int(options["params"]["start"])
+        return {"local_results": [{"title": f"İşletme {len(calls)}-{i}", "place_id": f"q{len(calls)}-{i}"}
+                                  for i in range(start, start + pipeline.PAGE_SIZE)]}
+    monkeypatch.setattr(tools, "_call", full_page)
+    result = pipeline.research(engine, company, WED_NOON)
+    assert len(calls) == 3 and result["slices"][-1]["quota"] == "exhausted"
+    assert result["imported"] == 3 * pipeline.PAGE_SIZE
 
 
 def test_research_skips_without_serpapi_configuration(env):
@@ -668,13 +699,18 @@ def test_tick_is_noop_when_disabled_and_runs_stages_when_enabled(env, fetcher, m
         assert "report" in {row.stage for row in db.scalars(select(SalesPipelineRun))}
 
 
-def test_tick_does_nothing_on_weekend_except_inbox(env, smtp, monkeypatch):
+def test_weekend_only_researches_and_enriches_never_drafts_or_contacts(env, smtp, monkeypatch):
     engine, company = env
     monkeypatch.setenv("SALES_PIPELINE_ENABLED", "1")
-    add_business(engine, company, email="a@x.example")
-    autopilot.tick(engine, SAT_NOON)
+    monkeypatch.setenv("MANUAL_WHATSAPP_DIGEST_ENABLED", "1")
+    monkeypatch.setenv("MANUAL_WHATSAPP_DIGEST_COMPANY_ID", str(company))
+    monkeypatch.setattr(inbox, "run_inbox", lambda *args: None)
+    add_business(engine, company, email="a@x.example", phone="+905451112233")
+    autopilot.tick(engine, SAT_NOON.replace(hour=16))  # Cumartesi 19:00: rapor ve paket saati geçti
     with Session(engine) as db:
-        assert db.scalar(select(SalesPipelineRun.id)) is None and db.scalar(select(OutreachDraft.id)) is None
+        stages = set(db.scalars(select(SalesPipelineRun.stage)))
+        assert stages == {"research", "enrich"} and db.scalar(select(OutreachDraft.id)) is None
+    assert smtp.sent == []
 
 
 def test_failed_stage_is_retried_at_most_three_times(env):
@@ -851,6 +887,39 @@ def test_manual_digest_respects_gates(env, smtp, monkeypatch, gate):
                 db.add(Operations(company_id=company, stopped=True))
     assert manual_digest.run_digest(engine, company, WED_NOON) is None
     assert smtp.sent == []
+
+
+@pytest.mark.parametrize(("category", "link"), [
+    ("Kafe", "https://butikai.online/ornekler/sektor-kafe"),
+    ("Diş kliniği", "https://butikai.online/ornekler/sektor-dis-klinigi"),
+    ("Restoran", "https://butikai.online/ornekler/sektor-restoran"),
+    ("Butik otel", "https://butikai.online/ornekler/sektor-butik-otel"),
+    ("Pilates stüdyosu", "https://butikai.online/ornekler/sektor-pilates"),
+    ("Mimarlık ofisi", "https://butikai.online/ornekler/sektor-mimarlik"),
+    ("Güzellik salonu", "https://butikai.online/ornekler"),
+    ("Toptancı", "https://butikai.online/ornekler"),
+])
+def test_message_links_matching_demo_and_passes_content_filter(category, link):
+    business = Business(company_id=1, source="manual", data={"name": "Örnek", "category": category})
+    body = manual_digest.message_for(business)
+    assert f": {link}\n" in body and sales_rules.forbidden_term(body) is None
+    assert body.startswith("Merhaba Örnek ekibi,") and body.endswith(manual_digest.OPT_OUT)
+    assert "web siteniz görünmüyor" not in body  # yalnız Google kaydında site alanı boşsa söylenir
+
+
+def test_message_hook_uses_only_real_google_data():
+    strong = Business(company_id=1, source="serpapi", external_id="ChIJ_ab-12",
+                      data={"name": "Ay Kafe", "category": "Kafe", "rating": 4.7, "reviews_count": 312})
+    body = manual_digest.message_for(strong)
+    assert "312 yorumla 4,7 puanınızı" in body and "web siteniz görünmüyor" in body
+    assert manual_digest.maps_url(strong) == "https://www.google.com/maps/place/?q=place_id:ChIJ_ab-12"
+    weak = Business(company_id=1, source="serpapi", data={"name": "Ay Kafe", "category": "Kafe", "rating": 4.9,
+                                                          "reviews_count": 3, "district": "Kadıköy",
+                                                          "website": "https://ay.example"})
+    body = manual_digest.message_for(weak)
+    assert "yorumla" not in body and "Kadıköy bölgesinde" in body and "görünmüyor" not in body
+    assert manual_digest.maps_url(weak) is None
+    assert manual_digest.maps_url(Business(company_id=1, source="manual", external_id="ChIJx", data={})) is None
 
 
 def test_manual_digest_daily_limit_and_worker_schedule(env, smtp, monkeypatch):
