@@ -31,10 +31,23 @@ def focus(day: date) -> tuple[str, str]:
     return SEGMENTS[index % len(SEGMENTS)], DISTRICTS[index % len(DISTRICTS)]
 
 
-def daily_slices(day: date, count: int) -> list[tuple[str, str]]:
-    """Takvim günü başına `count` ayrı (segment, ilçe); hafta sonu da sayılır, ardışık günler birbirini sürdürür."""
+# Keşif konumları (il, ilçe). İstanbul ile diğer iller dönüşümlü: günün 4 aramasının ikisi İstanbul, ikisi
+# Ankara/İzmir/Bursa olur. 25 konum, 9 segmentle aralarında asal: 225 ayrı birleşim.
+LOCATIONS = (
+    ("İstanbul", "Kadıköy"), ("Ankara", "Çankaya"), ("İstanbul", "Beşiktaş"), ("İzmir", "Konak"),
+    ("İstanbul", "Şişli"), ("Bursa", "Nilüfer"), ("İstanbul", "Üsküdar"), ("Ankara", "Keçiören"),
+    ("İstanbul", "Ataşehir"), ("İzmir", "Karşıyaka"), ("İstanbul", "Maltepe"), ("Bursa", "Osmangazi"),
+    ("İstanbul", "Bakırköy"), ("Ankara", "Yenimahalle"), ("İstanbul", "Fatih"), ("İzmir", "Bornova"),
+    ("İstanbul", "Beyoğlu"), ("Bursa", "Yıldırım"), ("İstanbul", "Sarıyer"), ("Ankara", "Etimesgut"),
+    ("İstanbul", "Kartal"), ("İzmir", "Buca"), ("İstanbul", "Pendik"), ("Bursa", "Mudanya"),
+    ("İstanbul", "Esenyurt"),
+)
+
+
+def daily_slices(day: date, count: int) -> list[tuple[str, str, str]]:
+    """Takvim günü başına `count` ayrı (segment, il, ilçe); hafta sonu da sayılır, ardışık günler birbirini sürdürür."""
     start = day.toordinal() * count
-    return [(SEGMENTS[index % len(SEGMENTS)], DISTRICTS[index % len(DISTRICTS)])
+    return [(SEGMENTS[index % len(SEGMENTS)], *LOCATIONS[index % len(LOCATIONS)])
             for index in range(start, start + count)]
 
 

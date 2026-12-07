@@ -179,21 +179,21 @@ def research(engine: Engine, company_id: int, now: datetime) -> dict[str, Any]:
     slices = sales_rules.daily_slices(local(now).date(), RESEARCH_SLICES)
     found = imported = 0
     report: list[dict[str, Any]] = []
-    for segment, district in slices:
+    for segment, city, district in slices:
         slice_found = slice_imported = 0
         for page in range(SEARCH_PAGES):
             with Session(engine) as db, db.begin():
                 lock_operations(db)
                 if not tools.reserve_quota(db, "serpapi"):
-                    report.append({"segment": segment, "district": district, "found": slice_found,
+                    report.append({"segment": segment, "city": city, "district": district, "found": slice_found,
                                    "imported": slice_imported, "quota": "exhausted"})
-                    return {"segment": slices[0][0], "district": slices[0][1], "found": found + slice_found,
+                    return {"segment": slices[0][0], "district": slices[0][2], "found": found + slice_found,
                             "imported": imported + slice_imported, "slices": report}
             try:
                 payload = tools._call("GET", tools.SERPAPI_URL, params={
-                    "engine": "google_maps", "type": "search", "q": f"{segment} {district}, İstanbul, Türkiye",
+                    "engine": "google_maps", "type": "search", "q": f"{segment} {district}, {city}, Türkiye",
                     "hl": "tr", "start": str(page * PAGE_SIZE), "api_key": cfg.key})
-                listings = parse_serpapi_maps(payload, "İstanbul", segment)
+                listings = parse_serpapi_maps(payload, city, segment)
             except (tools.FetchError, ValueError):
                 break
             listings = [item.model_copy(update={"district": district}) for item in listings]
@@ -205,8 +205,9 @@ def research(engine: Engine, company_id: int, now: datetime) -> dict[str, Any]:
                 break
         found += slice_found
         imported += slice_imported
-        report.append({"segment": segment, "district": district, "found": slice_found, "imported": slice_imported})
-    return {"segment": slices[0][0], "district": slices[0][1], "found": found, "imported": imported, "slices": report}
+        report.append({"segment": segment, "city": city, "district": district, "found": slice_found,
+                       "imported": slice_imported})
+    return {"segment": slices[0][0], "district": slices[0][2], "found": found, "imported": imported, "slices": report}
 
 
 # --- 10:00 e-posta zenginleştirme --------------------------------------------------------------

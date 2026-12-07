@@ -1,6 +1,17 @@
 # İlerleme
 
 
+7 Aralık 2026 SALES-GEO-01 yerel kabul: patron "kesif neden sadece kadıköy de istanbulun
+diger ilçeleri yok ankara izmir bursa da olsun" dedi. Canlı inceleme: kayıtlar yalnız
+Kadıköy değildi (Esenyurt 35, Sarıyer 33, Kadıköy 15 eski aktarım, Pendik 2); sorun
+keşfin az aramasıydı (SALES-BOOST-01 ile günde 4 dilim). Değişiklik:
+sales_rules.LOCATIONS 25 (il, ilçe): İstanbul 13 ilçe + Ankara (Çankaya, Keçiören,
+Yenimahalle, Etimesgut), İzmir (Konak, Karşıyaka, Bornova, Buca), Bursa (Nilüfer,
+Osmangazi, Yıldırım, Mudanya). İstanbul ve diğer iller dönüşümlü; her gün 2 İstanbul +
+2 diğer il dilimi; 9 segmentle 225 birleşim. Arama "{segment} {ilçe}, {il}, Türkiye",
+kayıtta city=il. Kota değişmedi (günde en çok 8 arama). tests/test_pipeline.py 87 geçti;
+Ruff/mypy temiz; tam takım 802 + 155 alt test geçti. Canlı kurulum patron onayı ve CI bekliyor.
+
 7 Aralık 2026 SALES-BOOST-01 canlı: patron "Canlıya alma. GitHub'da onaylı paket işi
 başlatılacak; tam test takımı orada çalışacak. Testler geçerse Oracle sunucusuna kurulum
 yapılacak. Bu sürüm WhatsApp kodunu da içeriyor ama o özellik kapalı kalacak." dedi.

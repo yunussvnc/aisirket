@@ -391,11 +391,26 @@ def test_enrichment_firecrawl_fallback_respects_daily_limit(env, fetcher, monkey
 
 def test_daily_slices_are_distinct_continue_across_days_and_match_demo_segments():
     monday, tuesday = sales_rules.daily_slices(date(2026, 12, 7), 4), sales_rules.daily_slices(date(2026, 12, 8), 4)
-    assert len(set(monday)) == 4 and len({segment for segment, _ in monday}) == 4
+    assert len(set(monday)) == 4 and len({segment for segment, *_ in monday}) == 4
     assert not set(monday) & set(tuesday)
     assert sales_rules.daily_slices(date(2026, 12, 5), 4) != sales_rules.daily_slices(date(2026, 12, 6), 4)  # hafta sonu da döner
     assert {"Kafe", "Restoran", "Butik otel", "Pilates stüdyosu", "Mimarlık ofisi"} <= set(sales_rules.SEGMENTS)
     assert "Toptancı" not in sales_rules.SEGMENTS
+
+
+def test_discovery_locations_cover_istanbul_ankara_izmir_bursa_and_every_combination():
+    cities = {city for city, _ in sales_rules.LOCATIONS}
+    assert cities == {"İstanbul", "Ankara", "İzmir", "Bursa"}
+    assert len(set(sales_rules.LOCATIONS)) == len(sales_rules.LOCATIONS)
+    day, seen = date(2026, 12, 7), set()
+    combos = len(sales_rules.SEGMENTS) * len(sales_rules.LOCATIONS)
+    while len(seen) < combos and day < date(2026, 12, 7) + timedelta(days=combos):
+        today = sales_rules.daily_slices(day, 4)
+        cities_today = [city for _, city, _ in today]
+        assert "İstanbul" in cities_today and set(cities_today) - {"İstanbul"}  # her gün İstanbul ve başka il
+        seen.update(today)
+        day += timedelta(days=1)
+    assert len(seen) == combos  # 225 birleşimin hepsi sırayla gelir
 
 
 def test_research_searches_each_daily_slice_and_stores_district(env, monkeypatch):
@@ -414,11 +429,12 @@ def test_research_searches_each_daily_slice_and_stores_district(env, monkeypatch
     result = pipeline.research(engine, company, WED_NOON)
     slices = sales_rules.daily_slices(date(2026, 12, 2), pipeline.RESEARCH_SLICES)
     assert result["imported"] == pipeline.RESEARCH_SLICES == len(seen)  # tek sonuçlu sayfa: dilim başına bir arama
-    assert [(s["segment"], s["district"]) for s in result["slices"]] == slices
-    for params, (segment, district) in zip(seen, slices):
-        assert segment in params["q"] and district in params["q"]
+    assert [(s["segment"], s["city"], s["district"]) for s in result["slices"]] == slices
+    for params, (segment, city, district) in zip(seen, slices):
+        assert params["q"] == f"{segment} {district}, {city}, Türkiye"
     with Session(engine) as db:
-        assert set(db.scalars(select(Business.data["district"].as_string()))) == {d for _, d in slices}
+        assert set(db.scalars(select(Business.data["district"].as_string()))) == {d for _, _, d in slices}
+        assert set(db.scalars(select(Business.data["city"].as_string()))) == {c for _, c, _ in slices}
 
 
 def test_research_stops_when_daily_quota_is_spent(env, monkeypatch):
