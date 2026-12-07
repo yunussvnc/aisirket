@@ -11,7 +11,7 @@ X-Robots-Tag) ve /ornekler bağlantısız; sektörler indekslenebilir, og:image 
 temizlendi; 8 salon görseli Pexels'ten yenilendi (credits.json 50 kayıt). Kontrol: lint 0,
 build başarılı; standalone sunucuda 390x844 ve 1440x900 headless Chrome'da 6 sayfa konsol
 hatasız, yatay taşma yok, /ornekler kartları görünür, ?demo formu doldurur. Canlı iletişim
-formunda Gmail SMTP ayarları tanımlı; uçtan uca gelen kutusu teslimi doğrulanmadı.
+formunda Gmail SMTP ayarları tanımlı; patron 8 Aralık'ta canlı formu test etti, "formu test ettim mail geldi" dedi: uçtan uca teslim doğrulandı.
 Canlı: e084eaf 8 Aralık 01:15'te butikai.online'a kuruldu (git archive paketi SHA256 doğrulandı, uzak build, website healthy, restarts=0; önceki sürüm db16278 geri dönüş için duruyor). Dışarıdan: /, /ornekler, /ornekler/sektor-kafe, /ornekler/sibel-la, /contact?demo=sektor-kafe, /services, /sitemap.xml 200; salon X-Robots-Tag noindex, sektör demosunda yok; /ornekler Tane Kahve gösteriyor.
 
 7 Aralık 2026 SALES-GEO-01 yerel kabul: patron "kesif neden sadece kadıköy de istanbulun
