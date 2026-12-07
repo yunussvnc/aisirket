@@ -17,7 +17,7 @@ export const siteConfig = {
   legalLastUpdated: "2026-12-04",
 } as const;
 
-export type ServiceStatus = "available" | "development" | "soon";
+export type ServiceStatus = "available" | "demo" | "development" | "soon";
 
 /** Service availability. Change a status here when a service goes live. */
 export const serviceStatus: Record<string, ServiceStatus> = {

@@ -1,6 +1,17 @@
 # Devam noktası
 
 
+8 Aralık 2026 SERVICE-DEMOS-01 Faz 0 (kısmi; vitrin demoları sürüyor): patron "vitrin
+demosu, yeni rozet, 4 ajan olsun" dedi. Ortak iskelet: /hizmetler/[slug] (8 statik
+sayfa, generateStaticParams; bilinmeyen slug proxy.ts ile gerçek HTTP 404),
+src/content/demos/types.ts (chat/steps/board kalıpları, TR/EN metin aynı dosyada) ve 8
+yer tutucu senaryo; src/components/demo/ (DemoShell, PhoneFrame, ChatThread,
+ScenarioPicker, LeadCard, StepTimeline, StageBoard; aria-live, klavye, reduced-motion);
+ContactForm ?demo=hizmet-<slug> (sektor-* korunur); ServiceGrid kartları demo sayfasına
+bağlı; ServiceStatus "demo" (Demo hazır / Live demo), henüz hiçbir karta uygulanmadı.
+Ajan uygulaması + Carbon denetimi; Opus kontrolü: lint 0, build başarılı (8 /hizmetler
+sayfası ○, Proxy). Faz 1 (4 paralel ajan) sırada; canlıya alma yok.
+
 8 Aralık 2026 SITE-POLISH-01 yerel kabul: patron Neon'un 5 aşamalı site planını onayladı
 ("evet kontrol et ve canlıya al"). /ornekler kartları opaklık sarmalayıcısı olmadan açılır
 (Reveal güvenli görünürlük); 6 sektör demosu kurgu markalı (Tane Kahve, Lodos Mutfak, Kıyı

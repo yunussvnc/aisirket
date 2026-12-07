@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Mail, Send } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { getServiceDemo } from "@/content/demos";
 import { useLanguage } from "@/i18n/language-context";
 
 const DEMO_LABELS: Record<string, { tr: string; en: string }> = {
@@ -41,14 +42,27 @@ export function ContactForm() {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const demoInfo = demoSlug ? DEMO_LABELS[demoSlug] : undefined;
+  const sectorDemo = demoSlug ? DEMO_LABELS[demoSlug] : undefined;
+  const serviceDemo = demoSlug.startsWith("hizmet-")
+    ? getServiceDemo(demoSlug.slice("hizmet-".length))
+    : null;
   const webTopic = t.contact.form.topics.find((x) => /web/i.test(x)) || t.contact.form.topics[0];
-  const selectedTopic = topic || (demoInfo ? webTopic : t.contact.form.topics[0]);
-  const defaultDemoMessage = demoInfo
+  const serviceTopic = serviceDemo ? serviceDemo.title[locale] : undefined;
+  const topicOptions =
+    serviceTopic && !t.contact.form.topics.includes(serviceTopic)
+      ? [serviceTopic, ...t.contact.form.topics]
+      : t.contact.form.topics;
+  const selectedTopic =
+    topic || serviceTopic || (sectorDemo ? webTopic : t.contact.form.topics[0]);
+  const defaultDemoMessage = serviceDemo
     ? locale === "en"
-      ? `Hello, I explored the ${demoInfo.en} demo and would like to discuss a similar website for our business.`
-      : `Merhaba, ${demoInfo.tr} örnek tasarımını inceledim. İşletmemiz için benzer bir web sitesi hakkında görüşmek istiyorum.`
-    : "";
+      ? `Hello, I explored the ${serviceDemo.title.en} demo. I would like to discuss it for our business.`
+      : `Merhaba, ${serviceDemo.title.tr} demosunu inceledim. İşletmemiz için konuşmak isterim.`
+    : sectorDemo
+      ? locale === "en"
+        ? `Hello, I explored the ${sectorDemo.en} demo and would like to discuss a similar website for our business.`
+        : `Merhaba, ${sectorDemo.tr} örnek tasarımını inceledim. İşletmemiz için benzer bir web sitesi hakkında görüşmek istiyorum.`
+      : "";
   const effectiveMessage = messageEdited ? message : message || defaultDemoMessage;
 
   function validate(): FieldErrors {
@@ -215,7 +229,7 @@ export function ContactForm() {
             onChange={(e) => setTopic(e.target.value)}
             className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#100d0b] px-3.5 py-2.5 text-sm text-white focus:border-teal-400 focus:outline-none"
           >
-            {t.contact.form.topics.map((opt) => (
+            {topicOptions.map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
               </option>

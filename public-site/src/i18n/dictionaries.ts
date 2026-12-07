@@ -14,6 +14,7 @@ const tr = {
   },
   status: {
     available: "Aktif",
+    demo: "Demo hazır",
     development: "Geliştirme Aşamasında",
     soon: "Yakında",
   },
@@ -344,6 +345,7 @@ const en: Dictionary = {
   },
   status: {
     available: "Available",
+    demo: "Live demo",
     development: "In Development",
     soon: "Coming Soon",
   },
