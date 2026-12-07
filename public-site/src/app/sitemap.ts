@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
+import { SERVICE_DEMO_SLUGS } from "@/content/demos/types";
 
 const ROUTES = [
   "",
@@ -14,10 +15,24 @@ const ROUTES = [
 ] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ROUTES.map((route) => ({
+  const baseEntries: MetadataRoute.Sitemap = ROUTES.map((route) => ({
     url: `${siteConfig.url}${route}`,
     lastModified: siteConfig.legalLastUpdated,
     changeFrequency: route === "" ? "weekly" : "monthly",
-    priority: route === "" ? 1 : route === "/ai-company-os" || route === "/services" || route === "/ornekler" ? 0.9 : 0.7,
+    priority:
+      route === ""
+        ? 1
+        : route === "/ai-company-os" || route === "/services" || route === "/ornekler"
+          ? 0.9
+          : 0.7,
   }));
+
+  const demoEntries: MetadataRoute.Sitemap = SERVICE_DEMO_SLUGS.map((slug) => ({
+    url: `${siteConfig.url}/hizmetler/${slug}`,
+    lastModified: siteConfig.legalLastUpdated,
+    changeFrequency: "monthly",
+    priority: 0.85,
+  }));
+
+  return [...baseEntries, ...demoEntries];
 }

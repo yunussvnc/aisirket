@@ -1,6 +1,8 @@
 # İlerleme
 
 
+8 Aralık 2026 SERVICE-DEMOS-01 yerel kabul (tested; canlı kurulum patron onayı bekliyor): 8 hizmet vitrin demosu (/hizmetler/<slug>: whatsapp-temsilci, instagram-dm, randevu, crm, sosyal-medya, is-surecleri, ai-ajanlar, cagri-merkezi) 4 paralel Faz 1 ajanı ve Faz 2 birleştirme/Opus rötuşlarıyla tamamlandı. Yalnız 6 kurgu marka, TR/EN metinler, fiyat/indirim/garanti/teşhis yasağı, sitemap.ts eklemesi, mutlak og:image metadata ve 8 hizmette "Demo hazır" / "Live demo" rozeti (Web Sitesi Geliştirme "Aktif" kaldı) uygulandı. Doğrulama: npm --prefix public-site run lint 0 hata/uyarı; npm --prefix public-site run build EXIT 0 (25/25 statik sayfa, 8 /hizmetler/<slug> + Proxy); yasak kelime taraması 0; standalone sunucuda (kopyalar sonrası silindi) /hizmetler/olmayan-sayfa HTTP 404, 8 sayfa x 3 boyut (390x844, 1280x720, 1440x900) 0 konsol hatası / 0 yatay taşma / 0 dış domain isteği, 8/8 E2E etkileşim, 6/6 serbest yazı testi, 8/8 /contact?demo=hizmet-<slug> konu+mesaj, klavye Tab odaklanması, TR/EN /services rozetleri ve 26 ekran görüntüsü (artifacts/service-demos/faz2/) geçti. Carbon GO + Opus GO; canlı dağıtım YAPILMADI.
+
 8 Aralık 2026 SERVICE-DEMOS-01 Faz 0 (kısmi; vitrin demoları sürüyor): patron "vitrin
 demosu, yeni rozet, 4 ajan olsun" dedi. Ortak iskelet: /hizmetler/[slug] (8 statik
 sayfa, generateStaticParams; bilinmeyen slug proxy.ts ile gerçek HTTP 404),

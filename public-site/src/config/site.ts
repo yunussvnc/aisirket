@@ -21,15 +21,15 @@ export type ServiceStatus = "available" | "demo" | "development" | "soon";
 
 /** Service availability. Change a status here when a service goes live. */
 export const serviceStatus: Record<string, ServiceStatus> = {
-  whatsapp: "development",
-  instagram: "development",
-  callcenter: "soon",
-  crm: "development",
-  appointments: "development",
+  whatsapp: "demo",
+  instagram: "demo",
+  callcenter: "demo",
+  crm: "demo",
+  appointments: "demo",
   web: "available",
-  social: "soon",
-  process: "development",
-  agents: "development",
+  social: "demo",
+  process: "demo",
+  agents: "demo",
 };
 
 export const navRoutes = [
