@@ -1,6 +1,19 @@
 # İlerleme
 
 
+7 Aralık 2026 SALES-BOOST-01 canlı: patron "Canlıya alma. GitHub'da onaylı paket işi
+başlatılacak; tam test takımı orada çalışacak. Testler geçerse Oracle sunucusuna kurulum
+yapılacak. Bu sürüm WhatsApp kodunu da içeriyor ama o özellik kapalı kalacak." dedi.
+CI run 47787336380 (b0889ff; test, arm64, approve-oracle) başarılı; onaylı paket
+SHA256SUMS ile doğrulandı ve oracle-windows.ps1 -Mode Upgrade ile kuruldu (12:25).
+Yeni veritabanı aisirket_r_b0889ff49322_1796635529, alembic 0025, whatsapp_messages
+boş; web/worker/proxy sağlıklı, /health 200. Env: WHATSAPP_ENABLED=0,
+WHATSAPP_SEND_ENABLED=0, SALES_AUTO_SEND_ENABLED=0, SERPAPI_DAILY_LIMIT=15 (değişmedi;
+kod günde en çok 8 arama yapar). Worker yeni kodu çalıştırıyor (RESEARCH_SLICES=4).
+Bugünkü keşif sabah eski kodla çalıştı (Diş kliniği/Esenyurt, 35 kayıt); ilk 4 dilimli
+keşif 8 Aralık 09:00 İstanbul. Önceki imaj ve veritabanı geri dönüş için saklandı.
+WhatsApp Cloud API canlı kullanımı işletme doğrulaması (vergi levhası) bekliyor.
+
 7 Aralık 2026 SALES-BOOST-01 yerel kabul: patron "mesajları daha düzenli yazsın,
 karşı tarafı ikna edecek şekilde, örneklerimiz de hazır; yeni yerler bulmuyor, sistem
 7/24 aktif çalışmıyor" dedi. Canlı inceleme: keşif günde tek segment+ilçe, en çok 2
