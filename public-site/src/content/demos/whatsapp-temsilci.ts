@@ -49,7 +49,7 @@ export const whatsappTemsilciDemo: ServiceDemoScenario = {
   },
   initialSummary: {
     eyebrow: { tr: "Otomasyon durumu", en: "Automation status" },
-    title: { tr: "WhatsApp hattı aktif", en: "WhatsApp line active" },
+    title: { tr: "Asistan devrede (simülasyon)", en: "Assistant on duty (simulation)" },
     body: {
       tr: "Standart sorular bilgi tabanından yanıtlanır; rezervasyonlar sınıflandırılır, fiyat ve özel etkinlikler ekibe devredilir.",
       en: "Standard questions are answered from the knowledge base; bookings are classified, and pricing or private events are handed to the team.",
@@ -373,7 +373,6 @@ export const whatsappTemsilciDemo: ServiceDemoScenario = {
           "doğum günü",
           "kutlama",
           "grup",
-          "kişilik",
           "toplu",
           "price",
           "pricing",
@@ -531,6 +530,8 @@ export const whatsappTemsilciDemo: ServiceDemoScenario = {
           "ayır",
           "bahçe",
           "yer ayır",
+          "kişilik",
+          "yer var mı",
           "reservation",
           "book",
           "table",

@@ -32,12 +32,8 @@ export function ServicesClient() {
             <span>{t.servicesPage.legend.available}</span>
           </span>
           <span className="inline-flex items-center gap-2">
-            <StatusBadge status="development" />
-            <span>{t.servicesPage.legend.development}</span>
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <StatusBadge status="soon" />
-            <span>{t.servicesPage.legend.soon}</span>
+            <StatusBadge status="demo" />
+            <span>{t.servicesPage.legend.demo}</span>
           </span>
         </div>
       </Reveal>

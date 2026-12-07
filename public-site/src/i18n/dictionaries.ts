@@ -300,6 +300,7 @@ const tr = {
       available: "Şu anda proje olarak sunulmaktadır.",
       development: "Geliştirilmektedir; henüz genel kullanıma açık değildir.",
       soon: "Planlanmaktadır.",
+      demo: "Örnek simülasyonu incelenebilir; işletmenize kurulumu birlikte planlanır.",
     },
   },
   aboutPage: {
@@ -631,6 +632,7 @@ const en: Dictionary = {
       available: "Currently offered as a project.",
       development: "Being built; not yet generally available.",
       soon: "Planned.",
+      demo: "Try the simulated demo; setup for your business is planned together.",
     },
   },
   aboutPage: {

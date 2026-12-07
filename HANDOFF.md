@@ -3,6 +3,8 @@
 
 8 Aralık 2026 SERVICE-DEMOS-01 yerel kabul (tested; canlı kurulum patron onayı bekliyor): 8 hizmet vitrin demosu (/hizmetler/<slug>: whatsapp-temsilci, instagram-dm, randevu, crm, sosyal-medya, is-surecleri, ai-ajanlar, cagri-merkezi) tamamlandı ve sitemap.ts + "demo" rozetleriyle (Web Sitesi Geliştirme "available" kaldı) birleştirildi. Kontrol: eslint 0 hata/uyarı, next build EXIT 0 (25/25 statik, 8 /hizmetler/<slug> + Proxy), yasak kelime 0, standalone sunucuda (geçici kopyalar temizlendi) /hizmetler/olmayan-sayfa HTTP 404, 8 sayfa x 3 boyut 0 konsol hatası / 0 yatay taşma / 0 dış istek, 8/8 E2E, 6/6 serbest yazı testi, 8/8 /contact?demo=hizmet-<slug>, Tab odaklanması ve 26 ekran görüntüsü (artifacts/service-demos/faz2/) geçti. Carbon GO + Opus GO; canlıya (butikai.online) kurulum patron onayı bekliyor.
 
+8 Aralık 2026 SERVICE-DEMOS-01 Opus Faz 2 kontrolü: 253f36f incelendi. Serbest yazı denemesiyle "yarın 4 kişilik masa" etkinlik devrine düşüyordu; "kişilik" rezervasyon kuralına taşındı, "yer var mı" eklendi (4 kişilik masa, 2 kişilik yer, doğum günü 20 kişi, vegan doğru kurala gidiyor). /services durum açıklamasına "Demo hazır" eklendi (kullanılmayan Geliştirme/Yakında çıkarıldı); WhatsApp demosundaki "WhatsApp hattı aktif" yanıltıcı metni "Asistan devrede (simülasyon)" oldu. Lint 0, build 25/25. Canlı kurulum patron onayı bekliyor.
+
 8 Aralık 2026 SERVICE-DEMOS-01 Faz 0 (kısmi; vitrin demoları sürüyor): patron "vitrin
 demosu, yeni rozet, 4 ajan olsun" dedi. Ortak iskelet: /hizmetler/[slug] (8 statik
 sayfa, generateStaticParams; bilinmeyen slug proxy.ts ile gerçek HTTP 404),
