@@ -10,7 +10,7 @@ Yenimahalle, Etimesgut), İzmir (Konak, Karşıyaka, Bornova, Buca), Bursa (Nil�
 Osmangazi, Yıldırım, Mudanya). İstanbul ve diğer iller dönüşümlü; her gün 2 İstanbul +
 2 diğer il dilimi; 9 segmentle 225 birleşim. Arama "{segment} {ilçe}, {il}, Türkiye",
 kayıtta city=il. Kota değişmedi (günde en çok 8 arama). tests/test_pipeline.py 87 geçti;
-Ruff/mypy temiz; tam takım 802 + 155 alt test geçti. Canlı kurulum patron onayı ve CI bekliyor.
+Ruff/mypy temiz; tam takım 802 + 155 alt test geçti. Patron "evet kur canlıya al" dedi: CI 47925288574 (68a1efe; test, arm64, approve-oracle) başarılı, paket SHA256SUMS ile doğrulandı ve 8 Aralık 00:52'de Oracle'a kuruldu. DB aisirket_r_68a1efe775f8_1796680328, alembic 0025, /health 200, worker LOCATIONS=25; WhatsApp kapalı, SERPAPI_DAILY_LIMIT=15 değişmedi. İlk çok şehirli keşif 8 Aralık 09:00 (Güzellik salonu/Keçiören, Restoran/Ataşehir, Pilates/Karşıyaka, Kuaför/Maltepe).
 
 7 Aralık 2026 SALES-BOOST-01 canlı: patron "Canlıya alma. GitHub'da onaylı paket işi
 başlatılacak; tam test takımı orada çalışacak. Testler geçerse Oracle sunucusuna kurulum
