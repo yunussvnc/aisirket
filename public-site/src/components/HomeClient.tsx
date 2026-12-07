@@ -28,7 +28,9 @@ const SECTOR_OF_FILE: [string, SectorKey][] = [
 ];
 
 const usedFiles = new Set(ALL_SCENES.map((s) => s.file));
-const usedCredits = credits.filter((c) => usedFiles.has(c.file));
+const usedCredits = credits.filter((c) => usedFiles.has(c.file)).filter(
+  (c, idx, arr) => arr.findIndex((x) => x.photographer === c.photographer) === idx
+);
 
 const delay = (s: number): CSSProperties => ({ transitionDelay: `${s}s` });
 
@@ -96,9 +98,17 @@ export function HomeClient() {
   // The showcase changes on its own while it is on screen, until the visitor picks or pauses.
   useEffect(() => {
     if (chapter !== SHOWCASE_CHAPTER || !isAutoplay) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mq.matches) return;
     const id = window.setInterval(() => setPicked((p) => (p + 1) % SHOWCASE.length), AUTOPLAY_MS);
-    return () => window.clearInterval(id);
+    const onChange = () => {
+      if (mq.matches) window.clearInterval(id);
+    };
+    mq.addEventListener("change", onChange);
+    return () => {
+      window.clearInterval(id);
+      mq.removeEventListener("change", onChange);
+    };
   }, [chapter, isAutoplay]);
 
   const sceneIndex = Math.max(0, ALL_SCENES.findIndex((s) => s.file === sceneFile));
@@ -126,7 +136,7 @@ export function HomeClient() {
           {h.sceneLabel} · <b>{h.showcase.sectors[sector]}</b> · {h.transitions[scene.transition]}
         </span>
       </p>
-      <nav className="chapter-index" aria-label={h.showcase.eyebrow}>
+      <nav className="chapter-index" aria-label={t.nav.menu}>
         {h.chapters.map((label, i) => (
           <button
             key={CHAPTER_IDS[i]}
@@ -171,13 +181,10 @@ export function HomeClient() {
             {h.secondary}
           </Link>
         </div>
-        <p className="rise mt-6 max-w-xl text-xs text-[var(--ink-faint)]" style={delay(0.8)}>
-          {t.hero.note}
-        </p>
       </Chapter>
 
       {/* 2. Showcase: every sector enters with its own motion */}
-      <Chapter index={1} scene={SHOWCASE[picked].scene.file}>
+      <Chapter index={1} scene={SHOWCASE[picked].scene.file} className="py-20 pb-28 sm:py-24">
         <div className="max-w-xl">
           <p className={eyebrowCls}>{h.showcase.eyebrow}</p>
           <h2 data-words className={h2Cls}>
@@ -186,7 +193,7 @@ export function HomeClient() {
           <p className={leadCls} style={delay(0.4)}>
             {h.showcase.lead}
           </p>
-          <div className="rise mt-8" style={delay(0.5)} role="group" aria-label={h.showcase.eyebrow}>
+          <div className="rise mt-6" style={delay(0.5)} role="group" aria-label={h.showcase.eyebrow}>
             {SHOWCASE.map(({ key, scene: s }, i) => (
               <button
                 key={key}
@@ -327,9 +334,9 @@ export function HomeClient() {
               {t.contact.lead}
             </p>
             <div className="rise mt-10" style={delay(0.5)}>
-              <h3 className="text-[11px] font-semibold tracking-[0.18em] text-[var(--ink-faint)] uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--ink-faint)] uppercase">
                 {t.faq.title}
-              </h3>
+              </p>
               <div className="mt-4">
                 <FaqAccordion />
               </div>

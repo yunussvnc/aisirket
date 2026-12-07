@@ -4,15 +4,15 @@ import type { ServiceStatus } from "@/config/site";
 import { useLanguage } from "@/i18n/language-context";
 
 const styles: Record<ServiceStatus, string> = {
-  available: "border-teal-400/35 bg-teal-400/12 text-teal-200",
-  development: "border-violet-400/35 bg-violet-500/15 text-violet-200",
-  soon: "border-sky-400/30 bg-sky-500/12 text-sky-200",
+  available: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
+  development: "border-white/15 bg-white/[0.04] text-[var(--ink-soft)]",
+  soon: "border-white/10 bg-white/[0.03] text-[var(--ink-faint)]",
 };
 
 const dots: Record<ServiceStatus, string> = {
-  available: "bg-teal-400",
-  development: "bg-violet-400",
-  soon: "bg-sky-400",
+  available: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]",
+  development: "bg-[var(--accent-2)]/70",
+  soon: "bg-white/35",
 };
 
 export function StatusBadge({ status }: { status: ServiceStatus }) {

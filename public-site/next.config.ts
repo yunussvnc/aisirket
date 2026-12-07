@@ -10,6 +10,22 @@ const securityHeaders = [
   },
 ];
 
+// Unlisted real-business salon proposals: must NEVER be indexed by search engines.
+const UNLISTED_SALON_SLUGS = [
+  "sibel-la",
+  "kozyatagi-guzellik",
+  "asia-kadikoy",
+  "trend-beauty",
+  "blue-white",
+  "lavinia-beauty",
+  "lune-acibadem",
+  "elisa-world",
+  "calista",
+  "catmosfer",
+];
+
+const NOINDEX_HEADER = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -29,11 +45,11 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
-      {
-        // Previews are demos and unlisted salon proposals: never in search results.
-        source: "/ornekler/:path+",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
-      },
+      // Only the 10 unlisted real-salon proposals stay noindex; the 6 fictional sector demos are indexable.
+      ...UNLISTED_SALON_SLUGS.flatMap((slug) => [
+        { source: `/ornekler/${slug}`, headers: NOINDEX_HEADER },
+        { source: `/ornekler/${slug}/:path*`, headers: NOINDEX_HEADER },
+      ]),
     ];
   },
   // Static previews exported by scripts/export_examples.py live in public/ornekler/<slug>/index.html.

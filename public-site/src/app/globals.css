@@ -52,8 +52,9 @@
   --ink-faint: rgba(244, 239, 232, 0.56);
   --line: rgba(244, 239, 232, 0.18);
   --accent: #f0a57a;
-  --surface-glass: rgba(21, 17, 15, 0.64);
-  --border-subtle: rgba(244, 239, 232, 0.13);
+  --accent-2: #d79f93;
+  --surface-glass: rgba(21, 17, 15, 0.78);
+  --border-subtle: rgba(244, 239, 232, 0.12);
 }
 
 /*
@@ -70,7 +71,6 @@
   --color-cyan-300: #f6bf9c;
   --color-cyan-400: #f0a57a;
   --color-cyan-500: #d98a5e;
-  --color-emerald-500: #d98a5e;
   --color-violet-200: #f1d6d0;
   --color-violet-300: #e6bcb2;
   --color-violet-400: #d79f93;
@@ -137,71 +137,9 @@ h2 em,
   letter-spacing: -0.01em;
 }
 
-.glass-card {
+.editorial-panel {
   background: var(--surface-glass);
   border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(16px) saturate(1.1);
-  -webkit-backdrop-filter: blur(16px) saturate(1.1);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
-    0 18px 42px -18px rgba(0, 0, 0, 0.65);
-}
-
-.glass-card-hover {
-  transition:
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.35s ease,
-    box-shadow 0.35s ease;
-}
-
-.glass-card-hover:hover {
-  transform: translateY(-3px);
-  border-color: rgba(240, 165, 122, 0.4);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
-    0 22px 48px -18px rgba(240, 165, 122, 0.22);
-}
-
-.text-gradient {
-  background: linear-gradient(115deg, #f4efe8 20%, #f6bf9c 60%, #e6bcb2 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.bg-grid-pattern {
-  background-image:
-    linear-gradient(to right, rgba(244, 239, 232, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(244, 239, 232, 0.05) 1px, transparent 1px);
-  background-size: 56px 56px;
-}
-
-@keyframes driftSlow {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(24px, -18px, 0) scale(1.06);
-  }
-}
-
-@keyframes driftAlt {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-22px, 16px, 0) scale(1.05);
-  }
-}
-
-.animate-drift-slow {
-  animation: driftSlow 16s ease-in-out infinite;
-}
-
-.animate-drift-alt {
-  animation: driftAlt 20s ease-in-out infinite;
 }
 
 :focus-visible {
@@ -227,8 +165,8 @@ h2 em,
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(13, 11, 10, 0.6) 0%, rgba(13, 11, 10, 0.1) 26%, rgba(13, 11, 10, 0.14) 58%, rgba(13, 11, 10, 0.8) 100%),
-    linear-gradient(90deg, rgba(13, 11, 10, 0.66) 0%, rgba(13, 11, 10, 0) 64%);
+    linear-gradient(180deg, rgba(13, 11, 10, 0.68) 0%, rgba(13, 11, 10, 0.22) 28%, rgba(13, 11, 10, 0.28) 58%, rgba(13, 11, 10, 0.86) 100%),
+    linear-gradient(90deg, rgba(13, 11, 10, 0.78) 0%, rgba(13, 11, 10, 0.28) 48%, rgba(13, 11, 10, 0.08) 100%);
 }
 .stage-dim {
   position: absolute;

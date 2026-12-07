@@ -11,24 +11,24 @@ export function AboutClient() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-24">
       <Reveal>
-        <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--accent)] uppercase">
           {t.about.eyebrow}
         </p>
-        <h1 className="mt-2 text-4xl font-bold text-white sm:text-5xl">
-          <span className="text-gradient">{t.about.title}</span>
+        <h1 className="mt-4 max-w-3xl text-[clamp(2.2rem,5.2vw,4.2rem)] leading-[1.02] font-semibold text-[var(--ink)]">
+          {t.about.title}
         </h1>
-        <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-200">
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-[var(--ink-soft)] sm:text-lg">
           {t.about.lead}
         </p>
       </Reveal>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-3">
         {t.about.facts.map((fact) => (
-          <div key={fact.label} className="glass-card rounded-2xl p-5">
-            <p className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
+          <div key={fact.label} className="editorial-panel rounded-2xl p-5">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-[var(--ink-faint)] uppercase">
               {fact.label}
             </p>
-            <p className="mt-1.5 text-base font-semibold text-white">
+            <p className="mt-1.5 text-base font-semibold text-[var(--ink)]">
               {fact.value}
             </p>
           </div>
@@ -45,9 +45,9 @@ export function AboutClient() {
         <div className="grid gap-5 md:grid-cols-3">
           {t.about.values.map((val, i) => (
             <Reveal key={val.title} delay={i * 0.06}>
-              <div className="glass-card h-full rounded-2xl p-6">
-                <h2 className="text-lg font-semibold text-white">{val.title}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              <div className="editorial-panel h-full rounded-2xl p-6">
+                <h2 className="text-lg font-semibold text-[var(--ink)]">{val.title}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">
                   {val.desc}
                 </p>
               </div>

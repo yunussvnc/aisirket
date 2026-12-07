@@ -13,13 +13,13 @@ export function ServicesClient() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
       <Reveal>
-        <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--accent)] uppercase">
           {t.services.eyebrow}
         </p>
-        <h1 className="mt-2 text-4xl font-bold text-white sm:text-5xl">
-          <span className="text-gradient">{t.servicesPage.title}</span>
+        <h1 className="mt-4 max-w-3xl text-[clamp(2.2rem,5.2vw,4.2rem)] leading-[1.02] font-semibold text-[var(--ink)]">
+          {t.servicesPage.title}
         </h1>
-        <p className="mt-4 max-w-3xl text-base leading-relaxed text-slate-300 sm:text-lg">
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-[var(--ink-soft)] sm:text-lg">
           {t.servicesPage.lead}
         </p>
 
@@ -47,10 +47,10 @@ export function ServicesClient() {
       </div>
 
       <Reveal className="mt-16">
-        <div className="glass-card flex flex-col items-start justify-between gap-6 rounded-3xl p-8 sm:flex-row sm:items-center">
+        <div className="editorial-panel flex flex-col items-start justify-between gap-6 rounded-2xl p-8 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-2xl font-bold text-white">{t.contact.title}</h2>
-            <p className="mt-2 text-sm text-slate-300">{t.contact.lead}</p>
+            <h2 className="text-2xl font-semibold text-[var(--ink)]">{t.contact.title}</h2>
+            <p className="mt-2 text-sm text-[var(--ink-soft)]">{t.contact.lead}</p>
           </div>
           <Link
             href="/contact"

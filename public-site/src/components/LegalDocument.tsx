@@ -29,11 +29,11 @@ export function LegalDocument({ tr, en }: LegalDocumentProps) {
   return (
     <article className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-24">
       <header className="border-b border-white/10 pb-8">
-        <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--accent)] uppercase">
           {siteConfig.name} · {t.footer.legal}
         </p>
-        <h1 className="mt-2 text-3xl font-bold text-white sm:text-5xl">
-          <span className="text-gradient">{doc.title}</span>
+        <h1 className="mt-4 text-[clamp(2rem,4.6vw,3.4rem)] leading-[1.05] font-semibold text-[var(--ink)]">
+          {doc.title}
         </h1>
         <p className="mt-3 text-xs text-slate-400">
           {t.legal.lastUpdated}: {siteConfig.legalLastUpdated}
@@ -47,7 +47,7 @@ export function LegalDocument({ tr, en }: LegalDocumentProps) {
         {doc.sections.map((section) => (
           <section
             key={section.heading}
-            className="glass-card rounded-2xl p-6 sm:p-7"
+            className="editorial-panel rounded-2xl p-6 sm:p-7"
           >
             <h2 className="text-xl font-semibold text-white">
               {section.heading}

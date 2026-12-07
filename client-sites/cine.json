@@ -58,7 +58,7 @@
    "align": "split",
    "h1": "Bakımına yeni bir *bakış.*",
    "mood_title": "Net çizgiler, *parlak* bir sonuç.",
-   "mood_lead": "Trend beauty için güncel, düzenli ve açık bir bakım deneyimi önerisi.",
+   "mood_lead": "Güncel uygulamalar, düzenli bir akış ve cildinize özen gösteren açık bir bakım deneyimi.",
    "dense": true
   },
   "blue-white": {
@@ -71,7 +71,7 @@
    "align": "center",
    "h1": "Günün içinde *sakin* bir alan.",
    "mood_title": "Beyaz havlular, *serin* bir ışık.",
-   "mood_lead": "Blue white için sade, ferah ve temiz bir salon atmosferi önerisi.",
+   "mood_lead": "Sade çizgiler, ferah bir salon atmosferi ve günün ortasında dinlendiren temiz bir bakım saati.",
    "dense": true
   },
   "lavinia-beauty": {
@@ -84,7 +84,7 @@
    "align": "split",
    "h1": "Küçük bir mola. *Sana* ait.",
    "mood_title": "Bir fincan çay kadar *kısa,* bir gün kadar iyi.",
-   "mood_lead": "Lavinia Beauty için ajandanızın arasında kalan sakin bir bakım molası önerisi."
+   "mood_lead": "Yoğun ajandanızın arasında kendinize ayırdığınız sakin ve yenileyici bir bakım molası."
   },
   "lune-acibadem": {
    "transition": "iris",
@@ -96,7 +96,7 @@
    "align": "center",
    "h1": "Bir dokunuşla *kendine* dön.",
    "mood_title": "Kuaför, güzellik ve *spa* aynı çatı altında.",
-   "mood_lead": "Lune için gece kadar sakin, ay ışığı kadar yumuşak bir bakım akışı önerisi."
+   "mood_lead": "Gece kadar sakin, ay ışığı kadar yumuşak bir ritimde kuaför, güzellik ve spa bakımı."
   },
   "elisa-world": {
    "transition": "silk-r",
@@ -108,7 +108,7 @@
    "align": "right",
    "h1": "Bakımına *yer* aç.",
    "mood_title": "Toprak tonları, *sıcak* bir karşılama.",
-   "mood_lead": "Elisa World için kendi bakım hikâyenizi başlatabileceğiniz bir yer önerisi."
+   "mood_lead": "Toprak tonlarının dinginliğinde kendi bakım ritminizi kurabileceğiniz sıcak bir karşılama."
   },
   "calista": {
    "transition": "rise",
@@ -120,7 +120,7 @@
    "align": "split",
    "h1": "Kendine ait bir *bakım* ritmi.",
    "mood_title": "Kum rengi bir oda, *yumuşak* bir saat.",
-   "mood_lead": "Calista Güzellik Merkezi için düzenli, sakin ve size ayarlı bir bakım ritmi önerisi."
+   "mood_lead": "Düzenli, sakin ve tamamen sizin zamanınıza göre planlanan özenli bir bakım akışı."
   },
   "catmosfer": {
    "transition": "sweep",
@@ -164,7 +164,7 @@
    "align": "split",
    "h1": "Kahve hazır. Biraz *kalın.*",
    "mood_title": "Buharı tüten bir fincan, *uzun* bir sohbet.",
-   "mood_lead": "Tezgâhtan masaya, öğleden akşama sakin bir mahalle kafesi kurgusu.",
+   "mood_lead": "Tezgâhtan masaya, sabah kavrumundan akşamüstüne uzanan sakin bir mahalle kafesi.",
    "labels": [
     "Başlangıç",
     "Menü",
@@ -183,7 +183,7 @@
    "align": "right",
    "h1": "Mutfaktan *masanıza.*",
    "mood_title": "Ateşin başında, *sabırla* pişen bir akşam.",
-   "mood_lead": "Mutfağın ritmi, masanın sohbeti. Restoran kurgusu için sahneler.",
+   "mood_lead": "Mutfağın sabırlı ritmi, tabaktaki mevsimsel özen ve aynı masada uzayan akşam sohbetleri.",
    "labels": [
     "Başlangıç",
     "Menü",
@@ -202,7 +202,7 @@
    "align": "split",
    "h1": "Bir oda. Kendinize ait *zaman.*",
    "mood_title": "Perdeden süzülen *sabah* ışığı.",
-   "mood_lead": "Pencere, dinlenme köşesi ve acele etmeyen bir gün. Butik otel kurgusu.",
+   "mood_lead": "Geniş bir pencere, serin bir dinlenme köşesi ve acele etmeden geçen dingin bir tatil günü.",
    "labels": [
     "Başlangıç",
     "Odalar",
@@ -222,7 +222,7 @@
    "align": "center",
    "h1": "Harekete biraz *yer* açın.",
    "mood_title": "Derin bir nefes, *dengeli* bir hareket.",
-   "mood_lead": "Aydınlık bir stüdyo, sakin bir eğitmen, size uyan bir tempo. Pilates kurgusu.",
+   "mood_lead": "Gün ışığı alan ferah bir stüdyo, sakin bir eğitmen ve bedeninize uyan ölçülü bir tempo.",
    "labels": [
     "Başlangıç",
     "Dersler",
@@ -242,7 +242,7 @@
    "align": "right",
    "h1": "Mekânı birlikte *düşünelim.*",
    "mood_title": "Çizgiden malzemeye, *ölçülü* bir süreç.",
-   "mood_lead": "Bir planın kâğıttan mekâna dönüşmesi. Mimarlık ofisi kurgusu.",
+   "mood_lead": "İlk eskizden malzeme seçimine, kâğıttan yaşanacak mekâna dönüşen ölçülü bir tasarım yolculuğu.",
    "labels": [
     "Başlangıç",
     "Proje",

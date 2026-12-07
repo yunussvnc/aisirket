@@ -20,12 +20,14 @@
   const ease = t => 1 - Math.pow(1 - t, 3);
   let W = 0, H = 0, dpr = 1, queued = false;
 
-  // Load the first scene at once, the rest after it so the opening frame is never starved.
-  const images = config.scenes.map(() => new Image());
+  // Pick 640px on mobile/small viewports and 1280px on desktop; load first scene immediately.
+  const useSmall = innerWidth * Math.min(devicePixelRatio || 1, 1.5) <= 960;
+  const sceneUrls = config.scenes.map(u => useSmall ? u.replace(/-1280\.jpg$/, '-640.jpg') : u);
+  const images = sceneUrls.map(() => new Image());
   images.forEach(im => { im.decoding = 'async'; im.addEventListener('load', request); });
-  images[0].addEventListener('load', () => images.slice(1).forEach((im, i) => { im.src = config.scenes[i + 1]; }), { once: true });
-  images[0].addEventListener('error', () => images.slice(1).forEach((im, i) => { im.src = config.scenes[i + 1]; }), { once: true });
-  images[0].src = config.scenes[0];
+  images[0].addEventListener('load', () => images.slice(1).forEach((im, i) => { im.src = sceneUrls[i + 1]; }), { once: true });
+  images[0].addEventListener('error', () => images.slice(1).forEach((im, i) => { im.src = sceneUrls[i + 1]; }), { once: true });
+  images[0].src = sceneUrls[0];
   const sceneFor = i => images[i % images.length];
 
   // Split headings into words for the rise-in reveal; keeps <em> intact.
@@ -165,9 +167,6 @@
     if (current.naturalWidth) cover(ctx, current, reduced ? 1.02 : 1.12 - 0.08 * e, reduced ? 0 : (1 - e) * 24);
     const upcoming = active + 1 < chapters.length ? sceneFor(active + 1) : null;
     if (!reduced && wipe > 0 && upcoming && upcoming.naturalWidth) transition(upcoming, ease(wipe));
-    // Focus pull: soft on arrival, sharp once settled, softening again while the next scene comes in.
-    const blur = reduced ? 0 : Math.max((1 - e) * 12, wipe * 5);
-    canvas.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px) saturate(${(0.86 + 0.14 * e).toFixed(2)})` : 'none';
     canvas.dataset.scene = String(active);
     top.classList.toggle('solid', scrollY > H * 0.4);
     indexButtons.forEach((b, i) => b.setAttribute('aria-current', String(i === active)));

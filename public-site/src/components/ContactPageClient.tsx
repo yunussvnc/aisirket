@@ -12,20 +12,20 @@ export function ContactPageClient() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
       <Reveal>
-        <p className="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--accent)] uppercase">
           {t.contact.eyebrow}
         </p>
-        <h1 className="mt-2 text-4xl font-bold text-white sm:text-5xl">
-          <span className="text-gradient">{t.contact.title}</span>
+        <h1 className="mt-4 max-w-3xl text-[clamp(2.2rem,5.2vw,4.2rem)] leading-[1.02] font-semibold text-[var(--ink)]">
+          {t.contact.title}
         </h1>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-[var(--ink-soft)] sm:text-lg">
           {t.contact.lead}
         </p>
       </Reveal>
 
       <div className="mt-12 grid gap-10 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
-          <div className="glass-card rounded-2xl p-6">
+          <div className="editorial-panel rounded-2xl p-6">
             <h2 className="text-base font-semibold text-white">{siteConfig.name}</h2>
             <p className="mt-1.5 text-sm text-slate-400">{t.footer.tagline}</p>
 

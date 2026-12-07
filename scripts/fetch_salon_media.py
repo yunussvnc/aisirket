@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import concurrent.futures
 import json
-import subprocess
 import sys
 import urllib.parse
 import urllib.request
@@ -84,8 +83,12 @@ def _download(item: tuple[str, Path]) -> None:
     url, target = item
     if target.exists() and target.stat().st_size > 1000:
         return
-    subprocess.run(['curl.exe', '--fail', '--silent', '--show-error', '--retry', '2', '--max-time', '40',
-                    url, '-o', str(target)], check=True)
+    import httpx
+
+    with httpx.Client(follow_redirects=True, timeout=40.0) as client:
+        r = client.get(url, headers={'User-Agent': 'butikai-media/1'})
+        r.raise_for_status()
+        target.write_bytes(r.content)
 
 
 def download() -> None:

@@ -55,13 +55,18 @@ export function Footer() {
             </h2>
             <ul className="mt-3 space-y-2 text-sm text-slate-400">
               <li>
-                <Link href="/ai-company-os" className="hover:text-white">
-                  {t.nav.os}
+                <Link href="/ornekler" className="hover:text-white">
+                  {t.nav.examples}
                 </Link>
               </li>
               <li>
                 <Link href="/services" className="hover:text-white">
                   {t.nav.services}
+                </Link>
+              </li>
+              <li>
+                <Link href="/ai-company-os" className="hover:text-white">
+                  {t.nav.os}
                 </Link>
               </li>
             </ul>

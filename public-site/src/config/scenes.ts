@@ -37,7 +37,7 @@ export const SHOWCASE: { key: SectorKey; demo: string; scene: Scene }[] = [
 export const CHAPTER_SCENES = {
   hero: { file: "restoran-1", transition: "silk" },
   services: { file: "butik-otel-0", transition: "veil" },
-  os: { file: "kafe-1", transition: "silk-r" },
+  os: { file: "mimarlik-0", transition: "silk-r" },
   process: { file: "pilates-0", transition: "iris" },
   contact: { file: "restoran-2", transition: "blinds" },
 } as const satisfies Record<string, Scene>;

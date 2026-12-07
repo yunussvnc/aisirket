@@ -116,7 +116,7 @@ export function AiCompanyOsDemo() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Department Dashboard */}
-        <div className="glass-card flex flex-col rounded-2xl p-5 lg:col-span-7">
+        <div className="editorial-panel flex flex-col rounded-2xl p-5 lg:col-span-7">
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-teal-300" aria-hidden="true" />
@@ -144,10 +144,11 @@ export function AiCompanyOsDemo() {
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
+                  aria-controls={`dept-panel-${key}`}
                   onClick={() => setSelected(key)}
                   className={`flex items-center gap-2.5 rounded-xl border p-3 text-left text-xs font-semibold transition-all ${
                     isSelected
-                      ? "border-teal-400/50 bg-white/10 text-white shadow-[0_0_20px_rgba(45,212,191,0.18)]"
+                      ? "border-[var(--accent)]/50 bg-white/[0.08] text-[var(--ink)]"
                       : "border-white/10 bg-[#15110f]/70 text-slate-300 hover:border-white/25 hover:text-white"
                   }`}
                 >
@@ -165,6 +166,8 @@ export function AiCompanyOsDemo() {
 
           <motion.div
             key={selected}
+            id={`dept-panel-${selected}`}
+            role="tabpanel"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22 }}
@@ -201,7 +204,7 @@ export function AiCompanyOsDemo() {
         </div>
 
         {/* Simulated Messaging Screen */}
-        <div className="glass-card flex flex-col rounded-2xl p-5 lg:col-span-5">
+        <div className="editorial-panel flex flex-col rounded-2xl p-5 lg:col-span-5">
           <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-4">
             <div>
               <h2 className="text-base font-semibold text-white">

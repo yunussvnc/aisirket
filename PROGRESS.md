@@ -1,6 +1,18 @@
 # İlerleme
 
 
+8 Aralık 2026 SITE-POLISH-01 yerel kabul: patron Neon'un 5 aşamalı site planını onayladı
+("evet kontrol et ve canlıya al"). /ornekler kartları opaklık sarmalayıcısı olmadan açılır
+(Reveal güvenli görünürlük); 6 sektör demosu kurgu markalı (Tane Kahve, Lodos Mutfak, Kıyı
+Evleri, Denge Stüdyo, Kuzey Diş, Çizgi & Taş) ve /contact?demo=sektor-<slug> bağlantılı, form
+konuyu ve mesaj taslağını doldurur; 10 gerçek salon demosu noindex,nofollow,noarchive (meta +
+X-Robots-Tag) ve /ornekler bağlantısız; sektörler indekslenebilir, og:image mutlak. Mobil
+.dock çakışması, hero kırpılması, iç sayfalardaki AmbientBackground/.text-gradient kalıntıları
+temizlendi; 8 salon görseli Pexels'ten yenilendi (credits.json 50 kayıt). Kontrol: lint 0,
+build başarılı; standalone sunucuda 390x844 ve 1440x900 headless Chrome'da 6 sayfa konsol
+hatasız, yatay taşma yok, /ornekler kartları görünür, ?demo formu doldurur. Canlı iletişim
+formunda Gmail SMTP ayarları tanımlı; uçtan uca gelen kutusu teslimi doğrulanmadı.
+
 7 Aralık 2026 SALES-GEO-01 yerel kabul: patron "kesif neden sadece kadıköy de istanbulun
 diger ilçeleri yok ankara izmir bursa da olsun" dedi. Canlı inceleme: kayıtlar yalnız
 Kadıköy değildi (Esenyurt 35, Sarıyer 33, Kadıköy 15 eski aktarım, Pendik 2); sorun

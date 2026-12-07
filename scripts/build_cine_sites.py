@@ -18,6 +18,19 @@ SERVICE_NOTES = {
     'Ağda': 'Bölge ve yöntem görüşmede birlikte belirlenir.',
     'Kuaför': 'Kesim, renk ve şekillendirme için önce kısa bir konuşma.',
     'Bayan kuaförü': 'Kesim, renk ve şekillendirme için önce kısa bir konuşma.',
+    'Güzellik': 'Cilt, kaş ve günlük bakım uygulamaları için sakin bir ön görüşme.',
+    'Güzellik ve bakım': 'Cilt ve kişisel bakım ihtiyaçlarınız için size özel planlama.',
+    'Güzellik görüşmesi': 'İhtiyacınıza uygun bakım adımlarını birlikte netleştirelim.',
+    'Güzellik seçenekleri': 'Günlük bakım ve yenilenme uygulamaları hakkında bilgi alın.',
+    'Bakım seçenekleri': 'Mevsime ve cilt tipinize uygun uygulamaları birlikte seçelim.',
+    'Bakım görüşmesi': 'İlk ziyarette beklentilerinizi dinleyip sakin bir akış kuralım.',
+    'Bakım bilgisi': 'Uygulama süreleri ve hazırlık adımları hakkında kısa bilgi.',
+    'Randevu görüşmesi': 'Size en uygun gün ve saati acele etmeden planlayalım.',
+    'Randevu planı': 'Tek seferlik ya da düzenli bakım saatlerinizi birlikte ayarlayalım.',
+    'Randevu bilgisi': 'Müsait günler ve ziyaret hazırlığı için hızlı ön görüşme.',
+    'Randevu talebi': 'Tercih ettiğiniz gün ve konuyu iletin, saati birlikte netleştirelim.',
+    'İlk görüşme': 'Salonu tanımak ve ihtiyacınızı konuşmak için kısa bir başlangıç.',
+    'Ön görüşme': 'Cilt analizi ve uygulama adımları için ilk değerlendirme.',
     'Manikür': 'El bakımı için size uygun gün birlikte seçilir.',
     'Pedikür': 'Ayak bakımı için sakin bir randevu.',
     'Spa': 'Dinlenmeye ayrılmış bir bakım saati.',
@@ -112,13 +125,33 @@ def page(s: dict) -> str:
                          'subjectLabel': s['field_short'], 'draftFooter': s['draft_footer']}, ensure_ascii=False).replace('</', '<\\/')
     classes = f'align-{s["align"]}' + (' sans-display' if s['display'] in SANS_DISPLAY else '') + (' dense' if s.get('dense') else '')
     style = f"--deep:{s['deep']};--ink:{s['ink']};--accent:{s['accent']};--display:'{s['display']}';--body:'{s['body']}'"
+    robots_meta = '<meta name="robots" content="noindex,nofollow,noarchive">' if s.get('noindex', True) else ''
+    is_sector = bool(s.get('butikai_cta_href'))
+    if is_sector:
+        nav_extra = f'<a href="../">Örnekler</a><a href="{esc(s["butikai_cta_href"])}">Teklif al</a>'
+        mobile_top = f'<nav class="top-mobile" aria-label="Hızlı menü"><a href="../">Örnekler</a><a href="{esc(s["butikai_cta_href"])}">Teklif al</a></nav>'
+        butikai_box = (
+            f'<div class="butikai-cta reveal d3">'
+            f'<span class="num">ButikAI · İşletmeniz için</span>'
+            f'<p>Bu tasarımı beğendiniz mi? Kendi markanız, fotoğraflarınız ve içeriklerinizle işletmenize özel hazırlayalım.</p>'
+            f'{arrow("İşletmenize uyarlayalım", s["butikai_cta_href"], " light")}'
+            f'</div>'
+        )
+        foot_link = f'<a href="{esc(s["butikai_cta_href"])}">Benzerini işletmem için iste →</a>'
+        dock_cta = arrow('Teklif al', s['butikai_cta_href'], ' light')
+    else:
+        nav_extra = ''
+        mobile_top = '<nav class="top-mobile" aria-label="Hızlı menü"><a href="#hizmetler">Hizmetler</a></nav>'
+        butikai_box = ''
+        foot_link = ''
+        dock_cta = arrow(s['top_cta'], '#talep', ' light')
     return f'''<!doctype html>
 <html lang="tr" style="{esc(style)}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{esc(s['title'])}</title><meta name="description" content="{esc(s['description'])}">
-<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="{esc(s['deep'])}">
-<meta property="og:title" content="{esc(s['title'])}"><meta property="og:description" content="{esc(s['description'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(s['scenes'][0])}">
+{robots_meta}<meta name="theme-color" content="{esc(s['deep'])}">
+<meta property="og:title" content="{esc(s['title'])}"><meta property="og:description" content="{esc(s['description'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(s['og_image'])}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23111'/%3E%3Cpath d='M32 14v36M14 32h36' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preload" as="image" href="{esc(s['scenes'][0])}">
 <link rel="stylesheet" href="../assets/fonts.css"><link rel="stylesheet" href="../assets/sectors/fonts.css"><link rel="stylesheet" href="../assets/cine.css">
@@ -133,7 +166,8 @@ def page(s: dict) -> str:
 <div class="frame" aria-hidden="true"><i class="rail l"></i><i class="rail r"></i><i class="hline"></i><i class="progress"></i><i class="spark s1"></i><i class="spark s2"></i></div>
 <header class="top">
 <a class="brand" href="#baslangic">{s['brand_html']}</a>
-<nav class="top-links" aria-label="Ana menü"><a href="#hizmetler">{esc(labels[1])}</a><a href="#atmosfer">{esc(labels[2])}</a><a href="../">Koleksiyon</a>{arrow(s['top_cta'], '#talep')}</nav>
+<nav class="top-links" aria-label="Ana menü"><a href="#hizmetler">{esc(labels[1])}</a><a href="#atmosfer">{esc(labels[2])}</a>{nav_extra}{arrow(s['top_cta'], '#talep')}</nav>
+{mobile_top}
 </header>
 <nav class="index" aria-label="Bölümler">{_index(labels)}</nav>
 <p class="preview-note">{esc(s['preview_note'])}</p>
@@ -154,7 +188,7 @@ def page(s: dict) -> str:
 <div class="steps"><div class="track"><div class="fill"></div></div>{_steps(s)}</div>
 </div></section>
 <section class="chapter request" id="talep" data-scene="4"><div class="inner">
-<div><p class="tag reveal">{esc(labels[4])}</p><h2 data-words>{rich(s['close'])}</h2><p class="lead reveal d2">Konuyu ve tercihlerinizi seçin. Göndermeden önce taslağı burada görün.</p>{contact}</div>
+<div><p class="tag reveal">{esc(labels[4])}</p><h2 data-words>{rich(s['close'])}</h2><p class="lead reveal d2">Konuyu ve tercihlerinizi seçin. Göndermeden önce taslağı burada görün.</p>{contact}{butikai_box}</div>
 <form class="panel reveal d1" id="request-form" novalidate>
 <div class="fields">
 <div class="field full"><label for="f-subject">{esc(s['field'])}</label><select id="f-subject" name="subject">{options}</select></div>
@@ -170,10 +204,10 @@ def page(s: dict) -> str:
 </main>
 <footer>
 <a class="foot-word" href="#baslangic">{s['brand_html']}</a>
-<div class="foot-row"><span>{esc(s['footer_left'])}</span><span>{esc(s['footer_right'])}</span><a href="../">Tüm tasarımlar</a></div>
+<div class="foot-row"><span>{esc(s['footer_left'])}</span><span>{esc(s['footer_right'])}</span>{foot_link}</div>
 <details><summary>Görsel kaynakları ve lisans</summary><p>{s['credits_html']} <a href="https://www.pexels.com/license/" target="_blank" rel="noopener noreferrer">Pexels lisansı</a>.</p></details>
 </footer>
-<nav class="dock" aria-label="Hızlı işlem"><span>{s['brand_html']}</span>{arrow(s['top_cta'], '#talep', ' light')}</nav>
+<nav class="dock" aria-label="Hızlı işlem"><span>{s['brand_html']}</span>{dock_cta}</nav>
 <script src="../assets/cine.js" defer></script>
 </body>
 </html>
@@ -194,6 +228,8 @@ def render_salon(c: dict, credits: list[dict]) -> str:
     phone = c['phone']
     return page({
         'title': f"{c['brand']} | Kadıköy {c['category']}", 'description': c['intro'],
+        'noindex': True,
+        'og_image': f"https://butikai.online/ornekler/assets/salons/{c['slug']}-0-1280.jpg",
         'comment': 'Original review concept. User-provided business facts; all media are licensed representative stock.',
         'brand_html': brand_html, 'kicker': f"Kadıköy · {c['category']}", 'h1': o['h1'], 'lead': c['intro'],
         'hero_cta': 'Hizmetler', 'top_cta': 'Talep hazırla', 'labels': SALON_LABELS,
@@ -221,11 +257,15 @@ def render_sector(c: dict, credits: list[dict]) -> str:
     o = _overlay(slug)
     sources = ' · '.join(f'<a href="{esc(p["source"])}" target="_blank" rel="noopener noreferrer">{esc(p["photographer"])}</a>' for p in credits if p['sector'] == slug)
     options = c['options']
+    brand = c.get('brand', c['category'])
     return page({
-        'title': f"{c['category']} | ButikAI sektör demosu", 'description': c['lead'],
-        'comment': f"Fictional sector demo. Transition {o['transition']}. No real business is represented.",
-        'brand_html': esc(c['category']), 'kicker': 'Sektör demosu · Kurgu işletme', 'h1': o['h1'], 'lead': c['lead'],
-        'hero_cta': c['action'], 'top_cta': 'Taslak hazırla', 'labels': o['labels'],
+        'title': f"{brand} — {c['category']} | ButikAI Örnek Site", 'description': c['lead'],
+        'noindex': False,
+        'og_image': f"https://butikai.online/ornekler/assets/sectors/{slug}-0-1280.jpg",
+        'butikai_cta_href': f'/contact?demo=sektor-{slug}',
+        'comment': f"Fictional sector demo ({brand}). Transition {o['transition']}. No real business is represented.",
+        'brand_html': esc(brand), 'kicker': f"{c['category']} · Örnek tasarım", 'h1': o['h1'], 'lead': c['lead'],
+        'hero_cta': c['action'], 'top_cta': c.get('top_cta', 'Taslak hazırla'), 'labels': o['labels'],
         'scenes': [f'../assets/sectors/{slug}-{i}-1280.jpg' for i in (0, 1, 2, 3, 0)],
         'offer_title': flat(c['offer_title']), 'offer_lead': c['offer_lead'],
         'offers': [(h, p, h if h in options else options[0]) for h, p in c['offers']], 'filters': slug == 'restoran',
@@ -238,7 +278,7 @@ def render_sector(c: dict, credits: list[dict]) -> str:
         'guests': c['kind'] == 'place' and slug != 'pilates',
         'note_label': 'Proje fikriniz' if slug == 'mimarlik' else 'Eklemek istediğiniz not',
         'form_note': c['note'],
-        'draft_title': f"{c['category']} için görüşme taslağı",
+        'draft_title': f"{brand} için görüşme taslağı",
         'draft_footer': 'Bu bir demo taslağıdır. Gönderilmedi; randevu veya rezervasyon kesinleşmedi.',
         'preview_note': 'ButikAI sektör demosu · Kurgu işletme',
         'footer_left': 'ButikAI tarafından hazırlanmış kurgu sektör demosu', 'footer_right': 'Görseller temsilîdir',

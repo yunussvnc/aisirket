@@ -1,10 +1,19 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Mail, Send } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { useLanguage } from "@/i18n/language-context";
+
+const DEMO_LABELS: Record<string, { tr: string; en: string }> = {
+  "sektor-kafe": { tr: "Tane Kahve (Kafe)", en: "Tane Kahve (Café)" },
+  "sektor-restoran": { tr: "Lodos Mutfak (Restoran)", en: "Lodos Mutfak (Restaurant)" },
+  "sektor-butik-otel": { tr: "Kıyı Evleri (Butik otel)", en: "Kıyı Evleri (Boutique hotel)" },
+  "sektor-pilates": { tr: "Denge Stüdyo (Pilates)", en: "Denge Studio (Pilates)" },
+  "sektor-dis-klinigi": { tr: "Kuzey Diş (Diş kliniği)", en: "Kuzey Dental (Dental clinic)" },
+  "sektor-mimarlik": { tr: "Çizgi & Taş (Mimarlık)", en: "Çizgi & Taş (Architecture)" },
+};
 
 interface FieldErrors {
   name?: string;
@@ -13,20 +22,34 @@ interface FieldErrors {
   consent?: string;
 }
 
+const subscribeNoop = () => () => {};
+const getDemoParam = () => new URLSearchParams(window.location.search).get("demo") ?? "";
+const getServerDemoParam = () => "";
+
 export function ContactForm() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const demoSlug = useSyncExternalStore(subscribeNoop, getDemoParam, getServerDemoParam);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
+  const [messageEdited, setMessageEdited] = useState(false);
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(""); // honeypot
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const selectedTopic = topic || t.contact.form.topics[0];
+  const demoInfo = demoSlug ? DEMO_LABELS[demoSlug] : undefined;
+  const webTopic = t.contact.form.topics.find((x) => /web/i.test(x)) || t.contact.form.topics[0];
+  const selectedTopic = topic || (demoInfo ? webTopic : t.contact.form.topics[0]);
+  const defaultDemoMessage = demoInfo
+    ? locale === "en"
+      ? `Hello, I explored the ${demoInfo.en} demo and would like to discuss a similar website for our business.`
+      : `Merhaba, ${demoInfo.tr} örnek tasarımını inceledim. İşletmemiz için benzer bir web sitesi hakkında görüşmek istiyorum.`
+    : "";
+  const effectiveMessage = messageEdited ? message : message || defaultDemoMessage;
 
   function validate(): FieldErrors {
     const errs: FieldErrors = {};
@@ -34,7 +57,7 @@ export function ContactForm() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       errs.email = t.contact.form.field.email;
     }
-    if (message.trim().length < 20) errs.message = t.contact.form.field.message;
+    if (effectiveMessage.trim().length < 20) errs.message = t.contact.form.field.message;
     if (!consent) errs.consent = t.contact.form.field.consent;
     return errs;
   }
@@ -62,7 +85,7 @@ export function ContactForm() {
           email: email.trim(),
           company: company.trim(),
           topic: selectedTopic,
-          message: message.trim(),
+          message: effectiveMessage.trim(),
           consent,
           website,
         }),
@@ -79,6 +102,7 @@ export function ContactForm() {
         setEmail("");
         setCompany("");
         setMessage("");
+        setMessageEdited(true);
         setConsent(false);
         return;
       }
@@ -103,7 +127,7 @@ export function ContactForm() {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="glass-card space-y-5 rounded-2xl p-6 sm:p-8"
+      className="editorial-panel space-y-5 rounded-2xl p-6 sm:p-8"
     >
       {/* Honeypot field — hidden from humans */}
       <div className="hidden" aria-hidden="true">
@@ -210,8 +234,11 @@ export function ContactForm() {
           rows={4}
           required
           maxLength={2000}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          value={effectiveMessage}
+          onChange={(e) => {
+            setMessageEdited(true);
+            setMessage(e.target.value);
+          }}
           aria-invalid={Boolean(fieldErrors.message)}
           className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#100d0b]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
         />

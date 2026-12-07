@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { siteConfig } from "@/config/site";
-import { AmbientBackground } from "@/components/AmbientBackground";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Providers } from "@/components/Providers";
@@ -15,7 +14,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: "ButikAI — Yapay Zekâ ve Dijital Otomasyon",
+    default: "ButikAI — Her İşletmenin Kendi Sahnesi Olsun",
     template: "%s | ButikAI",
   },
   description:
@@ -35,15 +34,15 @@ export const metadata: Metadata = {
     alternateLocale: "en_US",
     url: siteConfig.url,
     siteName: siteConfig.name,
-    title: "ButikAI — İşletmenizin Geleceğini Yapay Zekâ ile İnşa Edin",
+    title: "ButikAI — Her İşletmenin Kendi Sahnesi Olsun",
     description:
-      "Türkiye merkezli bağımsız yapay zekâ ve dijital otomasyon girişimi.",
+      "İşletmenize özel hareketli, mobil uyumlu web siteleri ve yapay zekâ otomasyonları.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "ButikAI — Yapay Zekâ ve Dijital Otomasyon",
+    title: "ButikAI — Her İşletmenin Kendi Sahnesi Olsun",
     description:
-      "İşletmeler için yapay zekâ destekli müşteri iletişimi, dijital otomasyon ve akıllı yönetim sistemleri.",
+      "İşletmenize özel hareketli, mobil uyumlu web siteleri ve yapay zekâ otomasyonları.",
   },
   robots: {
     index: true,
@@ -60,7 +59,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col text-slate-100 selection:bg-teal-400/40 selection:text-white">
         <Providers>
-          <AmbientBackground />
           <Header />
           <main id="main-content" className="flex-1">
             {children}

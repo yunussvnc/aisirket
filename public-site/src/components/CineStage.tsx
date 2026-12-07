@@ -265,10 +265,6 @@ function startStage(stage: HTMLElement, canvas: HTMLCanvasElement, cb: CineStage
     }
     if (!reduced && wipe > 0 && next?.dataset.scene) paintIncoming(next.dataset.scene, ease(wipe));
 
-    // Focus pull: soft on arrival, sharp once settled, softening while the next scene comes in.
-    const pulse = timed ? Math.sin(timedP * Math.PI) * 4 : 0;
-    const blur = reduced ? 0 : Math.max((1 - e) * 6, wipe * 6, pulse);
-    canvas.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px) saturate(${(0.88 + 0.12 * e).toFixed(2)})` : "none";
     stage.dataset.dim = list[active].dataset.dim ?? "false";
 
     const steps = document.querySelector<HTMLElement>("[data-steps]");

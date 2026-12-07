@@ -29,15 +29,15 @@ type ServiceKey =
   | "agents";
 
 const SERVICE_META: { key: ServiceKey; icon: LucideIcon; accent: string }[] = [
-  { key: "whatsapp", icon: MessageCircle, accent: "from-teal-400/20 to-emerald-500/10 text-teal-300" },
-  { key: "instagram", icon: MessageSquare, accent: "from-violet-500/20 to-fuchsia-500/10 text-violet-300" },
-  { key: "callcenter", icon: PhoneCall, accent: "from-sky-500/20 to-blue-500/10 text-sky-300" },
-  { key: "crm", icon: Users, accent: "from-blue-500/20 to-indigo-500/10 text-blue-300" },
-  { key: "appointments", icon: CalendarClock, accent: "from-teal-400/20 to-cyan-500/10 text-cyan-300" },
-  { key: "web", icon: Globe, accent: "from-cyan-400/25 to-blue-500/15 text-teal-200" },
-  { key: "social", icon: Share2, accent: "from-purple-500/20 to-violet-500/10 text-purple-300" },
-  { key: "process", icon: Workflow, accent: "from-blue-500/20 to-teal-400/10 text-sky-300" },
-  { key: "agents", icon: Bot, accent: "from-violet-500/20 to-blue-500/15 text-violet-200" },
+  { key: "web", icon: Globe, accent: "from-[var(--accent)]/25 to-[var(--accent-2)]/15 text-[var(--accent)]" },
+  { key: "whatsapp", icon: MessageCircle, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]" },
+  { key: "instagram", icon: MessageSquare, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]" },
+  { key: "appointments", icon: CalendarClock, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]" },
+  { key: "crm", icon: Users, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]" },
+  { key: "social", icon: Share2, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]" },
+  { key: "process", icon: Workflow, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]" },
+  { key: "agents", icon: Bot, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]" },
+  { key: "callcenter", icon: PhoneCall, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]" },
 ];
 
 export function ServiceGrid() {
@@ -48,9 +48,16 @@ export function ServiceGrid() {
       {SERVICE_META.map(({ key, icon: Icon, accent }, idx) => {
         const item = t.services.items[key];
         const status = serviceStatus[key] ?? "development";
+        const isActive = status === "available";
         return (
           <Reveal key={key} delay={Math.min(idx * 0.04, 0.25)}>
-            <article className="glass-card glass-card-hover flex h-full flex-col justify-between rounded-2xl p-6">
+            <article
+              className={`flex h-full flex-col justify-between rounded-2xl border p-6 transition-colors ${
+                isActive
+                  ? "border-[var(--accent)]/45 bg-[#191411]/90 shadow-[0_12px_36px_rgba(240,165,122,0.08)]"
+                  : "border-white/10 bg-[#14110f]/80 hover:border-white/20"
+              }`}
+            >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <span
@@ -61,10 +68,10 @@ export function ServiceGrid() {
                   </span>
                   <StatusBadge status={status} />
                 </div>
-                <h3 className="mt-4 text-lg font-semibold text-white">
+                <h3 className="mt-4 text-lg font-semibold text-[var(--ink)]">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">
                   {item.desc}
                 </p>
               </div>

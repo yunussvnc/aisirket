@@ -52,10 +52,10 @@ export default function OpenGraphImage() {
               letterSpacing: "-0.03em",
             }}
           >
-            İşletmenizin Geleceğini Yapay Zekâ ile İnşa Edin.
+            Her işletmenin kendi sahnesi olsun.
           </div>
           <div style={{ fontSize: "26px", color: "#a9a095", lineHeight: 1.4 }}>
-            AI Şirket OS · Müşteri İletişimi · Dijital Otomasyon
+            Özel Web Siteleri · Örnek Demolar · Yapay Zekâ Otomasyonu
           </div>
         </div>
 
