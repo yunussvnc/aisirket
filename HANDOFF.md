@@ -1,5 +1,12 @@
 # Devam noktası
 
+8 Aralık 2026 SECTOR-DEMOS-02 canlı: patron "canlıya al" dedi. Site 7612ae2 butikai.online'a kuruldu
+(uzak build 25/25, website healthy, restarts=0; 3 yeni sektör sayfası, /ornekler ve sitemap'teki 9 sektör
+dışarıdan 200; önceki 81efca6 geri dönüş için duruyor). Ardından manual_digest Oracle'a 7612ae2 olarak
+kuruldu: güzellik/kuaför, veteriner ve klinik/doktor mesajları kendi sektör demolarına bağlanır, Pilates
+Salonu pilates demosunda kalır. CI 48065944874; health 200, alembic 0025, WhatsApp kapalı, SerpAPI 15,
+31 sent_manual korundu. Sıradaki: SOCIAL-REELS-01 (Antigravity + Remotion, 5 Reels; patron telefondan paylaşır).
+
 
 8 Aralık 2026 SECTOR-DEMOS-02 yerel kabul (yerel kabul geçti, dağıtım bekliyor): 3 yeni kurgu sektör demosu (`sektor-kuafor-guzellik` İpek & Dal, `sektor-veteriner` Çayır Pati, `sektor-klinik` Sakin İz) üretilip `public-site/public/ornekler/` altına aktarıldı; `/ornekler` 9 kart, `sitemap.xml` 9 indekslenebilir sektör, ana sayfa vitrini 6 kart, 10 salon `noindex` korundu (`backend/` dokunulmadı, mevcut 16 sayfa `git diff --stat` boş). Kapsamlı `.rail-safe` sınıfıyla masaüstü ray/hero kesişimi 0 doğrulandı (42–261px boşluk). Doğrulama: `tests/cine-sites-browser.mjs` 19 sayfa / 114 ekran / 882 kontrol / 0 hata / 0 dış istek; `public-site/tests/home-cine-browser.mjs` standalone'da 82 kontrol / 0 hata / 0 dış istek; `ruff`, `node --check`, `eslint`, `tsc`, `next build` (25/25) ve `git diff --check` temiz. Push ve canlı dağıtım patron onayı bekliyor; ardından ayrı görevde `backend/manual_digest.py` Pitch.demo bağlantıları güncellenecek.
 

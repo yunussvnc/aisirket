@@ -1,5 +1,12 @@
 # İlerleme
 
+8 Aralık 2026 SECTOR-DEMOS-02 canlı: patron "canlıya al" dedi. Site 7612ae2 butikai.online'a kuruldu
+(uzak build 25/25, website healthy, restarts=0; 3 yeni sektör sayfası, /ornekler ve sitemap'teki 9 sektör
+dışarıdan 200; önceki 81efca6 geri dönüş için duruyor). Ardından manual_digest Oracle'a 7612ae2 olarak
+kuruldu: güzellik/kuaför, veteriner ve klinik/doktor mesajları kendi sektör demolarına bağlanır, Pilates
+Salonu pilates demosunda kalır. CI 48065944874; health 200, alembic 0025, WhatsApp kapalı, SerpAPI 15,
+31 sent_manual korundu. Sıradaki: SOCIAL-REELS-01 (Antigravity + Remotion, 5 Reels; patron telefondan paylaşır).
+
 
 8 Aralık 2026 SECTOR-DEMOS-02 yerel kabul (yerel kabul geçti, dağıtım bekliyor): 3 yeni kurgu sektör demosu — `sektor-kuafor-guzellik` (İpek & Dal), `sektor-veteriner` (Çayır Pati) ve `sektor-klinik` (Sakin İz) — `sectors.json`, `cine.json`, `build_cine_sites.py` (opsiyonel `emergency_note`, `field_short`, kapsamlı `rail_safe`), `cine.css` ve `scripts/fetch_sector_media.py` ile üretildi; 12 benzersiz Pexels görseli (74 mevcut ID ile 0 çakışma; Faz 2'de `3992875`, `9335961`, `6816836` ile 3 sahne yenilendi; `credits.json` 36 kayıt) indirildi. `/ornekler` galerisi 9 karta (`EXAMPLES_SHOWCASE`), `sitemap.ts` 9 indekslenebilir sektör demosuna güncellendi (ana sayfa `SHOWCASE` 6 kart, 10 salon `noindex` kaldı; `backend/` dokunulmadı). Mevcut 16 sayfanın HTML'i bayt bayt aynı kaldı (`git diff --stat` boş). Doğrulama: `build_client_sites.py` (2×) + `export_examples.py` (19 sayfa, 213 varlık); `node tests/cine-sites-browser.mjs` 19 sayfa × 6 ekran (114 ölçüm), 882 kontrol, ray/hero kesişimi 0 (42–261px boşluk), yasak terim 0, JS hatası 0, dış istek 0; `node public-site/tests/home-cine-browser.mjs` standalone sunucuda 82 kontrol, 0 hata, 0 dış istek; `ruff`, `node --check`, `eslint`, `tsc --noEmit`, `next build` (25/25) ve `git diff --check` temiz. Push ve canlı dağıtım patron onayı bekliyor.
 
