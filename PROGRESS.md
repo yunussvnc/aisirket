@@ -1,5 +1,7 @@
 # İlerleme
 
+8 Aralık 2026 SOCIAL-REELS-01 yerel üretim (yerel üretim tamam, patron paylaşımı bekliyor): Remotion 4.0.549 (Free License, ≤ 3 kişi) ile izole `reels/` projesi kuruldu (`backend/`, `public-site/`, `client-sites/` dokunulmadı). `reels/scripts/capture.mjs` (Chrome CDP + ffmpeg, `CAPTURE_BASE_URL` destekli) canlı `https://butikai.online` sayfalarından `390×844` (`@2x`) 9 mobil kayıt aldı (kişisel veri ve form gönderimi yok). Ortak bileşenler (`SafeArea`, `Caption`, `PhoneFrame` 640 px genişlik + üst çerçeve çentiği, `EndCard`, `ReelTemplate`, `trUpper` Türkçe büyük `İ`), 5 kompozisyon (`tanitim`, `klinik-randevu`, `kuafor`, `kafe-restoran`, `pilates`), 5 H.264 MP4 (`1080×1920`, `30 fps`, sessiz, `20–24 sn`, `3.74–4.93 MB`), 5 kapak (`1080×1920`), 25 doğrulama karesi (`0/25/50/75/100%`) ve 5 Instagram paylaşım `.txt` dosyası `artifacts/reels/` altında üretildi. Doğrulama: 5/5 `ffprobe` geçti; 25 karede güvenli alan piksel ölçümü `x:[64..940] ≤ 960`, `y:[262..1474] ∈ [250..1500]`, ihlal `0`; ekran metni + `.txt` yasak terim `0`; 22 büyük harf etikette Türkçe `İ` temiz; `npx tsc --noEmit` ve `npm run lint` (`eslint src && tsc`) `0` hata. Otomatik yayın/Meta API/push yok; videoları patron paylaşacak.
+
 8 Aralık 2026 SECTOR-DEMOS-02 canlı: patron "canlıya al" dedi. Site 7612ae2 butikai.online'a kuruldu
 (uzak build 25/25, website healthy, restarts=0; 3 yeni sektör sayfası, /ornekler ve sitemap'teki 9 sektör
 dışarıdan 200; önceki 81efca6 geri dönüş için duruyor). Ardından manual_digest Oracle'a 7612ae2 olarak

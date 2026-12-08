@@ -1,5 +1,7 @@
 # Devam noktası
 
+8 Aralık 2026 SOCIAL-REELS-01 yerel üretim (yerel üretim tamam, patron paylaşımı bekliyor): İzole `reels/` Remotion 4.0.549 projesiyle canlı `https://butikai.online` üzerinden 5 adet dikey Reels MP4 (`tanitim`, `klinik-randevu`, `kuafor`, `kafe-restoran`, `pilates`; `1080×1920`, `30 fps`, H.264, sessiz, `20–24 sn`, `3.74–4.93 MB`), 5 kapak (`*-cover.jpg`), 25 doğrulama karesi (`artifacts/reels/frames/`) ve 5 Instagram açıklama/hashtag/takvim `.txt` dosyası üretildi. `ffprobe` 5/5, güvenli alan ölçümü 25 karede `0` ihlal (`x: 64..940`, `y: 262..1474`), yasak terim `0`, `tsc` + `eslint` temiz; `backend/`, `public-site/`, `client-sites/` dokunulmadı. Otomatik yayın/push yok; patron `artifacts/reels/out/` içindeki videoları Instagram'dan müzik ekleyerek paylaşacak.
+
 8 Aralık 2026 SECTOR-DEMOS-02 canlı: patron "canlıya al" dedi. Site 7612ae2 butikai.online'a kuruldu
 (uzak build 25/25, website healthy, restarts=0; 3 yeni sektör sayfası, /ornekler ve sitemap'teki 9 sektör
 dışarıdan 200; önceki 81efca6 geri dönüş için duruyor). Ardından manual_digest Oracle'a 7612ae2 olarak
