@@ -11,7 +11,11 @@ veteriner ve estetikten sonra) randevu demosuna bağlı. Google kaydında site y
 (website_missing) mesaj örnek siteye ek olarak sektöre uygun hizmet demosunu verir:
 randevu (diş, klinik, veteriner, güzellik/kuaför, pilates), whatsapp-temsilci (kafe,
 restoran, otel, diğer), ai-ajanlar (mimarlık). Site varsa tek bağlantı kalır.
-tests/test_pipeline.py 95 geçti; Ruff/mypy temiz. Canlı kurulum CI sonrası.
+tests/test_pipeline.py 95 geçti; Ruff/mypy temiz. d4adce0 ile selamlamada uzun Google adı
+kısaltılır (short_name: " | " ve " - " sonrası ile sondaki parantez atılır). CI 48031754133 test,
+arm64 ve approve-oracle geçti; Oracle d4adce0 8 Aralık'ta kuruldu: health 200, alembic 0025,
+WHATSAPP_ENABLED=0, SERPAPI_DAILY_LIMIT=15 değişmedi, worker short_name doğru, 18 sent_manual
+kaydı yeni sürüm veritabanında. Patron 8 Aralık'ta 18 mesajı (16 diş, Dr Clinic, ALETA) elle gönderdi.
 
 8 Aralık 2026 SERVICE-DEMOS-01 Opus Faz 2 kontrolü: 253f36f incelendi. Serbest yazı denemesiyle "yarın 4 kişilik masa" etkinlik devrine düşüyordu; "kişilik" rezervasyon kuralına taşındı, "yer var mı" eklendi (4 kişilik masa, 2 kişilik yer, doğum günü 20 kişi, vegan doğru kurala gidiyor). /services durum açıklamasına "Demo hazır" eklendi (kullanılmayan Geliştirme/Yakında çıkarıldı); WhatsApp demosundaki "WhatsApp hattı aktif" yanıltıcı metni "Asistan devrede (simülasyon)" oldu. Lint 0, build 25/25. Patron "evet canlıya al" dedi: 81efca6 8 Aralık 02:08'de butikai.online'a kuruldu (paket SHA256 doğrulandı, uzak build 25/25, website healthy, restarts=0; önceki sürüm e084eaf geri dönüş için duruyor). Dışarıdan: 8 /hizmetler sayfası 200, /hizmetler/olmayan-sayfa 404, sitemap'te 8 hizmet, /services'ta Demo hazır rozetleri, WhatsApp demosunda simülasyon notları.
 
