@@ -1,6 +1,7 @@
 """Patrona günlük WhatsApp taslak paketi; müşteriye ağ isteği veya otomatik gönderim yapmaz."""
 
 import os
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -122,8 +123,15 @@ def website_missing(business: Business) -> bool:
     return business.source == "serpapi" and not business.data.get("website")
 
 
+def short_name(name: str) -> str:
+    """Google adındaki ' | ' / ' - ' ekleri ve parantezli açıklama selamlamada atılır; boş kalırsa ad olduğu gibi."""
+    short = re.split(r"\s[|\-–]\s", name, maxsplit=1)[0]
+    short = re.sub(r"\s*\([^)]*\)\s*$", "", short).strip()
+    return short or name.strip()
+
+
 def message_for(business: Business) -> str:
-    name = outreach.clean_line(str(business.data.get("name") or "İşletme"), 150)
+    name = short_name(outreach.clean_line(str(business.data.get("name") or "İşletme"), 150))
     pitch = pitch_for(str(business.data.get("category") or ""))
     link = f"{EXAMPLES}/{pitch.demo}" if pitch.demo else EXAMPLES
     what = "örnek siteye" if pitch.demo else "örneklere"

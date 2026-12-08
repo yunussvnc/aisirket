@@ -942,6 +942,19 @@ def test_message_without_website_adds_matching_service_demo(category, site_link,
     assert "/hizmetler/" not in manual_digest.message_for(with_site)
 
 
+@pytest.mark.parametrize(("raw", "short"), [
+    ("Simdent Esenyurt Diş Polikliniği | İmplant & Gülüş Tasarımı | Ortodonti", "Simdent Esenyurt Diş Polikliniği"),
+    ("LAMİS DENT Diş Clinic (diş hekimi Mustafa Türkmenoğlu)", "LAMİS DENT Diş Clinic"),
+    ("Acil Dişçi Esenyurt - MCT Diş Kliniği - Smile Dent", "Acil Dişçi Esenyurt"),
+    ("Ay Kafe", "Ay Kafe"),
+    ("(Şube)", "(Şube)"),
+])
+def test_greeting_uses_short_business_name(raw, short):
+    assert manual_digest.short_name(raw) == short
+    body = manual_digest.message_for(Business(company_id=1, source="manual", data={"name": raw, "category": "Kafe"}))
+    assert body.startswith(f"Merhaba {short} ekibi,")
+
+
 def test_doctor_and_clinic_categories_get_clinic_pitch_but_vet_and_dental_keep_their_own():
     assert manual_digest.pitch_for("Doktor").label == "klinikler"
     assert manual_digest.pitch_for("Sağlık Merkezi").label == "klinikler"
