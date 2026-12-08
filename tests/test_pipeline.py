@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from backend import autopilot, inbox, manual_digest, outreach, pipeline, pipeline_report, sales_rules, site_fetch, site_service, tools
 from backend.api import create_app
 from backend.models import (
-    Base, Business, Company, Lead, Operations, OutreachDraft, SalesPipelineRun, SalesReply, SalesPipelineState,
+    Base, Business, Company, Lead, Operations, OutreachDraft, SalesPipelineRun, SalesReply, SalesPipelineState, SiteAudit,
 )
 from backend.seed import seed
 from backend.site_texts import OPT_OUT_LINE
@@ -845,6 +845,21 @@ def test_manual_digest_emails_only_boss_and_deduplicates_next_day(env, smtp, mon
         assert row.consent_confirmed is False and row.sent_at is None and row.sent_manual_at is None
     assert manual_digest.run_digest(engine, company, WED_NOON) is None
     assert manual_digest.run_digest(engine, company, WED_NOON + timedelta(days=1))["count"] == 0
+
+
+def test_manual_digest_flags_site_phone_next_to_google_number(env, smtp, monkeypatch):
+    engine, company = env
+    enable_manual_digest(monkeypatch, company)
+    business = add_business(engine, company, phone="02128525232")
+    with Session(engine) as db, db.begin():
+        db.add(SiteAudit(company_id=company, business_id=business, url="https://klinik.example/", status="fetched",
+                         findings={}, facts={"emails": [], "phones": [{"value": "05300666053", "source": "tel_link",
+                                                                         "confidence": "high"}]}))
+    assert manual_digest.run_digest(engine, company, WED_NOON)["count"] == 1
+    body = smtp.sent[0].get_content()
+    assert "Telefon: +905300666053" in body
+    assert "işletmenin sitesinden" in body and "Google kaydındaki numara: 02128525232" in body
+    assert "KONTROL ET" in body
 
 
 def test_manual_digest_excludes_opt_out_mock_contacted_and_foreign_company(env, smtp, monkeypatch):

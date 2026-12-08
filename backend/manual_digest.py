@@ -155,6 +155,15 @@ def maps_url(business: Business) -> str | None:
     return None
 
 
+def phone_line(business: Business, contact: tuple[str, str]) -> str:
+    """Numara işletmenin sitesinden geldiyse Google kaydındaki numarayla yan yana yazılır; patron göndermeden karşılaştırır."""
+    if contact[1] == "kayıt":
+        return f"Telefon: {contact[0]} (Google kaydı)"
+    google = outreach.clean_line(str(business.data.get("phone") or "yok"), 40)
+    return (f"Telefon: {contact[0]} (işletmenin sitesinden; Google kaydındaki numara: {google}) "
+            "— KONTROL ET: göndermeden önce numaranın bu işletmeye ait olduğunu doğrula.")
+
+
 def prepare(db: Session, company_id: int) -> tuple[str, list[int]]:
     """Kayıtlı gerçek mobil numaralardan en çok 10 yeni taslak. Telefonun WhatsApp üyeliği doğrulanmış sayılmaz."""
     candidates = db.scalars(select(Business).where(
@@ -195,7 +204,7 @@ def prepare(db: Session, company_id: int) -> tuple[str, list[int]]:
         location = outreach.clean_line(" / ".join(str(business.data.get(k) or "")
                                                   for k in ("city", "district", "category")), 250)
         lines.extend(["", f"--- {len(ids)}. {name} | Taslak #{draft.id} ---", location,
-                      f"Telefon: {contact[0]} (kaynak: {contact[1]})",
+                      phone_line(business, contact),
                       f"Google Haritalar: {maps_url(business) or 'Harita bağlantısı kayıtta yok'}",
                       f"Kaynak: {source_url(business.data.get('source_url'))}",
                       "KOPYALANACAK MESAJ:", body, "",
