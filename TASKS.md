@@ -2,6 +2,7 @@
 
 | Kimlik | Faz | Öncelik | Durum | Bağımlılık | Kabul ve kanıt | Dosyalar / eksikler |
 | --- | --- | --- | --- | --- | --- | --- |
+| SALES-WA-LINKS-01 | 11 | P0 | tested | SALES-BOOST-01, SERVICE-DEMOS-01 | Site'siz işletmeye örnek site + sektöre uygun hizmet demosu; doktor/klinik randevu demosuna; test_pipeline 95 geçti | backend/manual_digest.py; canlı kurulum CI sonrası |
 | SERVICE-DEMOS-01 | 11 | P0 | live | SITE-POLISH-01 | 8 hizmet vitrin demosu (/hizmetler/<slug>), Demo hazır rozeti, hizmet-* iletişim formu; lint 0, build 25/25, 8 sayfa x 3 boyut Chrome kontrolü | 81efca6 butikai.online'da 8 Ara 02:08; dış kontroller 200, bilinmeyen slug 404; demolar simülasyon, gerçek gönderim yok |
 | PUBLIC-SITE-01 | 11/13 | P0 | partially_implemented | META-PUBLIC-01 | e75de30 Oracle+butikai.online HTTPS/Let'sEncrypt; DNSA-wwwNS/8sayfa200/8özel404/12responsive/www301/HTTP308/JSerror0, webCI47374619988success; özelpanel/IGkorundu | PUBLIC_SITE_PLAN.md, public-site/; alanadı/HTTPS canlı kabul tamam; tekgerçekSMTP auto-review açıkonaygereği bekliyor/SMTP0; son genelCI47374619850 test sürüyor/ARM64success |
 | SITE-POLISH-01 | 11 | P0 | live | PUBLIC-SITE-01 | /ornekler kart düzeltmesi, sektör demo CTA, salon noindex, iç sayfa tasarım birliği, Pexels görselleri; lint/build ve 2 boyutta Chrome kontrolü temiz | public-site/src, client-sites, scripts/build_cine_sites.py; e084eaf butikai.online'da 8 Ara 01:15, dış kontroller 200; iletişim formu e-postası patron testinde geldi |

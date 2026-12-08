@@ -923,6 +923,33 @@ def test_message_links_matching_demo_and_passes_content_filter(category, link):
     assert "web siteniz görünmüyor" not in body  # yalnız Google kaydında site alanı boşsa söylenir
 
 
+@pytest.mark.parametrize(("category", "site_link", "service"), [
+    ("Diş Kliniği", "https://butikai.online/ornekler/sektor-dis-klinigi", "randevu"),
+    ("Doktor", "https://butikai.online/ornekler", "randevu"),
+    ("Poliklinik", "https://butikai.online/ornekler", "randevu"),
+    ("Veteriner kliniği", "https://butikai.online/ornekler", "randevu"),
+    ("Kafe", "https://butikai.online/ornekler/sektor-kafe", "whatsapp-temsilci"),
+    ("Mimarlık ofisi", "https://butikai.online/ornekler/sektor-mimarlik", "ai-ajanlar"),
+    ("Toptancı", "https://butikai.online/ornekler", "whatsapp-temsilci"),
+])
+def test_message_without_website_adds_matching_service_demo(category, site_link, service):
+    no_site = Business(company_id=1, source="serpapi", data={"name": "Örnek", "category": category})
+    body = manual_digest.message_for(no_site)
+    assert f": {site_link}\n" in body and f": https://butikai.online/hizmetler/{service}\n" in body
+    assert "web siteniz görünmüyor" in body and sales_rules.forbidden_term(body) is None
+    with_site = Business(company_id=1, source="serpapi",
+                         data={"name": "Örnek", "category": category, "website": "https://ornek.example"})
+    assert "/hizmetler/" not in manual_digest.message_for(with_site)
+
+
+def test_doctor_and_clinic_categories_get_clinic_pitch_but_vet_and_dental_keep_their_own():
+    assert manual_digest.pitch_for("Doktor").label == "klinikler"
+    assert manual_digest.pitch_for("Sağlık Merkezi").label == "klinikler"
+    assert manual_digest.pitch_for("Veteriner kliniği").label == "veteriner klinikleri"
+    assert manual_digest.pitch_for("Ağız ve Diş Sağlığı Polikliniği").label == "diş klinikleri"
+    assert manual_digest.pitch_for("Estetik kliniği").label == "güzellik salonları ve kuaförler"
+
+
 def test_message_hook_uses_only_real_google_data():
     strong = Business(company_id=1, source="serpapi", external_id="ChIJ_ab-12",
                       data={"name": "Ay Kafe", "category": "Kafe", "rating": 4.7, "reviews_count": 312})

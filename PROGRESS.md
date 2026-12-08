@@ -3,6 +3,16 @@
 
 8 Aralık 2026 SERVICE-DEMOS-01 yerel kabul (tested; canlı kurulum patron onayı bekliyor): 8 hizmet vitrin demosu (/hizmetler/<slug>: whatsapp-temsilci, instagram-dm, randevu, crm, sosyal-medya, is-surecleri, ai-ajanlar, cagri-merkezi) 4 paralel Faz 1 ajanı ve Faz 2 birleştirme/Opus rötuşlarıyla tamamlandı. Yalnız 6 kurgu marka, TR/EN metinler, fiyat/indirim/garanti/teşhis yasağı, sitemap.ts eklemesi, mutlak og:image metadata ve 8 hizmette "Demo hazır" / "Live demo" rozeti (Web Sitesi Geliştirme "Aktif" kaldı) uygulandı. Doğrulama: npm --prefix public-site run lint 0 hata/uyarı; npm --prefix public-site run build EXIT 0 (25/25 statik sayfa, 8 /hizmetler/<slug> + Proxy); yasak kelime taraması 0; standalone sunucuda (kopyalar sonrası silindi) /hizmetler/olmayan-sayfa HTTP 404, 8 sayfa x 3 boyut (390x844, 1280x720, 1440x900) 0 konsol hatası / 0 yatay taşma / 0 dış domain isteği, 8/8 E2E etkileşim, 6/6 serbest yazı testi, 8/8 /contact?demo=hizmet-<slug> konu+mesaj, klavye Tab odaklanması, TR/EN /services rozetleri ve 26 ekran görüntüsü (artifacts/service-demos/faz2/) geçti. Carbon GO + Opus GO; canlı dağıtım YAPILMADI.
 
+8 Aralık 2026 SALES-WA-LINKS-01: patron Dr Clinic mesajının genel örnekler sayfasına
+gittiğini gördü ("bak burda örneklere atıyor direkt diş sayfasına atmıyor"), sonra "web
+sayfası yoksa onu da verelim" ve "evet sisteme de taşı SİSTEM BÖYLE SUNSUN DİREKT" dedi.
+manual_digest: yeni klinik pitch'i (klinik, doktor, hekim, muayene, sağlık...; diş,
+veteriner ve estetikten sonra) randevu demosuna bağlı. Google kaydında site yoksa
+(website_missing) mesaj örnek siteye ek olarak sektöre uygun hizmet demosunu verir:
+randevu (diş, klinik, veteriner, güzellik/kuaför, pilates), whatsapp-temsilci (kafe,
+restoran, otel, diğer), ai-ajanlar (mimarlık). Site varsa tek bağlantı kalır.
+tests/test_pipeline.py 95 geçti; Ruff/mypy temiz. Canlı kurulum CI sonrası.
+
 8 Aralık 2026 SERVICE-DEMOS-01 Opus Faz 2 kontrolü: 253f36f incelendi. Serbest yazı denemesiyle "yarın 4 kişilik masa" etkinlik devrine düşüyordu; "kişilik" rezervasyon kuralına taşındı, "yer var mı" eklendi (4 kişilik masa, 2 kişilik yer, doğum günü 20 kişi, vegan doğru kurala gidiyor). /services durum açıklamasına "Demo hazır" eklendi (kullanılmayan Geliştirme/Yakında çıkarıldı); WhatsApp demosundaki "WhatsApp hattı aktif" yanıltıcı metni "Asistan devrede (simülasyon)" oldu. Lint 0, build 25/25. Patron "evet canlıya al" dedi: 81efca6 8 Aralık 02:08'de butikai.online'a kuruldu (paket SHA256 doğrulandı, uzak build 25/25, website healthy, restarts=0; önceki sürüm e084eaf geri dönüş için duruyor). Dışarıdan: 8 /hizmetler sayfası 200, /hizmetler/olmayan-sayfa 404, sitemap'te 8 hizmet, /services'ta Demo hazır rozetleri, WhatsApp demosunda simülasyon notları.
 
 8 Aralık 2026 SERVICE-DEMOS-01 Faz 0 (kısmi; vitrin demoları sürüyor): patron "vitrin

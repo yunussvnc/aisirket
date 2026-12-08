@@ -37,7 +37,14 @@ def source_url(value: object) -> str:
 
 
 EXAMPLES = "https://butikai.online/ornekler"
+SERVICES = "https://butikai.online/hizmetler"
 OPT_OUT = "İlgilenmiyorsanız belirtmeniz yeterli; tekrar yazmayacağım."
+# Web sitesi olmayan işletmeye örnek sitenin yanında gösterilen hizmet demosu (butikai.online/hizmetler/<slug>).
+SERVICE_LINES = {
+    "randevu": "Randevu akışının nasıl işlediğini de buradan deneyebilirsiniz",
+    "whatsapp-temsilci": "Müşteri sorularını yanıtlayan WhatsApp asistanını da buradan deneyebilirsiniz",
+    "ai-ajanlar": "Gelen proje talebini teklif taslağına çeviren asistanı da buradan deneyebilirsiniz",
+}
 
 
 @dataclass(frozen=True)
@@ -46,13 +53,14 @@ class Pitch:
     label: str
     demo: str | None  # /ornekler altındaki sektör demosu; yoksa galeri
     value: str
+    service: str = "whatsapp-temsilci"  # SERVICE_LINES anahtarı
 
 
 # Sıra önemlidir: ilk eşleşen kazanır ("diş kliniği" genel "klinik"ten önce gelir).
 PITCHES = (
     Pitch(("diş", "dental", "ağız"), "diş klinikleri", "sektor-dis-klinigi",
           "Diş kliniklerine tedavileri, hekim kadrosunu ve randevu talebini tek sayfada toplayan siteler "
-          "hazırlıyoruz; hastalar telefonda beklemeden randevu taleplerini doğrudan size iletir."),
+          "hazırlıyoruz; hastalar telefonda beklemeden randevu taleplerini doğrudan size iletir.", "randevu"),
     Pitch(("kafe", "cafe", "kahve", "coffee", "pastane"), "kafeler", "sektor-kafe",
           "Kafelere menüyü, çalışma saatlerini ve konumu tek dokunuşla açan siteler hazırlıyoruz; menü, "
           "rezervasyon ve sipariş talepleri doğrudan WhatsApp'ınıza düşer."),
@@ -64,17 +72,22 @@ PITCHES = (
           "gitmeden doğrudan sizinle iletişime geçer."),
     Pitch(("pilates", "yoga", "fitness", "spor", "reformer", "stüdyo"), "pilates ve hareket stüdyoları",
           "sektor-pilates", "Stüdyolara ders programını, eğitmenleri ve deneme dersi talebini tek sayfada toplayan "
-          "siteler hazırlıyoruz; yeni üyeler WhatsApp'tan saniyeler içinde yazar."),
+          "siteler hazırlıyoruz; yeni üyeler WhatsApp'tan saniyeler içinde yazar.", "randevu"),
     Pitch(("mimar", "iç mimar", "tasarım", "dekorasyon", "architect"), "mimarlık ofisleri", "sektor-mimarlik",
           "Mimarlık ofislerine projeleri büyük, etkileyici görsellerle sergileyen siteler hazırlıyoruz; yeni "
-          "müşteri işinizin kalitesini ilk bakışta görür."),
+          "müşteri işinizin kalitesini ilk bakışta görür.", "ai-ajanlar"),
     Pitch(("güzellik", "kuaför", "berber", "salon", "estetik", "cilt", "tırnak", "nail", "lazer", "spa", "makyaj"),
           "güzellik salonları ve kuaförler", None,
           "Salonlara hizmetleri, salon fotoğraflarını ve randevu talebini tek sayfada toplayan siteler "
-          "hazırlıyoruz; müşterileriniz DM'lerde kaybolmadan randevu taleplerini WhatsApp'tan iletir."),
+          "hazırlıyoruz; müşterileriniz DM'lerde kaybolmadan randevu taleplerini WhatsApp'tan iletir.", "randevu"),
     Pitch(("veteriner", "pet", "vet"), "veteriner klinikleri", None,
           "Veteriner kliniklerine hizmetleri, acil iletişim bilgisini ve randevu talebini tek sayfada toplayan "
-          "siteler hazırlıyoruz; hayvan sahipleri randevu taleplerini telefonda beklemeden iletir."),
+          "siteler hazırlıyoruz; hayvan sahipleri randevu taleplerini telefonda beklemeden iletir.", "randevu"),
+    # Diş, veteriner ve estetikten sonra gelir: kalan klinik/doktor kayıtları için.
+    Pitch(("klinik", "doktor", "doctor", "hekim", "muayene", "sağlık", "tıp merkezi", "fizik tedavi"),
+          "klinikler", None,
+          "Kliniklere hizmetlerini ve randevu talebini tek sayfada toplayan siteler hazırlıyoruz; hastalar "
+          "telefonda beklemeden taleplerini doğrudan size iletir, hatırlatmalar otomatik gider.", "randevu"),
 )
 DEFAULT_PITCH = Pitch((), "farklı sektörlerden işletmeler", None,
                       "İşletmelere kendi kimliklerini taşıyan, telefonda hızlı açılan siteler hazırlıyoruz; "
@@ -99,10 +112,14 @@ def hook_for(business: Business) -> str:
         opening = f"{district} bölgesinde işletmenizi Google'da gördüm."
     else:
         opening = "İşletmenizi Google'da gördüm."
-    # Google kaydında site alanı boşsa bu bir eksik bilgisidir; başka kaynakta boş alan "site yok" demek değildir.
-    if business.source == "serpapi" and not data.get("website"):
+    if website_missing(business):
         opening += " Bir web siteniz görünmüyor; sizi arayan biri bilgiye ulaşmakta zorlanıyor olabilir."
     return opening
+
+
+def website_missing(business: Business) -> bool:
+    """Google kaydında site alanı boşsa bu bir eksik bilgisidir; başka kaynakta boş alan "site yok" demek değildir."""
+    return business.source == "serpapi" and not business.data.get("website")
 
 
 def message_for(business: Business) -> str:
@@ -110,10 +127,13 @@ def message_for(business: Business) -> str:
     pitch = pitch_for(str(business.data.get("category") or ""))
     link = f"{EXAMPLES}/{pitch.demo}" if pitch.demo else EXAMPLES
     what = "örnek siteye" if pitch.demo else "örneklere"
+    links = f"{pitch.label[0].upper()}{pitch.label[1:]} için hazırladığımız {what} bakabilirsiniz: {link}\n"
+    if website_missing(business):
+        links += f"{SERVICE_LINES[pitch.service]}: {SERVICES}/{pitch.service}\n"
     return (f"Merhaba {name} ekibi,\n\n"
             f"{hook_for(business)}\n\n"
             f"Ben ButikAI'den yazıyorum. {pitch.value}\n\n"
-            f"{pitch.label[0].upper()}{pitch.label[1:]} için hazırladığımız {what} bakabilirsiniz: {link}\n\n"
+            f"{links}\n"
             f"İsterseniz {name} için de kendi fotoğraf ve bilgilerinizle bir ön izleme hazırlayıp buradan "
             "gönderebilirim; beğenmezseniz hiçbir yükümlülüğünüz olmaz.\n\n"
             f"ButikAI · butikai.online\n{OPT_OUT}")
