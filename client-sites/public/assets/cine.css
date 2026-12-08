@@ -147,6 +147,7 @@ html:not(.js) .steps .fill{transform:scaleX(1)}
 .draft-actions a{font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;min-height:44px;display:inline-flex;align-items:center}
 .contact{margin-top:28px;display:flex;flex-direction:column;gap:8px}
 .contact .phone{font-family:var(--serif);font-size:28px;text-decoration:none}
+.emergency-note{margin-top:20px;padding:12px 14px;border-left:2px solid var(--accent);border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--deep) 82%,transparent);font-size:13.5px;line-height:1.5;color:var(--ink);max-width:44ch}
 .butikai-cta{margin-top:28px;padding:20px 22px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:6px;background:color-mix(in srgb,var(--deep) 82%,transparent);display:flex;flex-direction:column;gap:12px;max-width:44ch}
 .butikai-cta .num{color:var(--accent)}
 .butikai-cta p{font-size:14px;line-height:1.5;color:var(--ink-dim)}
@@ -160,6 +161,11 @@ footer{position:relative;z-index:3;padding:56px calc(var(--rail) + 48px) 64px;ba
 footer details{margin-top:22px;font-size:13px;line-height:1.6;color:var(--ink-dim);max-width:80ch}
 footer summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
 .dock{display:none}
+@media (min-width:861px){
+  .rail-safe .chapter{padding-left:clamp(212px,15.5vw,236px)}
+  .rail-safe.align-center .chapter{padding-right:clamp(212px,15.5vw,236px)}
+  .rail-safe footer{padding-left:clamp(212px,15.5vw,236px)}
+}
 
 @media (max-width:860px){
   :root{--rail:16px;--top:58px}

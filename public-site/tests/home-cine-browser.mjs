@@ -133,10 +133,10 @@ try {
   assert(Number(await value(`getComputedStyle(document.querySelector('[data-steps]')).getPropertyValue('--p')`)) > 0, "steps line fills");
   assert((await value(`document.querySelector('.stage').dataset.dim`)) === "true", "content chapters dim the stage");
 
-  // Mid-scroll transition: focus pull active.
+  // Mid-scroll transition: canvas wipe active and stage stays painted.
   await scrollToId("#hizmetler", -900 * 0.8);
   await pause(400);
-  assert(/blur/.test(await value(`document.querySelector('[data-testid=stage]').style.filter`)), "focus pull during scroll transition");
+  assert(await value(painted), "stage painted during scroll transition");
   await shot("home-transition");
 
   // Showcase picker plays a timed transition and stops autoplay.
@@ -144,7 +144,7 @@ try {
   await pause(700);
   await value(`document.querySelectorAll('.pick')[3].click()`);
   await pause(450);
-  assert(/blur/.test(await value(`document.querySelector('[data-testid=stage]').style.filter`)), "timed transition softens focus");
+  assert(await value(painted), "timed transition keeps stage painted");
   await shot("home-pick-mid");
   await pause(1100);
   assert((await caption()).includes("Pilates"), "picked sector on stage " + (await caption()));
@@ -191,13 +191,15 @@ try {
     }
   }
 
-  // Public gallery lists only the six sector demos; each demo runs inside the site.
+  // Public gallery lists the nine sector demos; each demo runs inside the site.
   for (const [w, hgt] of [[1440, 900], [390, 844]]) {
     await viewport(w, hgt);
     await go("/ornekler");
-    await pause(900);
+    await pause(600);
+    await value(`(async()=>{const h=document.documentElement.scrollHeight;for(let y=0;y<=h;y+=600){window.scrollTo({top:y,behavior:'instant'});await new Promise(r=>setTimeout(r,200));}window.scrollTo({top:0,behavior:'instant'});})()`);
+    await pause(800);
     const g = await value(`({cards:[...document.querySelectorAll('main a[href^="/ornekler/"]')].map(a=>a.getAttribute('href')),h1:document.querySelectorAll('h1').length,overflow:document.documentElement.scrollWidth>innerWidth+1,imgs:[...document.querySelectorAll('main img')].every(i=>i.complete&&i.naturalWidth>0)})`);
-    assert(g.cards.length === 6 && g.cards.every((h) => h.startsWith("/ornekler/sektor-")), "gallery shows six sector demos " + JSON.stringify(g.cards));
+    assert(g.cards.length === 9 && g.cards.every((h) => h.startsWith("/ornekler/sektor-")), "gallery shows nine sector demos " + JSON.stringify(g.cards));
     assert(g.h1 === 1 && !g.overflow && g.imgs, "gallery layout " + w + " " + JSON.stringify(g));
     await shot("ornekler-" + w);
   }
@@ -205,11 +207,17 @@ try {
   await go("/");
   assert(await value(`[...document.querySelectorAll('header a')].some(a=>a.getAttribute('href')==='/ornekler')`), "nav links the gallery");
   assert((await value(`document.querySelector('#vitrin a[href^="/ornekler/sektor-"]').getAttribute('href')`)) === "/ornekler/sektor-kafe", "showcase links its demo");
-  for (const demo of ["sektor-kafe", "sektor-dis-klinigi", "sibel-la", "catmosfer"]) {
+  for (const demo of ["sektor-kafe", "sektor-dis-klinigi", "sektor-kuafor-guzellik", "sektor-veteriner", "sektor-klinik", "sibel-la", "catmosfer"]) {
     await go("/ornekler/" + demo);
     const ok = await value(`new Promise(done=>{const t0=Date.now();(function poll(){const c=document.getElementById('stage');let ok=false;try{const d=c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data;ok=d[3]>0;}catch(e){}if(ok||Date.now()-t0>8000)done(ok);else setTimeout(poll,150);})();})`);
     assert(ok, demo + " runs inside the site");
-    assert((await value(`getComputedStyle(document.body).fontFamily`)).length > 0 && (await value(`document.querySelector('meta[name=robots]').content`)).includes("noindex"), demo + " stays noindex");
+    const fontOk = (await value(`getComputedStyle(document.body).fontFamily`)).length > 0;
+    const robots = await value(`document.querySelector('meta[name=robots]')?.content || ''`);
+    if (demo.startsWith("sektor-")) {
+      assert(fontOk && !robots.includes("noindex"), demo + " is indexable");
+    } else {
+      assert(fontOk && robots.includes("noindex"), demo + " stays noindex");
+    }
     if (demo === "catmosfer") await shot("demo-" + demo);
   }
 

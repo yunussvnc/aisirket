@@ -15,7 +15,10 @@
     "restoran",
     "butik-otel",
     "pilates",
-    "mimarlik"
+    "mimarlik",
+    "kuafor-guzellik",
+    "veteriner",
+    "klinik"
   ],
   "responsive": [
     {
@@ -36,6 +39,14 @@
     },
     {
       "slug": "sibel-la",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "sibel-la",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -76,6 +87,14 @@
     },
     {
       "slug": "kozyatagi-guzellik",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kozyatagi-guzellik",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -116,6 +135,14 @@
     },
     {
       "slug": "asia-kadikoy",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "asia-kadikoy",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -156,6 +183,14 @@
     },
     {
       "slug": "trend-beauty",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "trend-beauty",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -196,6 +231,14 @@
     },
     {
       "slug": "blue-white",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "blue-white",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -236,6 +279,14 @@
     },
     {
       "slug": "lavinia-beauty",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "lavinia-beauty",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -276,6 +327,14 @@
     },
     {
       "slug": "lune-acibadem",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "lune-acibadem",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -316,6 +375,14 @@
     },
     {
       "slug": "elisa-world",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "elisa-world",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -356,6 +423,14 @@
     },
     {
       "slug": "calista",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "calista",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -396,6 +471,14 @@
     },
     {
       "slug": "catmosfer",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "catmosfer",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -436,6 +519,14 @@
     },
     {
       "slug": "dis-klinigi",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "sweep"
+    },
+    {
+      "slug": "dis-klinigi",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -476,6 +567,14 @@
     },
     {
       "slug": "kafe",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "rise"
+    },
+    {
+      "slug": "kafe",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -516,6 +615,14 @@
     },
     {
       "slug": "restoran",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "pour"
+    },
+    {
+      "slug": "restoran",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -556,6 +663,14 @@
     },
     {
       "slug": "butik-otel",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "blinds"
+    },
+    {
+      "slug": "butik-otel",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -596,6 +711,14 @@
     },
     {
       "slug": "pilates",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "iris"
+    },
+    {
+      "slug": "pilates",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -636,6 +759,14 @@
     },
     {
       "slug": "mimarlik",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "tiles"
+    },
+    {
+      "slug": "mimarlik",
       "width": 768,
       "height": 1024,
       "h1": 1,
@@ -657,6 +788,150 @@
       "h1": 1,
       "overflow": false,
       "transition": "tiles"
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk"
+    },
+    {
+      "slug": "veteriner",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "veteriner",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "veteriner",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "veteriner",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "veteriner",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "veteriner",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "veil"
+    },
+    {
+      "slug": "klinik",
+      "width": 1440,
+      "height": 900,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "klinik",
+      "width": 1024,
+      "height": 768,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "klinik",
+      "width": 820,
+      "height": 1180,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "klinik",
+      "width": 768,
+      "height": 1024,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "klinik",
+      "width": 390,
+      "height": 844,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
+    },
+    {
+      "slug": "klinik",
+      "width": 320,
+      "height": 720,
+      "h1": 1,
+      "overflow": false,
+      "transition": "silk-r"
     }
   ],
   "scenes": [
@@ -669,7 +944,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -681,7 +957,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -693,7 +970,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -705,7 +983,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -717,7 +996,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -729,7 +1009,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -741,7 +1022,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -753,7 +1035,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -765,7 +1048,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -777,7 +1061,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -789,7 +1074,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -801,7 +1087,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -813,7 +1100,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -825,7 +1113,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -837,7 +1126,8 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
       }
     },
     {
@@ -849,7 +1139,47 @@
         4
       ],
       "mid": {
-        "filter": "blur(0.6px) saturate(1)"
+        "scene": 1,
+        "painted": true
+      }
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "scene": 1,
+        "painted": true
+      }
+    },
+    {
+      "slug": "veteriner",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "scene": 1,
+        "painted": true
+      }
+    },
+    {
+      "slug": "klinik",
+      "seen": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "mid": {
+        "scene": 1,
+        "painted": true
       }
     }
   ],
@@ -917,117 +1247,150 @@
     {
       "slug": "mimarlik",
       "passed": true
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "passed": true
+    },
+    {
+      "slug": "veteriner",
+      "passed": true
+    },
+    {
+      "slug": "klinik",
+      "passed": true
     }
   ],
   "reduced": [
     {
       "slug": "sibel-la",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "kozyatagi-guzellik",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "asia-kadikoy",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "trend-beauty",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "blue-white",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "lavinia-beauty",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "lune-acibadem",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "elisa-world",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "calista",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "catmosfer",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "dis-klinigi",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "kafe",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "restoran",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "butik-otel",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "pilates",
-      "filter": "none",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
     },
     {
       "slug": "mimarlik",
-      "filter": "none",
+      "filter": "",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "filter": "",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "veteriner",
+      "filter": "",
+      "reveal": "1",
+      "word": "none",
+      "overflow": false
+    },
+    {
+      "slug": "klinik",
+      "filter": "",
       "reveal": "1",
       "word": "none",
       "overflow": false
@@ -1060,12 +1423,6 @@
     },
     {
       "tag": "A",
-      "text": "Koleksiyon",
-      "visible": true,
-      "outline": true
-    },
-    {
-      "tag": "A",
       "text": "Talep hazırla →",
       "visible": true,
       "outline": true
@@ -1093,9 +1450,89 @@
       "text": "04 Süreç",
       "visible": true,
       "outline": true
+    },
+    {
+      "tag": "BUTTON",
+      "text": "05 Talep",
+      "visible": true,
+      "outline": true
+    }
+  ],
+  "railChecks": [
+    {
+      "slug": "kuafor-guzellik",
+      "width": 1440,
+      "height": 900,
+      "hidden": false,
+      "overlaps": 0,
+      "minGapPx": 53
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "width": 1024,
+      "height": 768,
+      "hidden": false,
+      "overlaps": 0,
+      "minGapPx": 42
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "width": 820,
+      "height": 1180,
+      "hidden": true,
+      "overlaps": 0,
+      "minGapPx": null
+    },
+    {
+      "slug": "veteriner",
+      "width": 1440,
+      "height": 900,
+      "hidden": false,
+      "overlaps": 0,
+      "minGapPx": 53
+    },
+    {
+      "slug": "veteriner",
+      "width": 1024,
+      "height": 768,
+      "hidden": false,
+      "overlaps": 0,
+      "minGapPx": 42
+    },
+    {
+      "slug": "veteriner",
+      "width": 820,
+      "height": 1180,
+      "hidden": true,
+      "overlaps": 0,
+      "minGapPx": null
+    },
+    {
+      "slug": "klinik",
+      "width": 1440,
+      "height": 900,
+      "hidden": false,
+      "overlaps": 0,
+      "minGapPx": 261
+    },
+    {
+      "slug": "klinik",
+      "width": 1024,
+      "height": 768,
+      "hidden": false,
+      "overlaps": 0,
+      "minGapPx": 134
+    },
+    {
+      "slug": "klinik",
+      "width": 820,
+      "height": 1180,
+      "hidden": true,
+      "overlaps": 0,
+      "minGapPx": null
     }
   ],
   "errors": [],
-  "checks": 639,
+  "checks": 882,
   "outbound": []
 }

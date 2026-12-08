@@ -251,6 +251,67 @@
     "Fikir"
    ],
    "dense": true
+  },
+  "kuafor-guzellik": {
+   "transition": "silk",
+   "deep": "#1e1116",
+   "ink": "#f7f1ec",
+   "accent": "#e0bf96",
+   "display": "Cormorant Garamond",
+   "body": "Bricolage Grotesque",
+   "align": "right",
+   "h1": "Saçınıza ve cildinize *özen.*",
+   "mood_title": "Sıcak bir ışık, *dingin* bir saat.",
+   "mood_lead": "Saç tasarımından cilt ve el bakımına, acele etmeden ilerleyen sakin bir salon ritmi.",
+   "labels": [
+    "Başlangıç",
+    "Bakımlar",
+    "Atmosfer",
+    "Ritim",
+    "Randevu"
+   ],
+   "rail_safe": true
+  },
+  "veteriner": {
+   "transition": "veil",
+   "deep": "#101914",
+   "ink": "#f2f5ef",
+   "accent": "#a9d1a3",
+   "display": "Vollkorn",
+   "body": "Figtree",
+   "align": "split",
+   "h1": "Dostunuz için *sakin* bir klinik.",
+   "mood_title": "Yumuşak bir ses, *güvenli* bir oda.",
+   "mood_lead": "Kedi, köpek ve küçük dostlarınızın rahatını önceleyen, gürültüden uzak bir veteriner kliniği.",
+   "labels": [
+    "Başlangıç",
+    "Hizmetler",
+    "Klinik",
+    "Ziyaret",
+    "Randevu"
+   ],
+   "rail_safe": true
+  },
+  "klinik": {
+   "transition": "silk-r",
+   "deep": "#0f161b",
+   "ink": "#f0f4f7",
+   "accent": "#b7c8d6",
+   "display": "EB Garamond",
+   "body": "Work Sans",
+   "align": "center",
+   "h1": "Önce *dinleyen* bir klinik.",
+   "mood_title": "Ferah bir oda, *açık* bir iletişim.",
+   "mood_lead": "Genel muayene, iç hastalıkları ve fizik tedavi süreçlerinde sorularınıza zaman ayıran sakin bir sağlık alanı.",
+   "labels": [
+    "Başlangıç",
+    "Branşlar",
+    "Alan",
+    "Süreç",
+    "Görüşme"
+   ],
+   "dense": true,
+   "rail_safe": true
   }
  }
 }

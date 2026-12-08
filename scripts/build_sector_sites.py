@@ -33,12 +33,17 @@ def build_all() -> None:
         before, tail = gallery.split(start,1)
         gallery = before + tail.split(end,1)[1]
     gallery = gallery.replace('<div class="collection-grid">','<div class="collection-grid">'+start+''.join(cards)+end)
-    gallery = gallery.replace('10 tasarım önizlemesi','16 tasarım önizlemesi')
-    gallery = gallery.replace('Kadıköy’deki 10 işletme için hazırlanan web sayfası önerileri. Bir tasarımı aç, görüntüyü kaydırarak ilerlet ve randevu talebi örneğini dene.','Diş kliniği, kafe, restoran, butik otel, pilates ve mimarlık için 6 sektör demosu; Kadıköy’deki 10 işletme için özel önizleme. Bir tasarımı aç ve deneyimini incele.')
+    sector_count = len(sectors)
+    total_count = 10 + sector_count
+    gallery = gallery.replace('10 tasarım önizlemesi', f'{total_count} tasarım önizlemesi')
+    gallery = gallery.replace(
+        'Kadıköy’deki 10 işletme için hazırlanan web sayfası önerileri. Bir tasarımı aç, görüntüyü kaydırarak ilerlet ve randevu talebi örneğini dene.',
+        f'{sector_count} sektör demosu ve Kadıköy’deki 10 işletme için özel önizleme. Bir tasarımı aç ve deneyimini incele.',
+    )
     gallery = gallery.replace('Kaynak: kullanıcının paylaştığı Atlas aday e-postası.','İşletme önizlemelerinin kaynağı: paylaşılan Atlas e-postası. Yeni sektör demoları kurgu markalardır.')
     gallery = gallery.replace('5 Aralık 2026','6 Aralık 2026')
     gallery_path.write_text(gallery,encoding='utf-8',newline='\n')
-    print('Built 6 fictional sector demos; collection contains 16 designs. No messages sent.')
+    print(f'Built {sector_count} fictional sector demos; collection contains {total_count} designs. No messages sent.')
 
 
 if __name__ == '__main__':

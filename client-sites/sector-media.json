@@ -1,0 +1,8 @@
+{
+  "note": "Photo IDs per new sector demo (4 scenes each: 0=hero, 1=offers, 2=atmosphere, 3=process). Chosen from scripts/fetch_sector_media.py contact sheets; zero overlap with existing 24 sector and 50 salon IDs.",
+  "sectors": {
+    "kuafor-guzellik": [7750120, 3992875, 9335961, 6941115],
+    "veteriner": [6235650, 6816836, 6235011, 8498543],
+    "klinik": [8459996, 7579823, 5793695, 7789616]
+  }
+}

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { SHOWCASE } from "@/config/scenes";
+import { EXAMPLES_SHOWCASE } from "@/config/scenes";
 import { useLanguage } from "@/i18n/language-context";
 
 /** "plain *accent* plain" → accent words in the serif voice. */
@@ -30,13 +30,13 @@ export function ExamplesClient() {
       </div>
 
       <ul className="mt-14 grid gap-x-6 gap-y-12 sm:grid-cols-2">
-        {SHOWCASE.map(({ key, demo, scene }, i) => (
+        {EXAMPLES_SHOWCASE.map(({ key, demo, transition }, i) => (
           <li key={key}>
             <a href={`/ornekler/${demo}`} className="group block focus-visible:rounded-2xl">
               <span className="relative block aspect-[16/10] overflow-hidden rounded-2xl border border-white/10 bg-[var(--deep-2)]">
                 <Image
                   src={`/ornekler/assets/sectors/${demo.replace("sektor-", "")}-0-640.jpg`}
-                  alt={`${e.brands[key]} — ${t.home.showcase.sectors[key]}`}
+                  alt={`${e.brands[key]} — ${e.sectors[key]}`}
                   fill
                   unoptimized
                   sizes="(min-width: 640px) 50vw, 100vw"
@@ -46,7 +46,7 @@ export function ExamplesClient() {
                 <span className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0d0b0a]/70 px-3 py-1 text-[11px] tracking-[0.14em] text-[var(--ink)] backdrop-blur-sm tabular-nums">
                   <span>{String(i + 1).padStart(2, "0")}</span>
                   <span className="text-white/35">·</span>
-                  <span className="tracking-[0.08em] text-[var(--ink-soft)] uppercase">{t.home.showcase.sectors[key]}</span>
+                  <span className="tracking-[0.08em] text-[var(--ink-soft)] uppercase">{e.sectors[key]}</span>
                 </span>
                 <span className="absolute inset-x-5 bottom-4 flex items-end justify-between gap-4">
                   <span className="font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-none font-semibold text-[var(--ink)]">
@@ -61,7 +61,7 @@ export function ExamplesClient() {
                 <span className="block text-sm leading-relaxed text-[var(--ink-soft)]">{e.summaries[key]}</span>
                 <span className="mt-2.5 flex items-baseline justify-between gap-4 text-sm">
                   <span className="font-semibold text-[var(--ink)] group-hover:text-[var(--accent)]">{e.open}</span>
-                  <span className="text-xs text-[var(--ink-faint)]">{t.home.transitions[scene.transition]}</span>
+                  <span className="text-xs text-[var(--ink-faint)]">{t.home.transitions[transition]}</span>
                 </span>
               </span>
             </a>

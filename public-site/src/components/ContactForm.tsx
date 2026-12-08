@@ -14,6 +14,9 @@ const DEMO_LABELS: Record<string, { tr: string; en: string }> = {
   "sektor-pilates": { tr: "Denge Stüdyo (Pilates)", en: "Denge Studio (Pilates)" },
   "sektor-dis-klinigi": { tr: "Kuzey Diş (Diş kliniği)", en: "Kuzey Dental (Dental clinic)" },
   "sektor-mimarlik": { tr: "Çizgi & Taş (Mimarlık)", en: "Çizgi & Taş (Architecture)" },
+  "sektor-kuafor-guzellik": { tr: "İpek & Dal (Kuaför ve güzellik)", en: "İpek & Dal (Hair & beauty salon)" },
+  "sektor-veteriner": { tr: "Çayır Pati (Veteriner kliniği)", en: "Çayır Pati (Veterinary clinic)" },
+  "sektor-klinik": { tr: "Sakin İz (Genel klinik)", en: "Sakin İz (General clinic)" },
 };
 
 interface FieldErrors {

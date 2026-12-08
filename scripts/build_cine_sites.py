@@ -43,7 +43,7 @@ SALON_STEPS = [
     ('Ziyaret', 'Size ayrılan zaman', 'Hazır bir oda ve acele etmeyen bir bakım.'),
 ]
 STYLE_KEYS = ('transition', 'deep', 'ink', 'accent', 'display', 'body', 'align')
-OPTIONAL_KEYS = ('dense',)
+OPTIONAL_KEYS = ('dense', 'rail_safe')
 
 
 def esc(value: object) -> str:
@@ -123,9 +123,15 @@ def page(s: dict) -> str:
     steps_lead = f'<p class="lead reveal d1">{esc(s["steps_lead"])}</p>' if s.get('steps_lead') else ''
     config = json.dumps({'scenes': s['scenes'], 'transition': s['transition'], 'draftTitle': s['draft_title'],
                          'subjectLabel': s['field_short'], 'draftFooter': s['draft_footer']}, ensure_ascii=False).replace('</', '<\\/')
-    classes = f'align-{s["align"]}' + (' sans-display' if s['display'] in SANS_DISPLAY else '') + (' dense' if s.get('dense') else '')
+    classes = (
+        f'align-{s["align"]}'
+        + (' sans-display' if s['display'] in SANS_DISPLAY else '')
+        + (' dense' if s.get('dense') else '')
+        + (' rail-safe' if s.get('rail_safe') else '')
+    )
     style = f"--deep:{s['deep']};--ink:{s['ink']};--accent:{s['accent']};--display:'{s['display']}';--body:'{s['body']}'"
     robots_meta = '<meta name="robots" content="noindex,nofollow,noarchive">' if s.get('noindex', True) else ''
+    emergency_html = f'<p class="emergency-note reveal d2" role="note">{esc(s["emergency_note"])}</p>' if s.get('emergency_note') else ''
     is_sector = bool(s.get('butikai_cta_href'))
     if is_sector:
         nav_extra = f'<a href="../">Örnekler</a><a href="{esc(s["butikai_cta_href"])}">Teklif al</a>'
@@ -188,7 +194,7 @@ def page(s: dict) -> str:
 <div class="steps"><div class="track"><div class="fill"></div></div>{_steps(s)}</div>
 </div></section>
 <section class="chapter request" id="talep" data-scene="4"><div class="inner">
-<div><p class="tag reveal">{esc(labels[4])}</p><h2 data-words>{rich(s['close'])}</h2><p class="lead reveal d2">Konuyu ve tercihlerinizi seçin. Göndermeden önce taslağı burada görün.</p>{contact}{butikai_box}</div>
+<div><p class="tag reveal">{esc(labels[4])}</p><h2 data-words>{rich(s['close'])}</h2><p class="lead reveal d2">Konuyu ve tercihlerinizi seçin. Göndermeden önce taslağı burada görün.</p>{emergency_html}{contact}{butikai_box}</div>
 <form class="panel reveal d1" id="request-form" novalidate>
 <div class="fields">
 <div class="field full"><label for="f-subject">{esc(s['field'])}</label><select id="f-subject" name="subject">{options}</select></div>
@@ -273,7 +279,8 @@ def render_sector(c: dict, credits: list[dict]) -> str:
         'mood_title': o['mood_title'], 'mood_lead': o['mood_lead'],
         'steps_title': c['story_title'], 'steps_lead': c['story_lead'],
         'steps': [(f'Sahne {i + 1}', h, p) for i, (h, p) in enumerate(c['chapters'])],
-        'close': flat(c['close']), 'field': c['field'], 'field_short': 'Konu', 'options': options,
+        'close': flat(c['close']), 'field': c['field'], 'field_short': c.get('field_short', 'Konu'), 'options': options,
+        'emergency_note': c.get('emergency_note', ''),
         'day_label': 'Giriş günü' if slug == 'butik-otel' else 'Tercih ettiğiniz gün', 'departure': slug == 'butik-otel',
         'guests': c['kind'] == 'place' and slug != 'pilates',
         'note_label': 'Proje fikriniz' if slug == 'mimarlik' else 'Eklemek istediğiniz not',

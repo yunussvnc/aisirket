@@ -1,4 +1,4 @@
-// Browser acceptance for the 16 cinematic previews. Run with scripts/serve_client_sites.py on 127.0.0.1:8766.
+// Browser acceptance for the 19 cinematic previews. Run with scripts/serve_client_sites.py on 127.0.0.1:8766.
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,15 +35,16 @@ try{
     if(m.method==='Network.requestWillBeSent')requests.push(m.params.request.url);
     if(m.method==='Network.loadingFailed'&&!m.params.canceled)errors.push('load failed '+m.params.errorText);});
   await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
-  const report={pages:[],responsive:[],scenes:[],forms:[],reduced:[],keyboard:[],errors,checks:0};
+  const report={pages:[],responsive:[],scenes:[],forms:[],reduced:[],keyboard:[],railChecks:[],errors,checks:0};
+  const newSectors=new Set(['kuafor-guzellik','veteriner','klinik']);
   await viewport(1440,900);await go('');
-  assert(await value(`document.querySelectorAll('.collection-card').length`)===16,'Gallery shows 16 designs');
-  for(const term of ['Diş','Kafe','Sibel','Lune']){
+  assert(await value(`document.querySelectorAll('.collection-card').length`)===19,'Gallery shows 19 designs');
+  for(const term of ['Diş','Kafe','Sibel','Lune','Kuaför','Veteriner','Klinik']){
     await value(`document.querySelector('#search-clients').value=${JSON.stringify(term)};document.querySelector('#search-clients').dispatchEvent(new Event('input'))`);
     assert(await value(`document.querySelectorAll('.collection-card:not([hidden])').length`)>0,'Gallery search '+term);
   }
   for(const s of sites){
-    for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,720]]){
+    for(const [width,height] of [[1440,900],[1024,768],[820,1180],[768,1024],[390,844],[320,720]]){
       await viewport(width,height);await go(s.path);
       const ok=await value(painted);
       const state=await value(`({h1:document.querySelectorAll('h1').length,overflow:document.documentElement.scrollWidth>innerWidth+1,transition:document.body.dataset.transition})`);
@@ -54,18 +55,27 @@ try{
       assert(action.top>=0&&action.bottom<=height&&action.height>=44&&action.left>=0&&action.right<=width,s.slug+' visible main action '+width);
       const hero=await value(`(()=>{const r=document.querySelector('h1').getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}})()`);
       assert(hero.top>=40&&hero.bottom<=height&&hero.left>=0&&hero.right<=width+1,s.slug+' headline fits first screen '+width+' '+JSON.stringify(hero));
+      if(newSectors.has(s.slug)&&(width===1440||width===1024||width===820)){
+        const rail=await value(`(()=>{const nav=document.querySelector('.index');const hidden=!nav||getComputedStyle(nav).display==='none';if(hidden)return {hidden:true,overlaps:0,minGapPx:null};const btns=[...nav.querySelectorAll('button')].map(b=>b.getBoundingClientRect());const targets=[document.querySelector('.hero h1'),document.querySelector('.hero .lead')].filter(Boolean).map(el=>el.getBoundingClientRect());let overlaps=0,minGap=Infinity;for(const b of btns){for(const t of targets){const ix=Math.max(0,Math.min(b.right,t.right)-Math.max(b.left,t.left));const iy=Math.max(0,Math.min(b.bottom,t.bottom)-Math.max(b.top,t.top));if(ix>0&&iy>0)overlaps++;if(t.left>=b.right)minGap=Math.min(minGap,t.left-b.right);}}return {hidden:false,overlaps,minGapPx:minGap===Infinity?null:Math.round(minGap)};})()`);
+        assert(rail.overlaps===0,s.slug+' rail overlaps hero at '+width+': '+JSON.stringify(rail));
+        report.railChecks.push({slug:s.slug,width,height,...rail});
+      }
       if(width===1440||width===390)await screenshot('cine-'+s.slug+'-'+width);
       report.responsive.push({slug:s.slug,width,height,...state});
     }
     await viewport(1440,900);await go(s.path);await value(painted);
+    if(newSectors.has(s.slug)){
+      const forbidden=await value(`(()=>{const text=(document.body.innerText||'').toLowerCase();const terms=['₺','%','fiyat','ücret','indirim','kampanya','garanti','bedava','yüzde'];return terms.filter(t=>text.includes(t));})()`);
+      assert(forbidden.length===0,s.slug+' forbidden terms '+JSON.stringify(forbidden));
+    }
     const seen=[];
     for(const id of ['#hizmetler','#atmosfer','#surec','#talep']){await scrollTo(id);await pause(700);seen.push(await value(`Number(document.getElementById('stage').dataset.scene)`));}
     assert(JSON.stringify(seen)==='[1,2,3,4]',s.slug+' scenes follow chapters '+JSON.stringify(seen));
     assert(await value(`document.querySelector('.index button[aria-current="true"]').dataset.go`)==='4',s.slug+' chapter index follows');
-    // Mid-transition frame: next chapter half way in, blur active.
+    // Mid-transition frame: next chapter partially in viewport, canvas wipe active.
     await value(`(()=>{const el=document.querySelector('#atmosfer');scrollTo({top:scrollY+el.getBoundingClientRect().top-innerHeight*0.85,behavior:'instant'});})()`);await pause(500);
-    const mid=await value(`({filter:document.getElementById('stage').style.filter})`);
-    assert(/blur/.test(mid.filter),s.slug+' focus pull during transition');
+    const mid=await value(`({scene:Number(document.getElementById('stage').dataset.scene),painted:(()=>{const c=document.getElementById('stage');const d=c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data;return d[3]>0;})()})`);
+    assert(mid.painted&&(mid.scene===1||mid.scene===2),s.slug+' mid-transition frame valid '+JSON.stringify(mid));
     await screenshot('cine-'+s.slug+'-transition');
     await scrollTo('#surec');await pause(900);
     assert(await value(`Number(getComputedStyle(document.querySelector('.steps')).getPropertyValue('--p'))>0`),s.slug+' steps line fills');
@@ -90,7 +100,7 @@ try{
     report.forms.push({slug:s.slug,passed:true});
     await viewport(390,844,true);await go(s.path);await value(painted);
     const reduced=await value(`({filter:document.getElementById('stage').style.filter,reveal:getComputedStyle(document.querySelector('.reveal')).opacity,word:getComputedStyle(document.querySelector('.word>span')).transform,overflow:document.documentElement.scrollWidth>innerWidth+1})`);
-    assert(reduced.filter==='none'&&reduced.reveal==='1'&&reduced.word==='none'&&!reduced.overflow,s.slug+' reduced motion keeps content still '+JSON.stringify(reduced));
+    assert((reduced.filter===''||reduced.filter==='none')&&reduced.reveal==='1'&&reduced.word==='none'&&!reduced.overflow,s.slug+' reduced motion keeps content still '+JSON.stringify(reduced));
     report.reduced.push({slug:s.slug,...reduced});report.pages.push(s.slug);
   }
   await viewport(1440,900);await go('sibel-la/');

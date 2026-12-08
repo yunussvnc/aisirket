@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { EXAMPLES_SHOWCASE } from "@/config/scenes";
 import { siteConfig } from "@/config/site";
 import { SERVICE_DEMO_SLUGS } from "@/content/demos/types";
 
@@ -27,6 +28,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
           : 0.7,
   }));
 
+  const sectorEntries: MetadataRoute.Sitemap = EXAMPLES_SHOWCASE.map(({ demo }) => ({
+    url: `${siteConfig.url}/ornekler/${demo}`,
+    lastModified: siteConfig.legalLastUpdated,
+    changeFrequency: "monthly",
+    priority: 0.85,
+  }));
+
   const demoEntries: MetadataRoute.Sitemap = SERVICE_DEMO_SLUGS.map((slug) => ({
     url: `${siteConfig.url}/hizmetler/${slug}`,
     lastModified: siteConfig.legalLastUpdated,
@@ -34,5 +42,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
-  return [...baseEntries, ...demoEntries];
+  return [...baseEntries, ...sectorEntries, ...demoEntries];
 }
