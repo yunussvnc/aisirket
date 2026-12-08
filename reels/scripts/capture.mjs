@@ -23,6 +23,8 @@ const VIEWPORT_W = 412;
 const VIEWPORT_H = 720;
 const OUT_W = VIEWPORT_W * 2;
 const OUT_H = VIEWPORT_H * 2;
+const ONLY = process.env.CAPTURE_ONLY ? new Set(process.env.CAPTURE_ONLY.split(",").map((s) => s.trim())) : null;
+const shouldCapture = (name) => !ONLY || ONLY.has(name);
 const CHROME_PATH =
   process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 
@@ -105,11 +107,14 @@ async function waitForPage(urlPath, { unfixHeader = false } = {}) {
         })();
       })`);
       if (unfixHeader) {
-        // Capture-only styling so sticky translucent header does not overlap inner demo phone header
+        // Capture-only styling: unfix sticky translucent header and hide any preset chip containing forbidden word "fiyat"
         await evalJs(`(() => {
           const st = document.createElement('style');
           st.textContent = 'header { position: static !important; background: #0d0b0a !important; }';
           document.head.appendChild(st);
+          for (const b of document.querySelectorAll('main button')) {
+            if (/fiyat/i.test(b.textContent || '')) b.style.display = 'none';
+          }
           return true;
         })()`);
       }
@@ -314,7 +319,7 @@ async function run() {
   console.log(`Capturing from ${BASE} at ${VIEWPORT_W}x${VIEWPORT_H} @2x (${OUT_W}x${OUT_H})...`);
 
   // 1. Home + /ornekler gallery (for tanitim: 0-2s hook on home hero, 2-8.5s /ornekler scroll)
-  {
+  if (shouldCapture("home-ornekler")) {
     const rec = new ClipRecorder("home-ornekler.mp4");
     await waitForPage("/");
     await rec.hold(1.6);
@@ -327,7 +332,7 @@ async function run() {
   }
 
   // 2. WhatsApp assistant demo (for tanitim & kafe-restoran) — zero "fiyat" button in frame, zero typing freeze
-  {
+  if (shouldCapture("whatsapp-demo")) {
     const rec = new ClipRecorder("whatsapp-demo.mp4");
     await waitForPage("/hizmetler/whatsapp-temsilci", { unfixHeader: true });
     await scrollToDemoPhoneTop();
@@ -347,7 +352,7 @@ async function run() {
   }
 
   // 3. Appointment request demo (for tanitim & klinik-randevu) — wait until 2nd reply completes
-  {
+  if (shouldCapture("randevu-demo")) {
     const rec = new ClipRecorder("randevu-demo.mp4");
     await waitForPage("/hizmetler/randevu", { unfixHeader: true });
     await scrollToDemoPhoneTop();
@@ -367,7 +372,7 @@ async function run() {
   }
 
   // 4. Clinic demos: Kuzey Dis + Sakin Iz (for klinik-randevu)
-  {
+  if (shouldCapture("klinik-siteler")) {
     const rec = new ClipRecorder("klinik-siteler.mp4");
     await waitForPage("/ornekler/sektor-dis-klinigi");
     await rec.hold(1.1);
@@ -381,7 +386,7 @@ async function run() {
   }
 
   // 5. Hair & beauty demo: Ipek & Dal walkthrough (for kuafor)
-  {
+  if (shouldCapture("kuafor-site")) {
     const rec = new ClipRecorder("kuafor-site.mp4");
     await waitForPage("/ornekler/sektor-kuafor-guzellik");
     await rec.hold(1.2);
@@ -393,7 +398,7 @@ async function run() {
   }
 
   // 6. Hair & beauty request form: jump straight to #request-form after reveal finishes, zero personal data, no submit
-  {
+  if (shouldCapture("kuafor-talep")) {
     const rec = new ClipRecorder("kuafor-talep.mp4");
     await waitForPage("/ornekler/sektor-kuafor-guzellik");
     await evalJs(`(() => {
@@ -414,13 +419,13 @@ async function run() {
     })()`);
     await pause(300);
     await rec.hold(2.6);
-    await rec.smoothScrollToSelector("#request-form", 1.8, 120);
+    await rec.smoothScrollToSelector("#request-form", 1.8, -12);
     await rec.hold(2.8);
     await rec.finish();
   }
 
   // 7. Cafe & restaurant demos: Tane Kahve + Lodos Mutfak (for kafe-restoran)
-  {
+  if (shouldCapture("kafe-restoran-siteler")) {
     const rec = new ClipRecorder("kafe-restoran-siteler.mp4");
     await waitForPage("/ornekler/sektor-kafe");
     await rec.hold(1.1);
@@ -434,7 +439,7 @@ async function run() {
   }
 
   // 8. Pilates demo: Denge Studiyo walkthrough (for pilates)
-  {
+  if (shouldCapture("pilates-site")) {
     const rec = new ClipRecorder("pilates-site.mp4");
     await waitForPage("/ornekler/sektor-pilates");
     await rec.hold(1.2);
@@ -446,7 +451,7 @@ async function run() {
   }
 
   // 9. Pilates trial class request: straight to #request-form after reveal finishes, zero personal data, no submit
-  {
+  if (shouldCapture("pilates-talep")) {
     const rec = new ClipRecorder("pilates-talep.mp4");
     await waitForPage("/ornekler/sektor-pilates");
     await evalJs(`(() => {
@@ -467,7 +472,7 @@ async function run() {
     })()`);
     await pause(300);
     await rec.hold(2.6);
-    await rec.smoothScrollToSelector("#request-form", 1.8, 120);
+    await rec.smoothScrollToSelector("#request-form", 1.8, -12);
     await rec.hold(2.8);
     await rec.finish();
   }
