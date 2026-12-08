@@ -1,11 +1,15 @@
 node_modules
+.venv
 dist
 .DS_Store
 .env
 
-# Ignore the output video and captured media from Git.
+# Ignore the output video and captured/generated media from Git.
 out
 public/captures
+public/audio
 *.mp4
 *.webm
 *.jpg
+*.mp3
+*.wav

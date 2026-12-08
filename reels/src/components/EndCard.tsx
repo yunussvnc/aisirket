@@ -59,7 +59,7 @@ export const EndCard: React.FC = () => {
             fontStyle: "italic",
             fontWeight: 500,
             color: COLORS.accent,
-            marginLeft: 4,
+            marginLeft: 10,
           }}
         >
           AI

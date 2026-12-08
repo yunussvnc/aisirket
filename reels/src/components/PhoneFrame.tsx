@@ -64,9 +64,9 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({
         data-phone-frame="true"
         style={{
           position: "relative",
-          width: 640,
+          width: 520,
           height,
-          borderRadius: 48,
+          borderRadius: 46,
           padding: "0 12px 12px 12px",
           backgroundColor: "#171311",
           border: `1.5px solid rgba(244, 239, 232, 0.26)`,
@@ -117,8 +117,9 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({
             style={{
               width: "100%",
               height: "100%",
-              objectFit: "cover",
+              objectFit: "contain",
               objectPosition: "top center",
+              backgroundColor: COLORS.deep,
             }}
           />
         </div>

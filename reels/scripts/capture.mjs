@@ -1,7 +1,7 @@
 /**
- * Capture smooth 390x844 mobile walkthrough clips from live butikai.online pages
- * using system Chrome (CDP) + ffmpeg. Zero Playwright download, zero personal data,
- * zero form submissions.
+ * Capture smooth 412x720 (@2x -> 824x1440, 1:1.75) mobile walkthrough clips
+ * from live butikai.online pages using system Chrome (CDP) + ffmpeg.
+ * Zero Playwright download, zero personal data, zero form submissions.
  *
  * Usage:
  *   node scripts/capture.mjs
@@ -19,6 +19,10 @@ const OUT_DIR = path.join(REELS_DIR, "public", "captures");
 const BASE = (process.env.CAPTURE_BASE_URL || "https://butikai.online").replace(/\/+$/, "");
 const CAPTURE_FPS = 15;
 const OUTPUT_FPS = 30;
+const VIEWPORT_W = 412;
+const VIEWPORT_H = 720;
+const OUT_W = VIEWPORT_W * 2;
+const OUT_H = VIEWPORT_H * 2;
 const CHROME_PATH =
   process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 
@@ -78,7 +82,7 @@ async function evalJs(expression) {
   return res.result?.value;
 }
 
-async function waitForPage(urlPath) {
+async function waitForPage(urlPath, { unfixHeader = false } = {}) {
   const fullUrl = `${BASE}${urlPath}`;
   await send("Page.navigate", { url: fullUrl });
   for (let i = 0; i < 200; i++) {
@@ -100,12 +104,32 @@ async function waitForPage(urlPath) {
           else setTimeout(poll, 120);
         })();
       })`);
-      await pause(700);
+      if (unfixHeader) {
+        // Capture-only styling so sticky translucent header does not overlap inner demo phone header
+        await evalJs(`(() => {
+          const st = document.createElement('style');
+          st.textContent = 'header { position: static !important; background: #0d0b0a !important; }';
+          document.head.appendChild(st);
+          return true;
+        })()`);
+      }
+      await pause(800);
       return;
     }
     await pause(120);
   }
   throw new Error(`Timed out loading ${fullUrl}`);
+}
+
+async function waitUntilReplyReady() {
+  // Wait at least 1100ms (DemoShell emits 2nd message at 840ms) and until typing indicator disappears
+  await pause(1150);
+  for (let i = 0; i < 30; i++) {
+    const typing = await evalJs(`(document.body.innerText || '').includes('Yanıt hazırlanıyor')`);
+    if (!typing) break;
+    await pause(150);
+  }
+  await pause(250);
 }
 
 class ClipRecorder {
@@ -124,7 +148,7 @@ class ClipRecorder {
         "-i",
         "pipe:0",
         "-vf",
-        `fps=${OUTPUT_FPS},scale=780:1688:flags=lanczos`,
+        `fps=${OUTPUT_FPS},scale=${OUT_W}:${OUT_H}:flags=lanczos`,
         "-c:v",
         "libx264",
         "-pix_fmt",
@@ -181,7 +205,7 @@ class ClipRecorder {
     }
   }
 
-  async smoothScrollToSelector(selector, seconds, offset = -24) {
+  async smoothScrollToSelector(selector, seconds, offset = -16) {
     const targetY = await evalJs(`(() => {
       const el = document.querySelector(${JSON.stringify(selector)});
       if (!el) return window.scrollY;
@@ -205,18 +229,41 @@ class ClipRecorder {
   }
 }
 
+/** Click a chat preset button inside the DemoShell scenario picker (strict word boundaries, never clicks forbidden-word buttons). */
 async function clickDemoPreset(index) {
   return evalJs(`(() => {
-    const buttons = [...document.querySelectorAll('main button')].filter(b => {
+    const log = document.querySelector('[role="log"]');
+    const root = log ? log.closest('section, div.editorial-panel, main') || document.querySelector('main') : document.querySelector('main');
+    const buttons = [...root.querySelectorAll('button[type="button"], button:not([type])')].filter(b => {
       const txt = (b.textContent || '').trim();
       const r = b.getBoundingClientRect();
-      return r.width > 60 && r.height >= 32 && txt.length > 4 && !/sıfırla|reset|teklif|iletişim|tr|en/i.test(txt);
+      return r.width > 60 && r.height >= 28 && txt.length > 5 && !/\\b(sıfırla|reset|teklif|iletişim|tr|en)\\b/i.test(txt) && !/fiyat/i.test(txt);
     });
     const btn = buttons[${index}];
     if (!btn) return false;
-    btn.scrollIntoView({ block: 'center', behavior: 'instant' });
     btn.click();
-    return true;
+    return txt = (btn.textContent || '').trim();
+  })()`);
+}
+
+async function scrollToDemoPhoneTop() {
+  const y = await evalJs(`(() => {
+    const log = document.querySelector('[role="log"]');
+    const panel = log ? (log.closest('.editorial-panel') || log.parentElement) : null;
+    if (!panel) return 220;
+    return Math.max(0, window.scrollY + panel.getBoundingClientRect().top - 12);
+  })()`);
+  await evalJs(`window.scrollTo({ top: ${Number(y) || 220}, behavior: 'instant' }); true`);
+  await pause(200);
+}
+
+async function getLeadCardY() {
+  return evalJs(`(() => {
+    const heading = [...document.querySelectorAll('aside, section, div')].find(
+      el => el.children.length <= 6 && /CANLI OLUŞAN KAYIT/i.test(el.innerText || '') && el.getBoundingClientRect().height < 420
+    );
+    if (!heading) return Math.max(0, document.documentElement.scrollHeight - window.innerHeight - 280);
+    return Math.max(0, window.scrollY + heading.getBoundingClientRect().top - 24);
   })()`);
 }
 
@@ -255,8 +302,8 @@ async function run() {
   await send("Page.enable");
   await send("Runtime.enable");
   await send("Emulation.setDeviceMetricsOverride", {
-    width: 390,
-    height: 844,
+    width: VIEWPORT_W,
+    height: VIEWPORT_H,
     deviceScaleFactor: 2,
     mobile: true,
   });
@@ -264,55 +311,58 @@ async function run() {
     features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
   });
 
-  console.log(`Capturing from ${BASE} at 390x844 @2x...`);
+  console.log(`Capturing from ${BASE} at ${VIEWPORT_W}x${VIEWPORT_H} @2x (${OUT_W}x${OUT_H})...`);
 
-  // 1. Home + /ornekler gallery (for tanitim)
+  // 1. Home + /ornekler gallery (for tanitim: 0-2s hook on home hero, 2-8.5s /ornekler scroll)
   {
     const rec = new ClipRecorder("home-ornekler.mp4");
     await waitForPage("/");
-    await rec.hold(1.0);
-    await rec.smoothScrollTo(920, 2.2);
-    await rec.hold(0.6);
+    await rec.hold(1.6);
+    await rec.smoothScrollTo(780, 1.4);
     await waitForPage("/ornekler");
+    await rec.hold(1.0);
+    await rec.smoothScrollTo(1450, 4.4);
     await rec.hold(0.8);
-    await rec.smoothScrollTo(1150, 2.6);
-    await rec.hold(0.6);
     await rec.finish();
   }
 
-  // 2. WhatsApp assistant demo (for tanitim & kafe-restoran)
+  // 2. WhatsApp assistant demo (for tanitim & kafe-restoran) — zero "fiyat" button in frame, zero typing freeze
   {
     const rec = new ClipRecorder("whatsapp-demo.mp4");
-    await waitForPage("/hizmetler/whatsapp-temsilci");
-    await rec.hold(0.9);
-    await rec.smoothScrollTo(260, 1.4);
-    await rec.hold(0.6);
-    await clickDemoPreset(0);
-    await pause(550);
-    await rec.hold(2.0);
-    await clickDemoPreset(1);
-    await pause(550);
-    await rec.hold(2.0);
-    await rec.smoothScrollTo(780, 2.2);
+    await waitForPage("/hizmetler/whatsapp-temsilci", { unfixHeader: true });
+    await scrollToDemoPhoneTop();
+    await rec.hold(0.8);
+    await clickDemoPreset(0); // "Saatler, konum ve menü"
+    await waitUntilReplyReady();
+    await scrollToDemoPhoneTop();
     await rec.hold(2.4);
+    await clickDemoPreset(1); // "Cumartesi için masa rezervasyonu"
+    await waitUntilReplyReady();
+    await scrollToDemoPhoneTop();
+    await rec.hold(2.4);
+    const leadY = await getLeadCardY();
+    await rec.smoothScrollTo(Number(leadY) || 760, 2.0);
+    await rec.hold(3.8);
     await rec.finish();
   }
 
-  // 3. Appointment request demo (for tanitim & klinik-randevu)
+  // 3. Appointment request demo (for tanitim & klinik-randevu) — wait until 2nd reply completes
   {
     const rec = new ClipRecorder("randevu-demo.mp4");
-    await waitForPage("/hizmetler/randevu");
-    await rec.hold(0.9);
-    await rec.smoothScrollTo(260, 1.4);
-    await rec.hold(0.6);
+    await waitForPage("/hizmetler/randevu", { unfixHeader: true });
+    await scrollToDemoPhoneTop();
+    await rec.hold(0.8);
     await clickDemoPreset(0);
-    await pause(550);
-    await rec.hold(2.0);
-    await clickDemoPreset(1);
-    await pause(550);
-    await rec.hold(2.0);
-    await rec.smoothScrollTo(780, 2.2);
+    await waitUntilReplyReady();
+    await scrollToDemoPhoneTop();
     await rec.hold(2.4);
+    await clickDemoPreset(1);
+    await waitUntilReplyReady();
+    await scrollToDemoPhoneTop();
+    await rec.hold(2.4);
+    const leadY = await getLeadCardY();
+    await rec.smoothScrollTo(Number(leadY) || 760, 2.0);
+    await rec.hold(3.8);
     await rec.finish();
   }
 
@@ -320,11 +370,11 @@ async function run() {
   {
     const rec = new ClipRecorder("klinik-siteler.mp4");
     await waitForPage("/ornekler/sektor-dis-klinigi");
-    await rec.hold(1.0);
+    await rec.hold(1.1);
     await rec.smoothScrollToSelector("#hizmetler", 2.0, 0);
     await rec.hold(0.7);
     await waitForPage("/ornekler/sektor-klinik");
-    await rec.hold(1.0);
+    await rec.hold(1.1);
     await rec.smoothScrollToSelector("#hizmetler", 2.0, 0);
     await rec.hold(0.8);
     await rec.finish();
@@ -334,20 +384,26 @@ async function run() {
   {
     const rec = new ClipRecorder("kuafor-site.mp4");
     await waitForPage("/ornekler/sektor-kuafor-guzellik");
-    await rec.hold(1.1);
-    await rec.smoothScrollToSelector("#hizmetler", 2.4, 0);
+    await rec.hold(1.2);
+    await rec.smoothScrollToSelector("#hizmetler", 2.3, 0);
     await rec.hold(1.0);
     await rec.smoothScrollToSelector("#atmosfer", 2.2, 0);
     await rec.hold(0.9);
     await rec.finish();
   }
 
-  // 6. Hair & beauty request form: select example subject only, zero personal data, no submit
+  // 6. Hair & beauty request form: jump straight to #request-form after reveal finishes, zero personal data, no submit
   {
     const rec = new ClipRecorder("kuafor-talep.mp4");
     await waitForPage("/ornekler/sektor-kuafor-guzellik");
-    await rec.smoothScrollToSelector("#talep", 1.8, -10);
-    await rec.hold(1.0);
+    await evalJs(`(() => {
+      const f = document.querySelector('#request-form');
+      if (f) f.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -68);
+      return true;
+    })()`);
+    await pause(1400); // Let .reveal transitions reach opacity: 1
+    await rec.hold(1.8);
     await evalJs(`(() => {
       const sel = document.querySelector('#f-subject');
       if (sel && sel.options.length > 1) {
@@ -357,8 +413,8 @@ async function run() {
       return true;
     })()`);
     await pause(300);
-    await rec.hold(1.8);
-    await rec.smoothScrollToSelector("#f-subject", 1.6, -120);
+    await rec.hold(2.6);
+    await rec.smoothScrollToSelector("#request-form", 1.8, 120);
     await rec.hold(2.8);
     await rec.finish();
   }
@@ -367,11 +423,11 @@ async function run() {
   {
     const rec = new ClipRecorder("kafe-restoran-siteler.mp4");
     await waitForPage("/ornekler/sektor-kafe");
-    await rec.hold(1.0);
+    await rec.hold(1.1);
     await rec.smoothScrollToSelector("#hizmetler", 2.0, 0);
     await rec.hold(0.7);
     await waitForPage("/ornekler/sektor-restoran");
-    await rec.hold(1.0);
+    await rec.hold(1.1);
     await rec.smoothScrollToSelector("#hizmetler", 2.0, 0);
     await rec.hold(0.8);
     await rec.finish();
@@ -381,20 +437,26 @@ async function run() {
   {
     const rec = new ClipRecorder("pilates-site.mp4");
     await waitForPage("/ornekler/sektor-pilates");
-    await rec.hold(1.1);
-    await rec.smoothScrollToSelector("#hizmetler", 2.4, 0);
+    await rec.hold(1.2);
+    await rec.smoothScrollToSelector("#hizmetler", 2.3, 0);
     await rec.hold(1.0);
     await rec.smoothScrollToSelector("#atmosfer", 2.2, 0);
     await rec.hold(0.9);
     await rec.finish();
   }
 
-  // 9. Pilates trial class request: select example lesson only, zero personal data, no submit
+  // 9. Pilates trial class request: straight to #request-form after reveal finishes, zero personal data, no submit
   {
     const rec = new ClipRecorder("pilates-talep.mp4");
     await waitForPage("/ornekler/sektor-pilates");
-    await rec.smoothScrollToSelector("#talep", 1.8, -10);
-    await rec.hold(1.0);
+    await evalJs(`(() => {
+      const f = document.querySelector('#request-form');
+      if (f) f.scrollIntoView({ behavior: 'instant', block: 'start' });
+      window.scrollBy(0, -68);
+      return true;
+    })()`);
+    await pause(1400);
+    await rec.hold(1.8);
     await evalJs(`(() => {
       const sel = document.querySelector('#f-subject');
       if (sel && sel.options.length > 1) {
@@ -404,8 +466,8 @@ async function run() {
       return true;
     })()`);
     await pause(300);
-    await rec.hold(1.8);
-    await rec.smoothScrollToSelector("#f-subject", 1.6, -120);
+    await rec.hold(2.6);
+    await rec.smoothScrollToSelector("#request-form", 1.8, 120);
     await rec.hold(2.8);
     await rec.finish();
   }

@@ -92,6 +92,7 @@ export const Caption: React.FC<CaptionProps> = ({
           letterSpacing: "-0.028em",
           color: COLORS.ink,
           maxWidth: 876,
+          textWrap: "balance",
           margin: align === "center" ? "0 auto" : undefined,
         }}
       >

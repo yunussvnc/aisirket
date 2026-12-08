@@ -1,5 +1,13 @@
 import React from "react";
-import { Easing, Sequence, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+  Audio,
+  Easing,
+  Sequence,
+  interpolate,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 import { ensureFontsLoaded } from "../theme";
 import { Caption } from "./Caption";
 import { EndCard } from "./EndCard";
@@ -79,6 +87,9 @@ export const ReelTemplate: React.FC<{ spec: ReelSpec }> = ({ spec }) => {
 
   return (
     <SafeArea>
+      {/* Synced Turkish neural voiceover track (reels/public/audio/<slug>.mp3) */}
+      <Audio src={staticFile(`audio/${spec.slug}.mp3`)} />
+
       {/* Scene 0: Opening hook + live phone visible from frame 0 (also used as cover) */}
       <Sequence durationInFrames={hookFrames}>
         <SceneFadeWrapper durationInFrames={hookFrames}>

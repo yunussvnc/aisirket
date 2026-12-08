@@ -21,23 +21,22 @@ npm install
 
 Gereksinimler: Node.js 20+, sistemde kurulu Google Chrome ve `ffmpeg` / `ffprobe`.
 
-## 1. Mobil Ekran Kayıtlarını Alma
+## 1. Mobil Ekran Kayıtlarını ve Türkçe Seslendirmeleri Alma
 
-Canlı `https://butikai.online` sayfalarından `390×844` (`@2x`) mobil kayıtları alır (kişisel veri girmez, form göndermez):
+Canlı `https://butikai.online` sayfalarından `412×720` (`@2x`) mobil kayıtları alır (kişisel veri girmez, form göndermez):
 
 ```powershell
 cd reels
 node scripts/capture.mjs
 ```
 
-Yerel bir sunucudan kayıt almak için:
+Türkçe neural seslendirmeleri (`tr-TR-EmelNeural`, `-16 LUFS`) üretmek için:
 
 ```powershell
-$env:CAPTURE_BASE_URL="http://127.0.0.1:3099"
-node scripts/capture.mjs
+reels\.venv\Scripts\python.exe reels\scripts\generate_voiceover.py
 ```
 
-Çıktılar `reels/public/captures/*.mp4` altına yazılır ve `.gitignore` ile git dışında tutulur.
+Çıktılar `reels/public/captures/*.mp4` ve `reels/public/audio/*.mp3` altına yazılır ve `.gitignore` ile git dışında tutulur.
 
 ## 2. Önizleme ve Render Komutları
 
@@ -48,20 +47,20 @@ cd reels
 npm run dev
 ```
 
-Tek video (H.264 MP4, sessiz):
+Tek video (H.264 MP4 + AAC 192 kbps Türkçe seslendirme):
 
 ```powershell
-npx remotion render tanitim ../artifacts/reels/out/tanitim.mp4 --codec=h264 --muted
-npx remotion render klinik-randevu ../artifacts/reels/out/klinik-randevu.mp4 --codec=h264 --muted
-npx remotion render kuafor ../artifacts/reels/out/kuafor.mp4 --codec=h264 --muted
-npx remotion render kafe-restoran ../artifacts/reels/out/kafe-restoran.mp4 --codec=h264 --muted
-npx remotion render pilates ../artifacts/reels/out/pilates.mp4 --codec=h264 --muted
+npx remotion render tanitim ../artifacts/reels/out/tanitim.mp4 --codec=h264 --audio-codec=aac --audio-bitrate=192k
+npx remotion render klinik-randevu ../artifacts/reels/out/klinik-randevu.mp4 --codec=h264 --audio-codec=aac --audio-bitrate=192k
+npx remotion render kuafor ../artifacts/reels/out/kuafor.mp4 --codec=h264 --audio-codec=aac --audio-bitrate=192k
+npx remotion render kafe-restoran ../artifacts/reels/out/kafe-restoran.mp4 --codec=h264 --audio-codec=aac --audio-bitrate=192k
+npx remotion render pilates ../artifacts/reels/out/pilates.mp4 --codec=h264 --audio-codec=aac --audio-bitrate=192k
 ```
 
 Kapak görseli (1080×1920 JPEG):
 
 ```powershell
-npx remotion still tanitim ../artifacts/reels/out/tanitim-cover.jpg --frame=20 --image-format=jpeg
+npx remotion still tanitim ../artifacts/reels/out/tanitim-cover.jpg --frame=15 --image-format=jpeg
 ```
 
 Kalite doğrulama kareleri (`0/25/50/75/100%`):
