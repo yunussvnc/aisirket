@@ -78,15 +78,15 @@ PITCHES = (
           "Mimarlık ofislerine projeleri büyük, etkileyici görsellerle sergileyen siteler hazırlıyoruz; yeni "
           "müşteri işinizin kalitesini ilk bakışta görür.", "ai-ajanlar"),
     Pitch(("güzellik", "kuaför", "berber", "salon", "estetik", "cilt", "tırnak", "nail", "lazer", "spa", "makyaj"),
-          "güzellik salonları ve kuaförler", None,
+          "güzellik salonları ve kuaförler", "sektor-kuafor-guzellik",
           "Salonlara hizmetleri, salon fotoğraflarını ve randevu talebini tek sayfada toplayan siteler "
           "hazırlıyoruz; müşterileriniz DM'lerde kaybolmadan randevu taleplerini WhatsApp'tan iletir.", "randevu"),
-    Pitch(("veteriner", "pet", "vet"), "veteriner klinikleri", None,
+    Pitch(("veteriner", "pet", "vet"), "veteriner klinikleri", "sektor-veteriner",
           "Veteriner kliniklerine hizmetleri, acil iletişim bilgisini ve randevu talebini tek sayfada toplayan "
           "siteler hazırlıyoruz; hayvan sahipleri randevu taleplerini telefonda beklemeden iletir.", "randevu"),
     # Diş, veteriner ve estetikten sonra gelir: kalan klinik/doktor kayıtları için.
     Pitch(("klinik", "doktor", "doctor", "hekim", "muayene", "sağlık", "tıp merkezi", "fizik tedavi"),
-          "klinikler", None,
+          "klinikler", "sektor-klinik",
           "Kliniklere hizmetlerini ve randevu talebini tek sayfada toplayan siteler hazırlıyoruz; hastalar "
           "telefonda beklemeden taleplerini doğrudan size iletir, hatırlatmalar otomatik gider.", "randevu"),
 )

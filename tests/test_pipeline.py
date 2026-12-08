@@ -927,7 +927,12 @@ def test_manual_digest_respects_gates(env, smtp, monkeypatch, gate):
     ("Butik otel", "https://butikai.online/ornekler/sektor-butik-otel"),
     ("Pilates stüdyosu", "https://butikai.online/ornekler/sektor-pilates"),
     ("Mimarlık ofisi", "https://butikai.online/ornekler/sektor-mimarlik"),
-    ("Güzellik salonu", "https://butikai.online/ornekler"),
+    ("Güzellik salonu", "https://butikai.online/ornekler/sektor-kuafor-guzellik"),
+    ("Veteriner kliniği", "https://butikai.online/ornekler/sektor-veteriner"),
+    ("Doktor", "https://butikai.online/ornekler/sektor-klinik"),
+    ("Bayan Kuaförü", "https://butikai.online/ornekler/sektor-kuafor-guzellik"),
+    ("Pilates Salonu", "https://butikai.online/ornekler/sektor-pilates"),
+    ("Fizik tedavi merkezi", "https://butikai.online/ornekler/sektor-klinik"),
     ("Toptancı", "https://butikai.online/ornekler"),
 ])
 def test_message_links_matching_demo_and_passes_content_filter(category, link):
@@ -940,9 +945,9 @@ def test_message_links_matching_demo_and_passes_content_filter(category, link):
 
 @pytest.mark.parametrize(("category", "site_link", "service"), [
     ("Diş Kliniği", "https://butikai.online/ornekler/sektor-dis-klinigi", "randevu"),
-    ("Doktor", "https://butikai.online/ornekler", "randevu"),
-    ("Poliklinik", "https://butikai.online/ornekler", "randevu"),
-    ("Veteriner kliniği", "https://butikai.online/ornekler", "randevu"),
+    ("Doktor", "https://butikai.online/ornekler/sektor-klinik", "randevu"),
+    ("Poliklinik", "https://butikai.online/ornekler/sektor-klinik", "randevu"),
+    ("Veteriner kliniği", "https://butikai.online/ornekler/sektor-veteriner", "randevu"),
     ("Kafe", "https://butikai.online/ornekler/sektor-kafe", "whatsapp-temsilci"),
     ("Mimarlık ofisi", "https://butikai.online/ornekler/sektor-mimarlik", "ai-ajanlar"),
     ("Toptancı", "https://butikai.online/ornekler", "whatsapp-temsilci"),
