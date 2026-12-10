@@ -120,6 +120,10 @@ const tr = {
     lead: "Web sitesi projeleri için iletişime geçebilirsiniz. Diğer çözümlerin güncel geliştirme durumunu aşağıda görebilirsiniz; kapsam ve bağlantılar proje özelinde belirlenir.",
     all: "Tüm hizmetleri görün",
     items: {
+      factory: {
+        title: "Fabrika & Toptan 7/24 Satış Asistanı",
+        desc: "Fabrika kapalıyken gelen Türkçe, İngilizce ve Arapça WhatsApp toptan taleplerini karşılar; sabah 08:30'da tek kişinin onayına hazır Proforma taslağı sunar.",
+      },
       whatsapp: {
         title: "WhatsApp AI Müşteri Temsilcisi",
         desc: "Sık sorulan sorulara yanıt veren, talepleri sınıflandıran ve gerektiğinde ekibinize devreden yapay zekâ temsilci.",
@@ -469,6 +473,10 @@ const en: Dictionary = {
     lead: "Contact us for website projects. The development status of other solutions is shown below; scope and integrations are agreed for each project.",
     all: "View all services",
     items: {
+      factory: {
+        title: "24/7 Factory & Wholesale Sales Assistant",
+        desc: "Answers after-hours wholesale WhatsApp enquiries in Turkish, English and Arabic, then queues ready-to-approve Proforma drafts for one morning reviewer.",
+      },
       whatsapp: {
         title: "WhatsApp AI Customer Agent",
         desc: "An AI agent that answers common questions, classifies requests and hands over to your team when needed.",

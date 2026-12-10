@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Bot,
   CalendarClock,
+  Factory,
   Globe,
   MessageSquare,
   MessageCircle,
@@ -20,6 +21,7 @@ import { Reveal } from "./Reveal";
 import { StatusBadge } from "./StatusBadge";
 
 type ServiceKey =
+  | "factory"
   | "whatsapp"
   | "instagram"
   | "callcenter"
@@ -37,6 +39,7 @@ const SERVICE_META: {
   demoSlug?: string;
 }[] = [
   { key: "web", icon: Globe, accent: "from-[var(--accent)]/25 to-[var(--accent-2)]/15 text-[var(--accent)]" },
+  { key: "factory", icon: Factory, accent: "from-[var(--accent)]/20 to-[var(--accent-2)]/10 text-[var(--accent)]", demoSlug: "fabrika-b2b" },
   { key: "whatsapp", icon: MessageCircle, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]", demoSlug: "whatsapp-temsilci" },
   { key: "instagram", icon: MessageSquare, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]", demoSlug: "instagram-dm" },
   { key: "appointments", icon: CalendarClock, accent: "from-white/10 to-white/5 text-[var(--ink-soft)]", demoSlug: "randevu" },

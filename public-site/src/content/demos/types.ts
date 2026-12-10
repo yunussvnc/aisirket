@@ -142,6 +142,7 @@ export interface ServiceDemoScenario {
   slug: ServiceDemoSlug;
   /** Matching key in `siteConfig` / `dictionaries.services.items`. */
   serviceKey:
+    | "factory"
     | "whatsapp"
     | "instagram"
     | "appointments"

@@ -21,6 +21,7 @@ export type ServiceStatus = "available" | "demo" | "development" | "soon";
 
 /** Service availability. Change a status here when a service goes live. */
 export const serviceStatus: Record<string, ServiceStatus> = {
+  factory: "demo",
   whatsapp: "demo",
   instagram: "demo",
   callcenter: "demo",

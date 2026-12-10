@@ -2,7 +2,7 @@ import type { ServiceDemoScenario } from "./types";
 
 export const fabrikaB2bDemo: ServiceDemoScenario = {
   slug: "fabrika-b2b",
-  serviceKey: "whatsapp",
+  serviceKey: "factory",
   pattern: "chat",
   brandName: "Pamukova Tekstil",
   brandSector: {
