@@ -6,6 +6,7 @@ kodlarında bulunmaz (hatalar yalnız sabit kodla kaydedilir). Ağ erişimi yaln
 sahte istemci enjekte eder.
 """
 
+import html
 import logging
 import os
 import re
@@ -310,6 +311,76 @@ def reserve_send(db: Session, row: OutreachDraft) -> None:
     row.message_id = make_msgid(domain=address.rsplit("@", 1)[-1] or "localhost")[:300]
 
 
+_DEMO_LINK_RE = re.compile(r"https://butikai\.online(?:/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]*)?")
+
+
+def render_html_body(body: str, identity: tuple[str, str, str]) -> str:
+    """ButikAI kurumsal HTML e-posta şablonu (düz metin yedeğiyle multipart/alternative; sıfır dış görsel)."""
+    paragraphs = [block.strip() for block in body.strip().split("\n\n") if block.strip()]
+    cta_url: str | None = None
+    body_blocks: list[str] = []
+    opt_out_html = ""
+    for block in paragraphs:
+        if OPT_OUT_LINE in block:
+            opt_out_html = html.escape(block).replace("\n", "<br>")
+            continue
+        match = _DEMO_LINK_RE.search(block)
+        if match and cta_url is None:
+            cta_url = match.group(0).rstrip(".,;:!?)")
+        escaped = html.escape(block)
+        linked = _DEMO_LINK_RE.sub(
+            lambda m: f'<a href="{m.group(0)}" style="color:#B4532A;text-decoration:underline;">{m.group(0)}</a>',
+            escaped,
+        )
+        body_blocks.append(
+            f'<p style="margin:0 0 16px 0;font-size:15px;line-height:1.65;color:#27221E;">'
+            f'{linked.replace(chr(10), "<br>")}</p>'
+        )
+
+    cta_html = ""
+    if cta_url:
+        cta_label = "Canlı Demoyu İnceleyin &rarr;" if "/hizmetler/" in cta_url else "Örnekleri İnceleyin &rarr;"
+        cta_html = (
+            '<div style="margin:24px 0 26px 0;">'
+            f'<a href="{html.escape(cta_url, quote=True)}" '
+            'style="display:inline-block;background:#14110F;color:#FAF7F2;font-size:14px;font-weight:600;'
+            'text-decoration:none;padding:13px 24px;border-radius:999px;letter-spacing:0.01em;">'
+            f"{cta_label}</a></div>"
+        )
+
+    sender_name, sender_company, sender_phone = (html.escape(x) for x in identity)
+    phone_part = f" &middot; {sender_phone}" if sender_phone else ""
+    footer_opt = (
+        f'<p style="margin:14px 0 0 0;font-size:12px;line-height:1.5;color:#8A8179;">{opt_out_html}</p>'
+        if opt_out_html
+        else ""
+    )
+
+    return (
+        '<!doctype html><html lang="tr"><body style="margin:0;padding:0;background:#F3EFEA;'
+        'font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;">'
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F3EFEA;padding:28px 12px;">'
+        '<tr><td align="center">'
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" '
+        'style="max-width:600px;background:#FFFFFF;border:1px solid #E6DFD5;border-radius:16px;overflow:hidden;">'
+        '<tr><td style="background:#14110F;padding:20px 28px;">'
+        '<span style="font-size:16px;font-weight:700;letter-spacing:0.04em;color:#FAF7F2;">ButikAI</span>'
+        '<span style="float:right;font-size:12px;color:#E5A177;">butikai.online</span>'
+        "</td></tr>"
+        '<tr><td style="padding:28px 28px 20px 28px;">'
+        + "".join(body_blocks)
+        + cta_html
+        + '<div style="margin-top:24px;padding-top:16px;border-top:1px solid #ECE6DE;'
+        'font-size:13px;line-height:1.55;color:#5C534B;">'
+        f'<strong style="color:#14110F;">{sender_name}</strong><br>'
+        f'{sender_company}{phone_part} &middot; '
+        '<a href="https://butikai.online" style="color:#B4532A;text-decoration:none;">butikai.online</a>'
+        "</div>"
+        + footer_opt
+        + "</td></tr></table></td></tr></table></body></html>"
+    )
+
+
 def build_message(row: OutreachDraft) -> EmailMessage:
     address, identity = env_text("GMAIL_ADDRESS"), sender_identity()
     assert identity is not None and row.recipient is not None and row.message_id is not None
@@ -321,6 +392,8 @@ def build_message(row: OutreachDraft) -> EmailMessage:
     message["Message-ID"] = row.message_id
     message["List-Unsubscribe"] = f"<mailto:{address}?subject={quote('ÇIKIŞ')}>"
     message.set_content(row.body, charset="utf-8")
+    if os.environ.get("OUTREACH_HTML_ENABLED") == "1":
+        message.add_alternative(render_html_body(row.body, identity), subtype="html", charset="utf-8")
     return message
 
 

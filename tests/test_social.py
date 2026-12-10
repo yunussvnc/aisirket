@@ -458,3 +458,23 @@ def test_multi_key_serpapi_rotation_failover_and_factory_b2b_rules(monkeypatch):
         assert "https://butikai.online/hizmetler/fabrika-b2b" in email_body
         assert sales_rules.forbidden_term(subj) is None
         assert sales_rules.forbidden_term(email_body) is None
+
+    from backend import outreach
+    from backend.models import OutreachDraft
+
+    monkeypatch.setenv("GMAIL_ADDRESS", "info@butikai.online")
+    monkeypatch.setenv("OUTREACH_SENDER_NAME", "Yunus Sevinç")
+    monkeypatch.setenv("OUTREACH_COMPANY", "ButikAI")
+    monkeypatch.setenv("OUTREACH_HTML_ENABLED", "1")
+    _, sample_body = sales_rules.first_message("Pamukova <Test>", "Havlu Üreticisi")
+    draft = OutreachDraft(
+        company_id=1, channel="email", subject="Pamukova için 7/24 WhatsApp asistanı",
+        body=outreach.compose_body(sample_body), recipient="satis@pamukova.example",
+        message_id="<test@butikai.online>",
+    )
+    msg = outreach.build_message(draft)
+    assert msg.is_multipart() and msg.get_content_type() == "multipart/alternative"
+    html_part = msg.get_body(preferencelist=("html",)).get_content()
+    assert "https://butikai.online/hizmetler/fabrika-b2b" in html_part
+    assert "Canlı Demoyu İnceleyin" in html_part
+    assert "&lt;Test&gt;" in html_part and "<Test>" not in html_part
