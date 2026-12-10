@@ -18,7 +18,7 @@ from backend.models import (
     Task,
 )
 from backend.workflow import claim
-from test_instagram import deliver, env as instagram_env
+from test_instagram import deliver, env as instagram_env, notification
 
 __all__ = ["instagram_env"]
 
@@ -399,7 +399,7 @@ def test_fast_path_demo_reply_sends_without_llm_and_url_allowlist_blocks_externa
     studio, monkeypatch
 ):
     engine, app, client, other = studio
-    deliver(client, text="DEMO")
+    deliver(client, notification(message={"mid": "mid.demo", "text": "DEMO"}))
     assert social_dm.enqueue(engine)
     with Session(engine) as db, db.begin():
         task_id, attempt = claim(db)
