@@ -85,7 +85,7 @@ const h2Cls = "mt-4 text-[clamp(2.1rem,4.6vw,3.8rem)] leading-[1.02] font-semibo
 const leadCls = "rise mt-5 max-w-2xl text-base leading-relaxed text-[var(--ink-soft)] sm:text-lg";
 
 export function HomeClient() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const h = t.home;
   const [chapter, setChapter] = useState(0);
   const [sceneFile, setSceneFile] = useState<string>(CHAPTER_SCENES.hero.file);
@@ -179,6 +179,22 @@ export function HomeClient() {
             className="inline-flex min-h-12 items-center rounded-full border border-white/25 bg-black/10 px-6 text-sm font-semibold text-[var(--ink)] backdrop-blur-md transition-colors hover:border-[var(--accent)]"
           >
             {h.secondary}
+          </Link>
+        </div>
+        <div className="rise mt-5" style={delay(0.85)}>
+          <Link
+            href="/hizmetler/fabrika-b2b"
+            className="inline-flex min-h-11 max-w-full items-center gap-2.5 rounded-full border border-[var(--accent)]/45 bg-[#191310]/80 px-4 py-2 text-xs font-medium text-[var(--ink)] backdrop-blur-md transition-colors hover:border-[var(--accent)] hover:bg-[#221914] sm:text-sm"
+          >
+            <span className="shrink-0 rounded-full bg-[var(--accent)] px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--deep)] uppercase">
+              {locale === "en" ? "New" : "Yeni"}
+            </span>
+            <span className="truncate">
+              {locale === "en"
+                ? "24/7 Factory & Wholesale WhatsApp Sales Demo"
+                : "Fabrika & Toptan 7/24 WhatsApp Satış Demosunu Dene"}
+            </span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
           </Link>
         </div>
       </Chapter>
