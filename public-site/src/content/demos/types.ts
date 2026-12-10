@@ -24,6 +24,7 @@ export const SERVICE_DEMO_SLUGS = [
   "is-surecleri",
   "ai-ajanlar",
   "cagri-merkezi",
+  "fabrika-b2b",
 ] as const;
 
 export type ServiceDemoSlug = (typeof SERVICE_DEMO_SLUGS)[number];

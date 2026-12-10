@@ -14,8 +14,9 @@ import json
 import logging
 import os
 import re
+import threading
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, get_args, get_origin
 from urllib.parse import urlsplit
@@ -162,8 +163,9 @@ REGISTRY: dict[str, Tool] = dict([
 @dataclass(frozen=True)
 class IntegrationConfig:
     enabled: bool
-    key: str
+    key: str = field(repr=False)
     limit: int
+    keys: tuple[str, ...] = field(default=(), repr=False)
 
     @property
     def ready(self) -> bool:
@@ -171,6 +173,23 @@ class IntegrationConfig:
 
 
 ENV_NAMES = {"serpapi": "SERPAPI", "firecrawl": "FIRECRAWL"}
+_KEY_LOCK = threading.Lock()
+_KEY_CURSOR: dict[str, int] = {}
+
+
+def _parse_keys(prefix: str) -> tuple[str, ...]:
+    """Virgülle ayrılmış `{PREFIX}_API_KEYS` ve tekil `{PREFIX}_API_KEY` değerlerini sırayla, tekrarsız döner."""
+    raw_multi = os.environ.get(f"{prefix}_API_KEYS", "")
+    raw_single = os.environ.get(f"{prefix}_API_KEY", "")
+    found: list[str] = []
+    for part in raw_multi.split(","):
+        cleaned = part.strip()
+        if cleaned and cleaned not in found:
+            found.append(cleaned)
+    single = raw_single.strip()
+    if single and single not in found:
+        found.append(single)
+    return tuple(found)
 
 
 def config(provider: str) -> IntegrationConfig:
@@ -180,7 +199,34 @@ def config(provider: str) -> IntegrationConfig:
         limit = max(0, min(100_000, int(os.environ.get(f"{prefix}_DAILY_LIMIT", "0"))))
     except ValueError:
         limit = 0
-    return IntegrationConfig(os.environ.get(f"{prefix}_ENABLED") == "1", os.environ.get(f"{prefix}_API_KEY", ""), limit)
+    keys = _parse_keys(prefix)
+    return IntegrationConfig(os.environ.get(f"{prefix}_ENABLED") == "1", keys[0] if keys else "", limit, keys)
+
+
+def serpapi_call(params: dict[str, str]) -> object:
+    """Yapılandırılmış SerpAPI anahtarlarını sırayla döndürür; biri kota/HTTP hatası verirse sonrakini dener."""
+    keys = config("serpapi").keys
+    if not keys:
+        raise FetchError("request_failed")
+    with _KEY_LOCK:
+        start = _KEY_CURSOR.get("serpapi", 0) % len(keys)
+        _KEY_CURSOR["serpapi"] = (start + 1) % len(keys)
+    ordered = keys[start:] + keys[:start]
+    last_error: FetchError | None = None
+    last_payload: object = None
+    for candidate in ordered:
+        try:
+            payload = _call("GET", SERPAPI_URL, params={**params, "api_key": candidate})
+        except FetchError as error:
+            last_error = error
+            continue
+        if isinstance(payload, dict) and isinstance(payload.get("error"), str):
+            last_payload = payload
+            continue
+        return payload
+    if last_error is not None:
+        raise last_error
+    return last_payload
 
 
 def integration_status(tool: Tool) -> dict[str, object]:
@@ -637,7 +683,6 @@ def fetch(tool: Tool, args: BaseModel, prepared: Fetched | None = None) -> Fetch
 
 
 def _serpapi(args: BaseModel) -> object:
-    key = config("serpapi").key
     if isinstance(args, SaveArgs):
         params: dict[str, str] = {"engine": "google_maps", "type": "search", "q": f"{args.category} {args.city}, Türkiye",
                                   "hl": "tr"}
@@ -647,7 +692,7 @@ def _serpapi(args: BaseModel) -> object:
             params = {"engine": "google", "q": args.query, "hl": "tr", "num": str(min(args.limit, 10))}
         else:
             params = {"engine": "google_maps", "type": "search", "q": f"{args.category} {args.city}, Türkiye", "hl": "tr"}
-    return _call("GET", SERPAPI_URL, params={**params, "api_key": key})
+    return serpapi_call(params)
 
 
 def _firecrawl(url: str) -> object:

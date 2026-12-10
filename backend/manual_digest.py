@@ -45,6 +45,7 @@ SERVICE_LINES = {
     "randevu": "Randevu akışının nasıl işlediğini de buradan deneyebilirsiniz",
     "whatsapp-temsilci": "Müşteri sorularını yanıtlayan WhatsApp asistanını da buradan deneyebilirsiniz",
     "ai-ajanlar": "Gelen proje talebini teklif taslağına çeviren asistanı da buradan deneyebilirsiniz",
+    "fabrika-b2b": "7/24 WhatsApp toptan teklif ve sabah tek tık onay akışını buradan deneyebilirsiniz",
 }
 
 
@@ -59,6 +60,16 @@ class Pitch:
 
 # Sıra önemlidir: ilk eşleşen kazanır ("diş kliniği" genel "klinik"ten önce gelir).
 PITCHES = (
+    Pitch(("havlu", "bornoz", "peştemal", "ev tekstili", "otel tekstili", "tekstil"),
+          "havlu ve ev tekstili üreticileri", None,
+          "Havlu ve ev tekstili üreticilerine saat farkıyla gece WhatsApp'tan gelen İngilizce, Arapça ve Türkçe "
+          "toptan ve numune taleplerini karşılayan, gramaj, ebat ve adet bilgilerini toplayıp sabah tek tıkla "
+          "Proforma onayına sunan asistan kuruyoruz.", "fabrika-b2b"),
+    Pitch(("fıstık", "fıstığ", "kuruyemiş", "baklava imalat", "baklava fabrik", "kayısı", "fındık", "fındığ"),
+          "fıstık ve kuruyemiş toptancıları", None,
+          "Fıstık ve kuruyemiş toptancılarına mesai dışında WhatsApp'tan gelen çuval, koli ve numune taleplerini "
+          "toplayıp sabah tek tıkla yetkili onayına sunan asistan kuruyoruz; patronun tek sesli mesajıyla ürün "
+          "listesi anında güncellenir.", "fabrika-b2b"),
     Pitch(("diş", "dental", "ağız"), "diş klinikleri", "sektor-dis-klinigi",
           "Diş kliniklerine tedavileri, hekim kadrosunu ve randevu talebini tek sayfada toplayan siteler "
           "hazırlıyoruz; hastalar telefonda beklemeden randevu taleplerini doğrudan size iletir.", "randevu"),
@@ -135,17 +146,27 @@ def short_name(name: str) -> str:
 def message_for(business: Business) -> str:
     name = short_name(outreach.clean_line(str(business.data.get("name") or "İşletme"), 150))
     pitch = pitch_for(str(business.data.get("category") or ""))
-    link = f"{EXAMPLES}/{pitch.demo}" if pitch.demo else EXAMPLES
-    what = "örnek siteye" if pitch.demo else "örneklere"
-    links = f"{pitch.label[0].upper()}{pitch.label[1:]} için hazırladığımız {what} bakabilirsiniz: {link}\n"
-    if website_missing(business):
-        links += f"{SERVICE_LINES[pitch.service]}: {SERVICES}/{pitch.service}\n"
+    if pitch.service == "fabrika-b2b":
+        links = f"{SERVICE_LINES[pitch.service]}: {SERVICES}/{pitch.service}\n"
+        closing = (
+            f"İsterseniz {name} ürün listenizle 60 saniyelik bir ön izleme hazırlayıp buradan "
+            "gönderebilirim; beğenmezseniz hiçbir yükümlülüğünüz olmaz."
+        )
+    else:
+        link = f"{EXAMPLES}/{pitch.demo}" if pitch.demo else EXAMPLES
+        what = "örnek siteye" if pitch.demo else "örneklere"
+        links = f"{pitch.label[0].upper()}{pitch.label[1:]} için hazırladığımız {what} bakabilirsiniz: {link}\n"
+        if website_missing(business):
+            links += f"{SERVICE_LINES[pitch.service]}: {SERVICES}/{pitch.service}\n"
+        closing = (
+            f"İsterseniz {name} için de kendi fotoğraf ve bilgilerinizle bir ön izleme hazırlayıp buradan "
+            "gönderebilirim; beğenmezseniz hiçbir yükümlülüğünüz olmaz."
+        )
     return (f"Merhaba {name} ekibi,\n\n"
             f"{hook_for(business)}\n\n"
             f"Ben ButikAI'den yazıyorum. {pitch.value}\n\n"
             f"{links}\n"
-            f"İsterseniz {name} için de kendi fotoğraf ve bilgilerinizle bir ön izleme hazırlayıp buradan "
-            "gönderebilirim; beğenmezseniz hiçbir yükümlülüğünüz olmaz.\n\n"
+            f"{closing}\n\n"
             f"ButikAI · butikai.online\n{OPT_OUT}")
 
 
@@ -173,11 +194,17 @@ def prepare(db: Session, company_id: int) -> tuple[str, list[int]]:
     """Kayıtlı gerçek mobil numaralardan en çok 10 yeni taslak. Telefonun WhatsApp üyeliği doğrulanmış sayılmaz."""
     raw_candidates = list(db.scalars(select(Business).where(
         Business.company_id == company_id, Business.source != "mock").order_by(Business.id).limit(2000)))
-    # İlk 20 müşteri ICP'si (Güzellik/Kuaför ve Pilates) günlük pakette önceliklidir.
-    candidates = sorted(
-        raw_candidates,
-        key=lambda b: (0 if pitch_for(str(b.data.get("category") or "")).demo in PRIMARY_ICP_DEMOS else 1, b.id),
-    )
+    factory_first = os.getenv("FACTORY_B2B_SPRINT_ENABLED") == "1"
+
+    def _priority(business: Business) -> tuple[int, int]:
+        pitch = pitch_for(str(business.data.get("category") or ""))
+        if factory_first and pitch.service == "fabrika-b2b":
+            return (0, business.id)
+        if pitch.demo in PRIMARY_ICP_DEMOS:
+            return (1, business.id)
+        return (2, business.id)
+
+    candidates = sorted(raw_candidates, key=_priority)
     lines = ["BUTIKAI — ELLE GÖNDERİLECEK WHATSAPP TASLAKLARI",
              "Müşterilere otomatik mesaj gönderilmedi. Göndermeden önce alıcıyı ve iletişime uygunluğunu kontrol et.",
              "Numaralar işletme kayıtlarından gelir; WhatsApp hesabı olduğu doğrulanmış değildir."]

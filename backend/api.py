@@ -371,10 +371,11 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
         return import_serp_results(payload, db, user.company_id, 50)
 
     def import_serp_results(payload: DiscoveryQuery, db: Session, company_id: int, limit: int) -> dict[str, int]:
-        api_key = os.environ.get("SERPAPI_API_KEY")
-        if os.environ.get("SERPAPI_ENABLED") != "1" or not api_key:
+        serp_cfg = tools.config("serpapi")
+        api_key = serp_cfg.key
+        if not serp_cfg.enabled or not api_key:
             raise HTTPException(503, "SerpAPI kapalı")
-        if tools.config("serpapi").limit > 0:
+        if serp_cfg.limit > 0:
             # SERPAPI_DAILY_LIMIT yapılandırılmışsa eski yol da aynı (dağıtım genelindeki) günlük kotayı kullanır.
             lock_operations(db)
             if not tools.reserve_quota(db, "serpapi"):

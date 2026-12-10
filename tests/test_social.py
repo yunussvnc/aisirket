@@ -412,3 +412,45 @@ def test_fast_path_demo_reply_sends_without_llm_and_url_allowlist_blocks_externa
     with Session(engine) as db:
         row = db.scalar(select(InstagramMessage))
         assert row.reply_status == "sent" and row.ai_source == "FAST_PATH"
+
+
+def test_multi_key_serpapi_rotation_failover_and_factory_b2b_rules(monkeypatch):
+    from datetime import date
+    from backend import manual_digest, sales_rules, tools
+    from backend.models import Business
+
+    monkeypatch.setenv("SERPAPI_ENABLED", "1")
+    monkeypatch.setenv("SERPAPI_DAILY_LIMIT", "24")
+    monkeypatch.setenv("SERPAPI_API_KEYS", "k1, k2 , k3")
+    monkeypatch.delenv("SERPAPI_API_KEY", raising=False)
+    tools._KEY_CURSOR["serpapi"] = 0
+
+    cfg = tools.config("serpapi")
+    assert cfg.ready and cfg.keys == ("k1", "k2", "k3") and cfg.key == "k1"
+
+    tried: list[str] = []
+
+    def fake_call(method, url, **options):
+        key = options["params"]["api_key"]
+        tried.append(key)
+        if key == "k1":
+            raise tools.FetchError("request_failed")
+        if key == "k2":
+            return {"error": "Your account has run out of searches"}
+        return {"local_results": [{"title": "Pamukova Havlu"}]}
+
+    monkeypatch.setattr(tools, "_call", fake_call)
+    res = tools.serpapi_call({"engine": "google_maps", "q": "Havlu Denizli"})
+    assert tried == ["k1", "k2", "k3"]
+    assert res == {"local_results": [{"title": "Pamukova Havlu"}]}
+
+    fs = sales_rules.factory_slices(date(2026, 12, 10), 4)
+    assert len(fs) == 4 and len(set(fs)) == 4
+    cities = [city for _, city, _ in fs]
+    assert cities.count("Gaziantep") == 1 and all(c in {"Denizli", "Bursa", "Gaziantep"} for c in cities)
+
+    for cat in ("Havlu Üreticisi", "Otel Tekstili Toptan", "Antep Fıstığı Toptan"):
+        biz = Business(company_id=1, source="serpapi", data={"name": "Örnek Tesis", "category": cat, "website": "https://ornek.example"})
+        body = manual_digest.message_for(biz)
+        assert "https://butikai.online/hizmetler/fabrika-b2b" in body
+        assert sales_rules.forbidden_term(body) is None

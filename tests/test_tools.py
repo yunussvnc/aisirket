@@ -31,8 +31,8 @@ RESEARCH = "Müşteri araştırması yap"
 
 @pytest.fixture
 def env(database, monkeypatch):
-    for name in ("SERPAPI_ENABLED", "SERPAPI_API_KEY", "SERPAPI_DAILY_LIMIT", "FIRECRAWL_ENABLED",
-                 "FIRECRAWL_API_KEY", "FIRECRAWL_DAILY_LIMIT"):
+    for name in ("SERPAPI_ENABLED", "SERPAPI_API_KEY", "SERPAPI_API_KEYS", "SERPAPI_DAILY_LIMIT",
+                 "FACTORY_B2B_SPRINT_ENABLED", "FIRECRAWL_ENABLED", "FIRECRAWL_API_KEY", "FIRECRAWL_DAILY_LIMIT"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(tools, "TRANSPORT", httpx.MockTransport(lambda request: httpx.Response(500)))
     engine = create_engine(database)

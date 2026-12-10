@@ -72,6 +72,46 @@ def daily_slices(day: date, count: int) -> list[tuple[str, str, str]]:
     return slices
 
 
+# Fabrika B2B 14 günlük sprint keşif dilimleri (3/4 Denizli & Bursa havlu/tekstil, 1/4 Gaziantep fıstık kontrol grubu).
+FACTORY_TEXTILE_SLICES: tuple[tuple[str, str, str], ...] = (
+    ("Havlu üreticisi", "Denizli", "Merkezefendi"),
+    ("Bornoz imalatı", "Denizli", "Pamukkale"),
+    ("Otel tekstili toptan", "Denizli", "Denizli OSB"),
+    ("Ev tekstili fabrikası", "Denizli", "Honaz"),
+    ("Havlu fabrikası", "Denizli", "Pamukkale"),
+    ("Otel havlusu üreticisi", "Denizli", "Merkezefendi"),
+    ("Havlu üreticisi", "Bursa", "Nilüfer"),
+    ("Otel tekstili toptan", "Bursa", "Osmangazi"),
+    ("Bornoz toptan imalat", "Denizli", "Denizli OSB"),
+    ("Ev tekstili ihracat", "Bursa", "Yıldırım"),
+    ("Peştemal ve havlu üreticisi", "Denizli", "Babadağ"),
+    ("Spa ve otel tekstili", "Denizli", "Merkezefendi"),
+)
+FACTORY_PISTACHIO_SLICES: tuple[tuple[str, str, str], ...] = (
+    ("Antep fıstığı toptan", "Gaziantep", "Şehitkamil"),
+    ("Kuruyemiş fabrikası", "Gaziantep", "Şahinbey"),
+    ("Fıstık işleme tesisi", "Gaziantep", "Nizip"),
+    ("Toptan kuruyemiş", "Gaziantep", "GATEM"),
+)
+
+
+def factory_slices(day: date, count: int) -> list[tuple[str, str, str]]:
+    """Fabrika B2B sprinti için günde `count` ayrı (segment, il, ilçe): 3/4 Denizli-Bursa tekstil, 1/4 Gaziantep fıstık."""
+    if count < 1:
+        return []
+    start = day.toordinal() * count
+    result: list[tuple[str, str, str]] = []
+    for offset in range(count):
+        slot = start + offset
+        if slot % 4 < 3:
+            textile_idx = (slot - slot // 4) % len(FACTORY_TEXTILE_SLICES)
+            result.append(FACTORY_TEXTILE_SLICES[textile_idx])
+        else:
+            pistachio_idx = (slot // 4) % len(FACTORY_PISTACHIO_SLICES)
+            result.append(FACTORY_PISTACHIO_SLICES[pistachio_idx])
+    return result
+
+
 def focus_text(day: date) -> str:
     segment, district = focus(day)
     return f"Bugünün odağı: İstanbul / {district} ilçesinde '{segment}' işletmeleri."

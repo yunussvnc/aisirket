@@ -177,6 +177,8 @@ def research(engine: Engine, company_id: int, now: datetime) -> dict[str, Any]:
     if not cfg.ready:
         return {"skipped": True, "reason": "serpapi_not_configured"}
     slices = sales_rules.daily_slices(local(now).date(), RESEARCH_SLICES)
+    if os.environ.get("FACTORY_B2B_SPRINT_ENABLED") == "1":
+        slices = sales_rules.factory_slices(local(now).date(), RESEARCH_SLICES) + slices
     found = imported = 0
     report: list[dict[str, Any]] = []
     for segment, city, district in slices:
@@ -190,9 +192,9 @@ def research(engine: Engine, company_id: int, now: datetime) -> dict[str, Any]:
                     return {"segment": slices[0][0], "district": slices[0][2], "found": found + slice_found,
                             "imported": imported + slice_imported, "slices": report}
             try:
-                payload = tools._call("GET", tools.SERPAPI_URL, params={
+                payload = tools.serpapi_call({
                     "engine": "google_maps", "type": "search", "q": f"{segment} {district}, {city}, Türkiye",
-                    "hl": "tr", "start": str(page * PAGE_SIZE), "api_key": cfg.key})
+                    "hl": "tr", "start": str(page * PAGE_SIZE)})
                 listings = parse_serpapi_maps(payload, city, segment)
             except (tools.FetchError, ValueError):
                 break

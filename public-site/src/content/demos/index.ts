@@ -1,6 +1,7 @@
 import { aiAjanlarDemo } from "./ai-ajanlar";
 import { cagriMerkeziDemo } from "./cagri-merkezi";
 import { crmDemo } from "./crm";
+import { fabrikaB2bDemo } from "./fabrika-b2b";
 import { instagramDmDemo } from "./instagram-dm";
 import { isSurecleriDemo } from "./is-surecleri";
 import { randevuDemo } from "./randevu";
@@ -24,6 +25,7 @@ export const SERVICE_DEMOS: Record<ServiceDemoSlug, ServiceDemoScenario> = {
   "is-surecleri": isSurecleriDemo,
   "ai-ajanlar": aiAjanlarDemo,
   "cagri-merkezi": cagriMerkeziDemo,
+  "fabrika-b2b": fabrikaB2bDemo,
 };
 
 export function isServiceDemoSlug(value: string): value is ServiceDemoSlug {
