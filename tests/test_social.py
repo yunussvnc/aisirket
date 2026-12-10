@@ -454,3 +454,7 @@ def test_multi_key_serpapi_rotation_failover_and_factory_b2b_rules(monkeypatch):
         body = manual_digest.message_for(biz)
         assert "https://butikai.online/hizmetler/fabrika-b2b" in body
         assert sales_rules.forbidden_term(body) is None
+        subj, email_body = sales_rules.first_message("Örnek Tesis", cat)
+        assert "https://butikai.online/hizmetler/fabrika-b2b" in email_body
+        assert sales_rules.forbidden_term(subj) is None
+        assert sales_rules.forbidden_term(email_body) is None

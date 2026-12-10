@@ -375,10 +375,15 @@ def draft(engine: Engine, company_id: int, now: datetime) -> dict[str, Any]:
             if add_draft(db, company_id, business, subject, body, first):
                 created_follow += 1
                 room -= 1
+        factory_first = os.environ.get("FACTORY_B2B_SPRINT_ENABLED") == "1"
         candidates = sorted(
             (row for row in db.scalars(select(Business).where(Business.company_id == company_id).limit(2000))
              if outreach.valid_email(row.data.get("email"))),
-            key=lambda row: (-int(str(row.data.get("score") or 0)), row.id))
+            key=lambda row: (
+                0 if factory_first and sales_rules.is_factory_category(str(row.data.get("category") or "")) else 1,
+                -int(str(row.data.get("score") or 0)),
+                row.id,
+            ))
         for business in candidates:
             if room <= 0:
                 break

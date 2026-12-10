@@ -179,6 +179,14 @@ def classify_reply(subject: str, body: str, sender: str, auto_submitted: bool = 
 # --- metin şablonları (LLM yok; deterministik) -------------------------------------------------
 
 PITCH = (
+    (("havlu", "bornoz", "peştemal", "ev tekstili", "otel tekstili", "tekstil"),
+     "Havlu ve ev tekstili üreticilerine saat farkıyla gece WhatsApp'tan gelen İngilizce, Arapça ve Türkçe "
+     "toptan ve numune taleplerini karşılayan, gramaj, ebat ve adet bilgilerini toplayıp sabah 08:30'da tek "
+     "kişinin onayına hazır Proforma taslağı sunan sistem kuruyoruz."),
+    (("fıstık", "fıstığ", "kuruyemiş", "baklava imalat", "baklava fabrik", "kayısı", "fındık", "fındığ"),
+     "Fıstık ve kuruyemiş toptancılarına mesai dışında WhatsApp'tan gelen çuval, koli ve numune taleplerini "
+     "toplayıp sabah tek tıkla yetkili onayına sunan sistem kuruyoruz; patronun tek sesli mesajıyla ürün "
+     "listesi anında güncellenir."),
     (("diş",), "Diş hekimliği muayenehaneleri için randevu hatırlatma ve hasta takibini otomatikleştiriyoruz; "
                "boş kalan randevular ve unutulan kontroller azalıyor."),
     (("veteriner", "pet"), "Veteriner klinikleri için randevu ve aşı hatırlatmalarını otomatikleştiriyoruz; "
@@ -204,9 +212,39 @@ def pitch_for(category: str) -> str:
     return GENERIC
 
 
+FACTORY_KEYS = (
+    "havlu", "bornoz", "peştemal", "ev tekstili", "otel tekstili", "tekstil",
+    "fıstık", "fıstığ", "kuruyemiş", "baklava imalat", "baklava fabrik", "kayısı", "fındık", "fındığ",
+)
+APPOINTMENT_KEYS = ("güzellik", "kuaför", "pilates", "reformer", "diş", "veteriner", "klinik", "doktor", "spa")
+
+
+def is_factory_category(category: str) -> bool:
+    lowered = lower_tr(category)
+    return any(key in lowered for key in FACTORY_KEYS)
+
+
+def demo_link_for(category: str) -> str:
+    lowered = lower_tr(category)
+    if any(key in lowered for key in FACTORY_KEYS):
+        return "https://butikai.online/hizmetler/fabrika-b2b"
+    if any(key in lowered for key in APPOINTMENT_KEYS):
+        return "https://butikai.online/hizmetler/randevu"
+    return "https://butikai.online/ornekler"
+
+
 def first_message(name: str, category: str) -> tuple[str, str]:
+    demo_url = demo_link_for(category)
+    if is_factory_category(category):
+        subject = f"{name} için 7/24 WhatsApp toptan satış ve sabah onay asistanı"
+        body = (f"Merhaba {name} ekibi,\n\n{pitch_for(category)}\n\n"
+                f"Çalışan canlı demoyu kayıt olmadan buradan inceleyebilirsiniz:\n{demo_url}\n\n"
+                "Mevcut Excel ürün listenizle 48 saatte kendi hattınızda test edebileceğiniz kısa bir pilot "
+                "görüşmesi yapmak isterim. Uygun olduğunuzda yanıtlamanız yeterli.\n\nİyi çalışmalar dilerim.")
+        return subject[:200], body
     subject = f"{name} için randevu ve müşteri takibi"
     body = (f"Merhaba {name} ekibi,\n\n{pitch_for(category)}\n\n{SERVICES}\n\n"
+            f"Çalışan canlı demoyu buradan inceleyebilirsiniz:\n{demo_url}\n\n"
             "İsterseniz işletmenize nasıl uyarlanabileceğini kısa bir görüşmede anlatmak isterim. "
             "Uygun olduğunuzda yanıtlamanız yeterli.\n\nİyi çalışmalar dilerim.")
     return subject[:200], body
