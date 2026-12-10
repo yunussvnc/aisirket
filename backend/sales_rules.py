@@ -10,6 +10,9 @@ from datetime import date
 # Segmentler, butikai.online/ornekler altındaki sektör demolarıyla eşleşir; mesaj o demoya bağlanır.
 SEGMENTS = ("Kafe", "Diş kliniği", "Güzellik salonu", "Restoran", "Pilates stüdyosu", "Kuaför",
             "Butik otel", "Veteriner kliniği", "Mimarlık ofisi")
+# İlk 20 SaaS müşterisi için birincil ICP (KVKK m.6 sağlık verisi dışı, yüksek DM/randevu acısı).
+PRIMARY_ICP_SEGMENTS = ("Güzellik salonu", "Kuaför", "Pilates stüdyosu")
+SECONDARY_SEGMENTS = tuple(s for s in SEGMENTS if s not in PRIMARY_ICP_SEGMENTS)
 DISTRICTS = ("Kadıköy", "Beşiktaş", "Şişli", "Üsküdar", "Ataşehir", "Maltepe", "Bakırköy", "Fatih", "Beyoğlu",
              "Sarıyer", "Kartal", "Pendik", "Esenyurt")  # 13 ilçe, 9 segmentle aralarında asal: 117 ayrı birleşim
 SERVICES = ("Randevu otomasyonu, hasta/müşteri takibi, WhatsApp randevu asistanı ve web sitesi hizmetleri "
@@ -45,10 +48,24 @@ LOCATIONS = (
 
 
 def daily_slices(day: date, count: int) -> list[tuple[str, str, str]]:
-    """Takvim günü başına `count` ayrı (segment, il, ilçe); hafta sonu da sayılır, ardışık günler birbirini sürdürür."""
-    start = day.toordinal() * count
-    return [(SEGMENTS[index % len(SEGMENTS)], *LOCATIONS[index % len(LOCATIONS)])
-            for index in range(start, start + count)]
+    """Takvim günü başına `count` ayrı (segment, il, ilçe).
+
+    İlk 3 dilim birincil ICP'ye (Güzellik salonu, Kuaför, Pilates stüdyosu) ayrılır;
+    kalan dilimler diğer 6 sektörü döndürür. Böylece günlük keşfin %75'i ana ICP'ye giderken
+    tüm 9×25=225 birleşim eksiksiz taranır.
+    """
+    ordinal = day.toordinal()
+    start = ordinal * count
+    slices: list[tuple[str, str, str]] = []
+    for offset in range(count):
+        if offset < len(PRIMARY_ICP_SEGMENTS):
+            segment = PRIMARY_ICP_SEGMENTS[offset]
+        else:
+            sec_index = (ordinal + (offset - len(PRIMARY_ICP_SEGMENTS))) % len(SECONDARY_SEGMENTS)
+            segment = SECONDARY_SEGMENTS[sec_index]
+        city, district = LOCATIONS[(start + offset) % len(LOCATIONS)]
+        slices.append((segment, city, district))
+    return slices
 
 
 def focus_text(day: date) -> str:

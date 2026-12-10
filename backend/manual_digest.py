@@ -72,15 +72,17 @@ PITCHES = (
           "Butik otellere odaları büyük fotoğraflarla anlatan siteler hazırlıyoruz; misafir aracı sitelere "
           "gitmeden doğrudan sizinle iletişime geçer."),
     Pitch(("pilates", "yoga", "fitness", "spor", "reformer", "stüdyo"), "pilates ve hareket stüdyoları",
-          "sektor-pilates", "Stüdyolara ders programını, eğitmenleri ve deneme dersi talebini tek sayfada toplayan "
-          "siteler hazırlıyoruz; yeni üyeler WhatsApp'tan saniyeler içinde yazar.", "randevu"),
+          "sektor-pilates", "Pilates ve reformer stüdyolarına IG DM ve WhatsApp'tan deneme dersi ve seans randevusu "
+          "alan, otomatik hatırlatma gönderen asistan ve mobil vitrin kuruyoruz; yeni üyeler saniyeler içinde kayıt "
+          "oluşturur.", "randevu"),
     Pitch(("mimar", "iç mimar", "tasarım", "dekorasyon", "architect"), "mimarlık ofisleri", "sektor-mimarlik",
           "Mimarlık ofislerine projeleri büyük, etkileyici görsellerle sergileyen siteler hazırlıyoruz; yeni "
           "müşteri işinizin kalitesini ilk bakışta görür.", "ai-ajanlar"),
     Pitch(("güzellik", "kuaför", "berber", "salon", "estetik", "cilt", "tırnak", "nail", "lazer", "spa", "makyaj"),
           "güzellik salonları ve kuaförler", "sektor-kuafor-guzellik",
-          "Salonlara hizmetleri, salon fotoğraflarını ve randevu talebini tek sayfada toplayan siteler "
-          "hazırlıyoruz; müşterileriniz DM'lerde kaybolmadan randevu taleplerini WhatsApp'tan iletir.", "randevu"),
+          "Güzellik salonları ve kuaförlere IG DM ve WhatsApp'tan 7/24 randevu talebi alan, otomatik hatırlatma ve "
+          "Google yorum daveti gönderen asistan ile mobil vitrin kuruyoruz; kaçan DM'ler ve gelmeyen randevular "
+          "azalır.", "randevu"),
     Pitch(("veteriner", "pet", "vet"), "veteriner klinikleri", "sektor-veteriner",
           "Veteriner kliniklerine hizmetleri, acil iletişim bilgisini ve randevu talebini tek sayfada toplayan "
           "siteler hazırlıyoruz; hayvan sahipleri randevu taleplerini telefonda beklemeden iletir.", "randevu"),
@@ -164,10 +166,18 @@ def phone_line(business: Business, contact: tuple[str, str]) -> str:
             "— KONTROL ET: göndermeden önce numaranın bu işletmeye ait olduğunu doğrula.")
 
 
+PRIMARY_ICP_DEMOS = frozenset({"sektor-kuafor-guzellik", "sektor-pilates"})
+
+
 def prepare(db: Session, company_id: int) -> tuple[str, list[int]]:
     """Kayıtlı gerçek mobil numaralardan en çok 10 yeni taslak. Telefonun WhatsApp üyeliği doğrulanmış sayılmaz."""
-    candidates = db.scalars(select(Business).where(
-        Business.company_id == company_id, Business.source != "mock").order_by(Business.id).limit(2000))
+    raw_candidates = list(db.scalars(select(Business).where(
+        Business.company_id == company_id, Business.source != "mock").order_by(Business.id).limit(2000)))
+    # İlk 20 müşteri ICP'si (Güzellik/Kuaför ve Pilates) günlük pakette önceliklidir.
+    candidates = sorted(
+        raw_candidates,
+        key=lambda b: (0 if pitch_for(str(b.data.get("category") or "")).demo in PRIMARY_ICP_DEMOS else 1, b.id),
+    )
     lines = ["BUTIKAI — ELLE GÖNDERİLECEK WHATSAPP TASLAKLARI",
              "Müşterilere otomatik mesaj gönderilmedi. Göndermeden önce alıcıyı ve iletişime uygunluğunu kontrol et.",
              "Numaralar işletme kayıtlarından gelir; WhatsApp hesabı olduğu doğrulanmış değildir."]

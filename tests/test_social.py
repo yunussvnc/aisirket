@@ -353,3 +353,35 @@ def test_stop_during_ai_keeps_draft_without_sending(studio, monkeypatch):
     social_dm.run_task(engine, provider, task_id, attempt)
     with Session(engine) as db:
         assert db.scalar(select(InstagramMessage)).reply_status == "none"
+
+
+def test_fast_path_helpers_and_url_allowlist():
+    assert not social_dm._has_disallowed_url("Bakın: https://butikai.online/ornekler.")
+    assert not social_dm._has_disallowed_url("WhatsApp: https://wa.me/905551112233")
+    assert social_dm._has_disallowed_url("Tıkla: https://evil.example/phish")
+    assert social_dm._has_disallowed_url("Güvensiz: http://butikai.online")
+    assert "butikai.online/ornekler" in (social_dm.fast_reply_for("DEMO") or "")
+    assert "butikai.online/contact" in (social_dm.fast_reply_for("Paket fiyatlarınız?") or "")
+    assert "butikai.online/hizmetler/randevu" in (
+        social_dm.fast_reply_for("Kuaför randevu sistemi") or ""
+    )
+    assert social_dm.fast_reply_for("demo " * 40) is None
+
+
+def test_fast_path_demo_reply_sends_without_llm_and_url_allowlist_blocks_external(
+    studio, monkeypatch
+):
+    engine, app, client, other = studio
+    deliver(client, text="DEMO")
+    assert social_dm.enqueue(engine)
+    with Session(engine) as db, db.begin():
+        task_id, attempt = claim(db)
+    sent = []
+    monkeypatch.setattr(social_dm, "send_reply", lambda cfg, inc, text, http: (sent.append(text), "r.fast")[1])
+    provider = JsonAI()
+    social_dm.run_task(engine, provider, task_id, attempt)
+    assert provider.calls == 0
+    assert len(sent) == 1 and "https://butikai.online/ornekler" in sent[0]
+    with Session(engine) as db:
+        row = db.scalar(select(InstagramMessage))
+        assert row.reply_status == "sent" and row.ai_source == "FAST_PATH"
