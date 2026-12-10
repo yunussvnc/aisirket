@@ -33,6 +33,7 @@ def social_env(monkeypatch):
     monkeypatch.setenv("META_WEBHOOK_VERIFY_TOKEN", "v" * 40)
     monkeypatch.setenv("INSTAGRAM_COMPANY_ID", "1")
     monkeypatch.setenv("INSTAGRAM_PUBLISH_ENABLED", "1")
+    monkeypatch.setenv("SOCIAL_PUBLIC_ORIGIN", "https://aisirket.tail307546.ts.net:8443")
     monkeypatch.setenv("SOCIAL_AUTO_SCHEDULE_ENABLED", "1")
     monkeypatch.setattr(social_auto, "lock_operations", lambda _db: None)
     return engine
@@ -111,6 +112,59 @@ def test_top_up_skips_occupied_manual_slots(social_env):
     assert posts[0].caption == "Manual Reel on Friday"
     assert posts[1].scheduled_at.astimezone(TZ).weekday() == 0  # Mon 14 Dec
     assert posts[2].scheduled_at.astimezone(TZ).weekday() == 2  # Wed 16 Dec
+
+
+def test_bundled_font_renders_turkish_glyphs_without_tofu():
+    for bold in (False, True):
+        font = social_auto._load_font(44, bold=bold)
+        tofu = bytes(font.getmask("\uffff"))
+        for ch in "İıŞşĞğÜüÖöÇçâ":
+            assert bytes(font.getmask(ch)) != tofu, f"Tofu glyph for {ch!r} (bold={bold})"
+
+
+def test_top_up_skips_when_public_origin_missing(social_env, monkeypatch):
+    monkeypatch.delenv("SOCIAL_PUBLIC_ORIGIN", raising=False)
+    now = datetime(2026, 12, 10, 11, 0, tzinfo=UTC)
+    assert social_auto.top_up_schedule(social_env, now) == 0
+
+
+def test_pick_template_uses_lru_after_20_posts():
+    all_caps = [t.caption for t in social_auto.TEMPLATES]
+    # Newest-first list of 20 captions containing all 12 templates; oldest is index -1
+    recent = all_caps[:8] + all_caps
+    picked = social_auto._pick_template(recent)
+    assert picked.caption == all_caps[-1]
+
+
+def test_top_up_skips_recently_published_within_6h(social_env):
+    now = datetime(2026, 12, 11, 8, 0, tzinfo=UTC)  # Friday 11:00 Istanbul
+    # Manual post published at Friday 10:00 Istanbul (3h before 13:00 slot)
+    pub_at = datetime(2026, 12, 11, 10, 0, tzinfo=TZ).astimezone(UTC)
+    with Session(social_env) as db, db.begin():
+        db.add(
+            SocialPost(
+                company_id=1,
+                account_id="17841400000000001",
+                caption="Published Friday morning",
+                media_type="IMAGE",
+                ai_generated=False,
+                status="published",
+                scheduled_at=pub_at,
+                approved_at=pub_at,
+            )
+        )
+    assert social_auto.top_up_schedule(social_env, now) == 3
+    with Session(social_env) as db:
+        drafts = list(
+            db.scalars(
+                select(SocialPost).where(SocialPost.status == "draft").order_by(SocialPost.scheduled_at)
+            )
+        )
+    # First auto slot must skip Friday 13:00 and start on Monday 14 Dec 12:30
+    first_dt = drafts[0].scheduled_at
+    assert first_dt is not None
+    first_local = (first_dt.replace(tzinfo=UTC) if first_dt.tzinfo is None else first_dt).astimezone(TZ)
+    assert (first_local.weekday(), first_local.hour) == (0, 12)
 
 
 def test_top_up_respects_emergency_stop(social_env):

@@ -12,7 +12,6 @@ from __future__ import annotations
 import io
 import os
 import secrets
-import textwrap
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -27,7 +26,12 @@ from backend import instagram, social
 from backend.models import SocialAsset, SocialPost
 from backend.workflow import lock_operations
 
-TZ = ZoneInfo("Europe/Istanbul")
+DEFAULT_TIMEZONE = "Europe/Istanbul"
+BUNDLED_FONT = Path(__file__).resolve().parent / "fonts" / "Figtree-VF.ttf"
+
+
+def _tz() -> ZoneInfo:
+    return ZoneInfo(DEFAULT_TIMEZONE)
 # (weekday: 0=Pzt, 2=Çar, 4=Cum, hour, minute)
 WEEKLY_SLOTS: tuple[tuple[int, int, int], ...] = (
     (0, 12, 30),
@@ -100,7 +104,7 @@ TEMPLATES: tuple[AutoPostTemplate, ...] = (
     AutoPostTemplate(
         key="kuafor-guzellik",
         kicker="KUAFÖR & GÜZELLİK",
-        headline="DM'lerde kaybolan randevulara son.",
+        headline="DM'lerde kaybolan randevu taleplerine son.",
         subline="Salonunuzun tarzını yansıtan mobil vitrin ve hızlı talep formu bir arada.",
         caption=(
             "DM kutusunda kaybolan randevu taleplerini geride bırakın.\n"
@@ -113,7 +117,7 @@ TEMPLATES: tuple[AutoPostTemplate, ...] = (
     AutoPostTemplate(
         key="kafe-restoran",
         kicker="KAFE & RESTORAN",
-        headline="Aynı sorulara her gün tek tek yazmayın.",
+        headline="Aynı soruları her gün tek tek yanıtlamayın.",
         subline="Menü, çalışma saatleri ve masa talebi tek sakin akışta toplanır.",
         caption=(
             "Çalışma saatleri, menü ve masa talebi gibi sık sorular her gün zaman almasın.\n"
@@ -235,6 +239,13 @@ def enabled() -> bool:
 
 
 def _load_font(size: int, *, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    if BUNDLED_FONT.is_file():
+        try:
+            font = ImageFont.truetype(str(BUNDLED_FONT), size=size)
+            font.set_variation_by_axes([700 if bold else 400])
+            return font
+        except OSError:
+            pass
     candidates = (
         [
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
@@ -257,6 +268,26 @@ def _load_font(size: int, *, bold: bool = False) -> ImageFont.FreeTypeFont | Ima
             except OSError:
                 continue
     return ImageFont.load_default(size=size)
+
+
+def _wrap_px(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    max_width: int,
+) -> list[str]:
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if not current or draw.textlength(candidate, font=font) <= max_width:
+            current = candidate
+        else:
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines
 
 
 def render_editorial_card(template: AutoPostTemplate) -> bytes:
@@ -296,11 +327,12 @@ def render_editorial_card(template: AutoPostTemplate) -> bytes:
     )
     draw.text((kicker_x + 22, kicker_y + 12), template.kicker, fill=COLOR_ACCENT, font=font_kicker)
 
-    # Headline (max 4 wrapped lines)
+    # Pixel-width wrapped headline (strictly inside x: 96..984)
+    max_text_w = CARD_W - 192
     y_cursor = 260
-    for line in textwrap.wrap(template.headline, width=20)[:4]:
+    for line in _wrap_px(draw, template.headline, font_headline, max_text_w)[:4]:
         draw.text((96, y_cursor), line, fill=COLOR_INK, font=font_headline)
-        y_cursor += 94
+        y_cursor += 92
 
     # Accent divider
     y_cursor += 28
@@ -308,7 +340,7 @@ def render_editorial_card(template: AutoPostTemplate) -> bytes:
     y_cursor += 44
 
     # Subline
-    for line in textwrap.wrap(template.subline, width=42)[:4]:
+    for line in _wrap_px(draw, template.subline, font_subline, max_text_w)[:4]:
         draw.text((96, y_cursor), line, fill=COLOR_INK_SOFT, font=font_subline)
         y_cursor += 50
 
@@ -336,20 +368,20 @@ def render_editorial_card(template: AutoPostTemplate) -> bytes:
 
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=92, optimize=True)
-    normalized, _ = social.normalize_asset(buf.getvalue(), "image/jpeg")
-    return normalized
+    return buf.getvalue()
 
 
 def upcoming_slots(now: datetime, count: int = 6) -> list[datetime]:
     """Return upcoming Mon 12:30, Wed 18:30, Fri 13:00 (Europe/Istanbul) slots in UTC."""
-    local_now = now.astimezone(TZ)
+    tz = _tz()
+    local_now = now.astimezone(tz)
     base_day = local_now.date()
     slots: list[datetime] = []
     for offset in range(0, 28):
         day = base_day + timedelta(days=offset)
         for weekday, hour, minute in WEEKLY_SLOTS:
             if day.weekday() == weekday:
-                candidate = datetime(day.year, day.month, day.day, hour, minute, tzinfo=TZ).astimezone(UTC)
+                candidate = datetime(day.year, day.month, day.day, hour, minute, tzinfo=tz).astimezone(UTC)
                 if candidate > now + timedelta(minutes=30):
                     slots.append(candidate)
                     if len(slots) >= count:
@@ -362,7 +394,8 @@ def _pick_template(recent_captions: list[str]) -> AutoPostTemplate:
     for tpl in TEMPLATES:
         if tpl.caption not in used:
             return tpl
-    return TEMPLATES[len(recent_captions) % len(TEMPLATES)]
+    # Least-recently-used template (largest index in newest-first recent_captions)
+    return max(TEMPLATES, key=lambda tpl: recent_captions.index(tpl.caption))
 
 
 def top_up_schedule(
@@ -376,6 +409,10 @@ def top_up_schedule(
         return 0
     config = instagram.Settings.from_env()
     if not config.ready:
+        return 0
+    try:
+        social.public_origin()
+    except social.SocialError:
         return 0
     stamp = now or datetime.now(UTC)
     created = 0
@@ -399,6 +436,24 @@ def top_up_schedule(
         if len(existing_future) >= target_future:
             return 0
 
+        # Check all non-cancelled posts near or after now (published, processing, unapproved drafts)
+        collision_floor = stamp - timedelta(hours=SLOT_COLLISION_HOURS)
+        nearby_posts = list(
+            db.scalars(
+                select(SocialPost).where(
+                    SocialPost.company_id == config.company_id,
+                    SocialPost.status != "cancelled",
+                    SocialPost.scheduled_at.is_not(None),
+                    SocialPost.scheduled_at >= collision_floor,
+                )
+            )
+        )
+        occupied = [
+            p.scheduled_at.replace(tzinfo=UTC) if p.scheduled_at.tzinfo is None else p.scheduled_at
+            for p in nearby_posts
+            if p.scheduled_at is not None
+        ]
+
         used_bytes = int(
             db.scalar(
                 select(func.coalesce(func.sum(func.length(SocialAsset.data)), 0)).where(
@@ -415,11 +470,6 @@ def top_up_schedule(
                 .limit(20)
             )
         )
-        occupied = [
-            p.scheduled_at.replace(tzinfo=UTC) if p.scheduled_at.tzinfo is None else p.scheduled_at
-            for p in existing_future
-            if p.scheduled_at is not None
-        ]
 
         for slot in upcoming_slots(stamp, count=target_future * 3):
             if len(existing_future) + created >= target_future:
