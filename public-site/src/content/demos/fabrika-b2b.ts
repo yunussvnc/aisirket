@@ -89,8 +89,8 @@ export const fabrikaB2bDemo: ServiceDemoScenario = {
             sender: "assistant",
             time: "02:14",
             text: {
-              tr: "Talebinizi aldım: 2.000 adet 70x140 cm, 550 GSM, optik beyaz, çift dikiş otel banyo havlusu (FOB İzmir). Bu ürün için minimum sipariş adedi 500 adettir ve adetiniz toptan kademeye uygundur.",
-              en: "Received: 2,000 pcs 70x140 cm, 550 GSM, optic white, double-stitch hotel bath towels (FOB Izmir). Our MOQ for this SKU is 500 pcs, so your volume qualifies for our wholesale tier.",
+              tr: "Thank you for your enquiry! We received your request for 2,000 pcs 70x140 cm, 550 GSM, optic white, double-stitch hotel bath towels (FOB Izmir). Our MOQ is 500 pcs, so your volume qualifies for wholesale terms.\n\n[TR Özet: 2.000 adet 70x140, 550 GSM, çift dikiş otel havlusu (FOB İzmir) alındı; MOQ (500 adet) uygun.]",
+              en: "Thank you for your enquiry! We received your request for 2,000 pcs 70x140 cm, 550 GSM, optic white, double-stitch hotel bath towels (FOB Izmir). Our MOQ is 500 pcs, so your volume qualifies for wholesale terms.",
             },
           },
           {
@@ -98,8 +98,8 @@ export const fabrikaB2bDemo: ServiceDemoScenario = {
             sender: "assistant",
             time: "02:14",
             text: {
-              tr: "Ön teklif taslağınız oluşturuldu. Not: Bu yanıt icaba davet niteliğindedir; kesin birim teklif, stok ve üretim termini sabah 08:30'da ihracat sorumlumuzun onayıyla Proforma PDF olarak iletilecektir.",
-              en: "Your pre-quote draft is queued. Note: this message is a non-binding invitation to treat; final unit pricing, stock and lead time will be sent as a signed Proforma PDF at 08:30 upon export desk approval.",
+              tr: "Your pre-quote draft (#412) is queued. Please note this reply is a non-binding invitation to treat; our export desk will send the signed Proforma PDF with final unit terms and lead time at 08:30.\n\n[TR Özet: Ön teklif taslağı #412 oluşturuldu; kesin Proforma PDF sabah 08:30 yetkili onayıyla gidecek.]",
+              en: "Your pre-quote draft (#412) is queued. Please note this reply is a non-binding invitation to treat; our export desk will send the signed Proforma PDF with final unit terms and lead time at 08:30.",
             },
           },
         ],
@@ -267,8 +267,36 @@ export const fabrikaB2bDemo: ServiceDemoScenario = {
     ],
     keywordRules: [
       {
+        id: "kw-de",
+        keywords: ["hallo", "guten", "handtuch", "handtücher", "bademantel", "angebot", "preis", "muster", "deutschland", "stück", "brauchen"],
+        replies: [
+          {
+            id: "kwde-1",
+            sender: "assistant",
+            text: {
+              tr: "Guten Tag! Vielen Dank für Ihre Anfrage. Bitte teilen Sie uns Größe (z. B. 70x140 cm), Grammatur (GSM), Stückzahl und Lieferort (EXW/FOB) mit. Unser Export-Team sendet Ihnen um 08:30 Uhr das geprüfte Proforma-PDF.\n\n[TR Özet: Almanca yanıt verildi; ebat, GSM, adet ve EXW/FOB bilgisi istenip sabah 08:30 Proforma onayına yönlendirildi.]",
+              en: "Guten Tag! Vielen Dank für Ihre Anfrage. Bitte teilen Sie uns Größe (z. B. 70x140 cm), Grammatur (GSM), Stückzahl und Lieferort (EXW/FOB) mit. Unser Export-Team sendet Ihnen um 08:30 Uhr das geprüfte Proforma-PDF.",
+            },
+          },
+        ],
+      },
+      {
+        id: "kw-en",
+        keywords: ["hello", "towel", "bathrobe", "sample", "quote", "price", "lead time", "pcs", "hotel"],
+        replies: [
+          {
+            id: "kwen-1",
+            sender: "assistant",
+            text: {
+              tr: "Hello! Thank you for contacting Pamukova Textile. Please share size (50x90 / 70x140 cm), GSM, quantity and destination (EXW/FOB); we will queue your pre-quote draft for our 08:30 export desk approval.\n\n[TR Özet: İngilizce yanıt verildi; ölçü, GSM, adet ve teslimat bilgisi istenip sabah 08:30 onay sırasına alındı.]",
+              en: "Hello! Thank you for contacting Pamukova Textile. Please share size (50x90 / 70x140 cm), GSM, quantity and destination (EXW/FOB); we will queue your pre-quote draft for our 08:30 export desk approval.",
+            },
+          },
+        ],
+      },
+      {
         id: "kw-towel",
-        keywords: ["havlu", "towel", "gsm", "fob", "otel", "hotel", "550"],
+        keywords: ["havlu", "gsm", "fob", "otel", "550"],
         replies: [
           {
             id: "kwt-1",
@@ -282,7 +310,7 @@ export const fabrikaB2bDemo: ServiceDemoScenario = {
       },
       {
         id: "kw-sample",
-        keywords: ["numune", "sample", "logo", "nakış", "bornoz", "bathrobe"],
+        keywords: ["numune", "logo", "nakış", "bornoz"],
         replies: [
           {
             id: "kws-1",
@@ -296,7 +324,7 @@ export const fabrikaB2bDemo: ServiceDemoScenario = {
       },
       {
         id: "kw-price",
-        keywords: ["fiyat", "price", "teklif", "quote", "proforma", "moq"],
+        keywords: ["fiyat", "teklif", "proforma", "moq"],
         replies: [
           {
             id: "kwp-1",
