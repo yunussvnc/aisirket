@@ -352,7 +352,7 @@ def register(
             "oranı uydurma. Hiçbir içeriği yayımlama; yalnız metin taslağı üret.",
             max_agent_calls=4,
             max_tool_calls=0,
-            token_budget=12000,
+            token_budget=60000,
             max_messages=10,
             max_depth=1,
         )

@@ -16,7 +16,7 @@ from backend.llm_gateway import GatewayAgentProvider, LlmGateway, parse_ai_confi
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
-from backend import autopilot, meetings, schedules, workforce, social, social_dm
+from backend import autopilot, meetings, schedules, workforce, social, social_auto, social_dm
 from backend.agent_provider import AgentProvider, MockAgentProvider
 
 logger = logging.getLogger("aisirket.worker")
@@ -104,6 +104,7 @@ def run_once(
         _last_social_tick = time.monotonic()
         try:
             social_dm.enqueue(engine)
+            social_auto.top_up_schedule(engine)
             social.publish_due(engine)
         except Exception as error:
             log_event("social_tick_failed", error_type=type(error).__name__)

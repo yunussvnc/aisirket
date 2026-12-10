@@ -1,0 +1,458 @@
+"""Otonom Instagram içerik kartı üretici ve haftalık zamanlayıcı (SOCIAL-AUTO-01).
+
+`SOCIAL_AUTO_SCHEDULE_ENABLED=1` etkinse, `can_publish` kurallarını (acil durdurma,
+`INSTAGRAM_PUBLISH_ENABLED=1`, `social_settings.publishing`) ve 250 MB medya kotasını
+koruyarak haftada 3 kez (Pazartesi 12:30, Çarşamba 18:30, Cuma 13:00 — Europe/Istanbul)
+sıcak editoryal 1080×1350 JPEG kart üretir ve `social_posts` tablosuna onaylı planlı
+gönderi olarak yazar. Yayın zamanı gelince mevcut `social.publish_due` yayımlar.
+"""
+
+from __future__ import annotations
+
+import io
+import os
+import secrets
+import textwrap
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from PIL import Image, ImageDraw, ImageFont
+from sqlalchemy import func, select
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
+
+from backend import instagram, social
+from backend.models import SocialAsset, SocialPost
+from backend.workflow import lock_operations
+
+TZ = ZoneInfo("Europe/Istanbul")
+# (weekday: 0=Pzt, 2=Çar, 4=Cum, hour, minute)
+WEEKLY_SLOTS: tuple[tuple[int, int, int], ...] = (
+    (0, 12, 30),
+    (2, 18, 30),
+    (4, 13, 0),
+)
+SLOT_COLLISION_HOURS = 6
+DEFAULT_BUFFER_POSTS = 3
+ASSET_QUOTA_BYTES = 250_000_000
+
+CARD_W, CARD_H = 1080, 1350
+COLOR_BG = (13, 11, 10)
+COLOR_BG_GLOW = (29, 23, 19)
+COLOR_PANEL = (23, 19, 17)
+COLOR_INK = (244, 239, 232)
+COLOR_INK_SOFT = (196, 190, 182)
+COLOR_INK_FAINT = (146, 140, 132)
+COLOR_LINE = (54, 48, 44)
+COLOR_ACCENT = (240, 165, 122)
+
+FORBIDDEN_TERMS = (
+    "₺",
+    "%",
+    "fiyat",
+    "ücret",
+    "indirim",
+    "kampanya",
+    "garanti",
+    "bedava",
+    "yüzde",
+)
+
+
+@dataclass(frozen=True)
+class AutoPostTemplate:
+    key: str
+    kicker: str
+    headline: str
+    subline: str
+    caption: str
+
+
+TEMPLATES: tuple[AutoPostTemplate, ...] = (
+    AutoPostTemplate(
+        key="vitrin-genel",
+        kicker="BUTİKAI · DİJİTAL VİTRİN",
+        headline="İşletmenizin dijital vitrini hazır mı?",
+        subline="Mobil uyumlu özel web sitesi ve düzenli talep akışı tek sayfada buluşur.",
+        caption=(
+            "İşletmeniz için sade, mobil uyumlu bir web sitesi ve düzenli talep akışı tek yerde.\n"
+            "Müşterileriniz hizmetlerinizi kolayca inceler, taleplerini beklemeden iletir.\n"
+            "Kendi işletmeniz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online\n\n"
+            "#butikai #webtasarım #işletme #dijitalvitrin #mobiluyumlu #otomasyon #kurumsalsite"
+        ),
+    ),
+    AutoPostTemplate(
+        key="dis-klinigi",
+        kicker="DİŞ KLİNİĞİ · ÖRNEK VİTRİN",
+        headline="Telefon meşgulken randevu talebi kaçmasın.",
+        subline="Danışanlar branş ve uygun zaman talebini beklemeden iletebilir.",
+        caption=(
+            "Kliniğinizi arayan danışanlar hatta beklemeden uygun zaman talebini kendileri iletebilir.\n"
+            "Branş, tercih ve iletişim notları düzenli biçimde önünüzde toplanır.\n"
+            "Kendi kliniğiniz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-dis-klinigi\n\n"
+            "#butikai #dişkliniği #klinik #randevu #webtasarım #sağlıkiletişimi #dijitalvitrin"
+        ),
+    ),
+    AutoPostTemplate(
+        key="kuafor-guzellik",
+        kicker="KUAFÖR & GÜZELLİK",
+        headline="DM'lerde kaybolan randevulara son.",
+        subline="Salonunuzun tarzını yansıtan mobil vitrin ve hızlı talep formu bir arada.",
+        caption=(
+            "DM kutusunda kaybolan randevu taleplerini geride bırakın.\n"
+            "Salonunuzun atmosferini yansıtan mobil vitrin ve sade talep akışı tek sayfada.\n"
+            "Salonunuz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-kuafor-guzellik\n\n"
+            "#butikai #kuaför #güzelliksalonu #saçtasarım #ciltbakımı #randevu #webtasarım"
+        ),
+    ),
+    AutoPostTemplate(
+        key="kafe-restoran",
+        kicker="KAFE & RESTORAN",
+        headline="Aynı sorulara her gün tek tek yazmayın.",
+        subline="Menü, çalışma saatleri ve masa talebi tek sakin akışta toplanır.",
+        caption=(
+            "Çalışma saatleri, menü ve masa talebi gibi sık sorular her gün zaman almasın.\n"
+            "Mekânınıza özel site ve anında ilk yanıt akışıyla misafirlerinize odaklanın.\n"
+            "Mekânınız için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-kafe\n\n"
+            "#butikai #kafe #restoran #gastronomi #rezervasyon #webtasarım #whatsappasistan"
+        ),
+    ),
+    AutoPostTemplate(
+        key="pilates-studyo",
+        kicker="PİLATES & STÜDYO",
+        headline="Yeni üyeler stüdyonuzu nasıl tanıyor?",
+        subline="Ders programı, stüdyo atmosferi ve deneme dersi talebi tek sayfada.",
+        caption=(
+            "Ders programı, stüdyo atmosferi ve deneme dersi talebi tek sakin sayfada buluşur.\n"
+            "Yeni üyeler ilk adımı zahmetsizce atar, talepler düzenli biçimde önünüze gelir.\n"
+            "Stüdyonuz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-pilates\n\n"
+            "#butikai #pilates #pilatesstüdyosu #stüdyo #denemedersi #webtasarım #dijitalvitrin"
+        ),
+    ),
+    AutoPostTemplate(
+        key="veteriner-klinigi",
+        kicker="VETERİNER KLİNİĞİ",
+        headline="Evcil dostlar için sakin ve düzenli ilk temas.",
+        subline="Muayene, aşı takibi ve bakım talepleri düzenli biçimde toplanır.",
+        caption=(
+            "Kedi ve köpek sahipleri kliniğinizin hizmetlerini inceleyip ön talep notunu kolayca iletir.\n"
+            "Sakin tasarım ve düzenli iletişim akışı bir arada.\n"
+            "Kliniğiniz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-veteriner\n\n"
+            "#butikai #veteriner #veterinerkliniği #evcilhayvan #webtasarım #randevu #dijitalvitrin"
+        ),
+    ),
+    AutoPostTemplate(
+        key="genel-klinik",
+        kicker="GENEL KLİNİK · SAĞLIK",
+        headline="Önce dinleyen bir dijital klinik deneyimi.",
+        subline="Branş bilgileri ve görüşme talepleri karmaşa olmadan tek yerde.",
+        caption=(
+            "Danışanlarınız kliniğinizin branşlarını sade bir sayfada inceler, görüşme talebini iletir.\n"
+            "Açık iletişim ve güven veren mobil tasarım bir arada.\n"
+            "Kliniğiniz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-klinik\n\n"
+            "#butikai #klinik #sağlıkiletişimi #hekim #randevu #webtasarım #dijitalvitrin"
+        ),
+    ),
+    AutoPostTemplate(
+        key="whatsapp-temsilci",
+        kicker="WHATSAPP TEMSİLCİ",
+        headline="WhatsApp mesajlarına anında ilk yanıt.",
+        subline="Sık sorulan sorular yanıtlanır, talepler ekibinize düzenli aktarılır.",
+        caption=(
+            "Mesai dışında ya da yoğun saatlerde gelen WhatsApp sorularını anında karşılayın.\n"
+            "Müşteri talepleri düzenli özetle ekibinize ulaşır.\n"
+            "Canlı simülasyonu incelemek için DM'den 'DEMO' yazın.\n"
+            "butikai.online/hizmetler/whatsapp-temsilci\n\n"
+            "#butikai #whatsappasistan #otomasyon #müşteriiletişimi #işletme #yapayzeka"
+        ),
+    ),
+    AutoPostTemplate(
+        key="butik-otel",
+        kicker="BUTİK OTEL · KONAKLAMA",
+        headline="Odalarınız ve atmosferiniz ilk ekranda hissedilsin.",
+        subline="Giriş-çıkış tarih tercihi ve konaklama talebi tek sakin sayfada.",
+        caption=(
+            "Misafirleriniz odalarınızı ve atmosferinizi mobilde zahmetsizce inceler.\n"
+            "Tarih tercihli konaklama talepleri düzenli biçimde önünüze düşer.\n"
+            "Oteliniz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-butik-otel\n\n"
+            "#butikai #butikotel #konaklama #turizm #rezervasyon #webtasarım #dijitalvitrin"
+        ),
+    ),
+    AutoPostTemplate(
+        key="mimarlik-ofisi",
+        kicker="MİMARLIK & İÇ MİMARLIK",
+        headline="Projelerinizi ölçülü ve sakin bir sahnede sunun.",
+        subline="Çalışma süreciniz ve yeni proje talepleri tek düzenli sayfada.",
+        caption=(
+            "İlk eskizden malzeme seçimine kadar yaklaşımınızı sade, editoryal bir web sitesinde anlatın.\n"
+            "Yeni proje fikirleri düzenli görüşme taslağıyla size ulaşsın.\n"
+            "Ofisiniz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-mimarlik\n\n"
+            "#butikai #mimarlık #içmimarlık #tasarım #portfolyo #webtasarım #dijitalvitrin"
+        ),
+    ),
+    AutoPostTemplate(
+        key="instagram-dm",
+        kicker="INSTAGRAM DM AKIŞI",
+        headline="Gelen DM'ler yanıtsız kalmasın.",
+        subline="İlk bilgi anında paylaşılır, detay gerektiren sorular ekibinize devredilir.",
+        caption=(
+            "Instagram DM kutusunda biriken soruları düzenli bir akışla karşılayın.\n"
+            "Bilgi soranlara ilk yanıt anında gider, özel talepler ekibinize özetlenir.\n"
+            "Canlı simülasyonu görmek için DM'den 'DEMO' yazın.\n"
+            "butikai.online/hizmetler/instagram-dm\n\n"
+            "#butikai #instagramdm #sosyalmedya #otomasyon #işletme #yapayzeka #dijitalvitrin"
+        ),
+    ),
+    AutoPostTemplate(
+        key="randevu-otomasyonu",
+        kicker="RANDEVU TALEBİ AKIŞI",
+        headline="Randevu talepleri tek ekranda düzenli kalsın.",
+        subline="Hizmet tercihi, uygun zaman notu ve ekip takibi tek akışta.",
+        caption=(
+            "Farklı kanallardan gelen randevu taleplerini tek düzenli akışta toplayın.\n"
+            "Müşterileriniz beklemeden talebini iletir, ekibiniz kolayca teyit eder.\n"
+            "Canlı simülasyonu görmek için DM'den 'DEMO' yazın.\n"
+            "butikai.online/hizmetler/randevu\n\n"
+            "#butikai #randevu #randevuyönetimi #otomasyon #işletme #webtasarım #dijitalvitrin"
+        ),
+    ),
+)
+
+
+def enabled() -> bool:
+    return os.getenv("SOCIAL_AUTO_SCHEDULE_ENABLED") == "1"
+
+
+def _load_font(size: int, *, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates = (
+        [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            "C:/Windows/Fonts/segoeuib.ttf",
+            "C:/Windows/Fonts/arialbd.ttf",
+        ]
+        if bold
+        else [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "C:/Windows/Fonts/segoeui.ttf",
+            "C:/Windows/Fonts/arial.ttf",
+        ]
+    )
+    for raw_path in candidates:
+        if Path(raw_path).is_file():
+            try:
+                return ImageFont.truetype(raw_path, size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default(size=size)
+
+
+def render_editorial_card(template: AutoPostTemplate) -> bytes:
+    """Render a 1080x1350 (4:5) warm obsidian ButikAI editorial JPEG card."""
+    img = Image.new("RGB", (CARD_W, CARD_H), COLOR_BG)
+    draw = ImageDraw.Draw(img)
+
+    # Subtle warm top-left vertical gradient bands
+    for y in range(0, 620, 4):
+        t = 1.0 - (y / 620.0)
+        r = int(COLOR_BG[0] + (COLOR_BG_GLOW[0] - COLOR_BG[0]) * t)
+        g = int(COLOR_BG[1] + (COLOR_BG_GLOW[1] - COLOR_BG[1]) * t)
+        b = int(COLOR_BG[2] + (COLOR_BG_GLOW[2] - COLOR_BG[2]) * t)
+        draw.rectangle([(0, y), (CARD_W, y + 4)], fill=(r, g, b))
+
+    # Architectural hairline frame + apricot accent bar (pear.no editorial language)
+    draw.rectangle([(48, 48), (CARD_W - 48, CARD_H - 48)], outline=COLOR_LINE, width=2)
+    draw.rectangle([(48, 120), (52, 460)], fill=COLOR_ACCENT)
+
+    font_kicker = _load_font(24, bold=True)
+    font_headline = _load_font(74, bold=True)
+    font_subline = _load_font(34, bold=False)
+    font_cta = _load_font(32, bold=True)
+    font_brand = _load_font(44, bold=True)
+    font_footer = _load_font(22, bold=False)
+
+    # Kicker pill
+    kicker_x, kicker_y = 96, 128
+    kb = draw.textbbox((0, 0), template.kicker, font=font_kicker)
+    kw, kh = kb[2] - kb[0], kb[3] - kb[1]
+    draw.rounded_rectangle(
+        [(kicker_x, kicker_y), (kicker_x + kw + 44, kicker_y + kh + 26)],
+        radius=26,
+        fill=COLOR_PANEL,
+        outline=COLOR_LINE,
+        width=2,
+    )
+    draw.text((kicker_x + 22, kicker_y + 12), template.kicker, fill=COLOR_ACCENT, font=font_kicker)
+
+    # Headline (max 4 wrapped lines)
+    y_cursor = 260
+    for line in textwrap.wrap(template.headline, width=20)[:4]:
+        draw.text((96, y_cursor), line, fill=COLOR_INK, font=font_headline)
+        y_cursor += 94
+
+    # Accent divider
+    y_cursor += 28
+    draw.rectangle([(96, y_cursor), (240, y_cursor + 4)], fill=COLOR_ACCENT)
+    y_cursor += 44
+
+    # Subline
+    for line in textwrap.wrap(template.subline, width=42)[:4]:
+        draw.text((96, y_cursor), line, fill=COLOR_INK_SOFT, font=font_subline)
+        y_cursor += 50
+
+    # Editorial CTA panel
+    cta_top = 930
+    draw.rounded_rectangle(
+        [(96, cta_top), (CARD_W - 96, cta_top + 148)],
+        radius=24,
+        fill=COLOR_PANEL,
+        outline=COLOR_ACCENT,
+        width=2,
+    )
+    draw.text(
+        (132, cta_top + 32),
+        "Örnek sitenizi görmek için DM'den 'DEMO' yazın.",
+        fill=COLOR_INK,
+        font=font_cta,
+    )
+    draw.text((132, cta_top + 86), "butikai.online", fill=COLOR_ACCENT, font=font_subline)
+
+    # Footer row
+    draw.line([(96, 1170), (CARD_W - 96, 1170)], fill=COLOR_LINE, width=2)
+    draw.text((96, 1198), "ButikAI", fill=COLOR_INK, font=font_brand)
+    draw.text((CARD_W - 310, 1214), "ÖRNEK TASARIM", fill=COLOR_INK_FAINT, font=font_footer)
+
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=92, optimize=True)
+    normalized, _ = social.normalize_asset(buf.getvalue(), "image/jpeg")
+    return normalized
+
+
+def upcoming_slots(now: datetime, count: int = 6) -> list[datetime]:
+    """Return upcoming Mon 12:30, Wed 18:30, Fri 13:00 (Europe/Istanbul) slots in UTC."""
+    local_now = now.astimezone(TZ)
+    base_day = local_now.date()
+    slots: list[datetime] = []
+    for offset in range(0, 28):
+        day = base_day + timedelta(days=offset)
+        for weekday, hour, minute in WEEKLY_SLOTS:
+            if day.weekday() == weekday:
+                candidate = datetime(day.year, day.month, day.day, hour, minute, tzinfo=TZ).astimezone(UTC)
+                if candidate > now + timedelta(minutes=30):
+                    slots.append(candidate)
+                    if len(slots) >= count:
+                        return slots
+    return slots
+
+
+def _pick_template(recent_captions: list[str]) -> AutoPostTemplate:
+    used = set(recent_captions)
+    for tpl in TEMPLATES:
+        if tpl.caption not in used:
+            return tpl
+    return TEMPLATES[len(recent_captions) % len(TEMPLATES)]
+
+
+def top_up_schedule(
+    engine: Engine,
+    now: datetime | None = None,
+    *,
+    target_future: int = DEFAULT_BUFFER_POSTS,
+) -> int:
+    """Ensure at least `target_future` approved posts are scheduled ahead on Mon/Wed/Fri."""
+    if not enabled():
+        return 0
+    config = instagram.Settings.from_env()
+    if not config.ready:
+        return 0
+    stamp = now or datetime.now(UTC)
+    created = 0
+
+    with Session(engine) as db, db.begin():
+        lock_operations(db)
+        if not social.can_publish(db, config):
+            return 0
+
+        existing_future = list(
+            db.scalars(
+                select(SocialPost).where(
+                    SocialPost.company_id == config.company_id,
+                    SocialPost.status == "draft",
+                    SocialPost.approved_at.is_not(None),
+                    SocialPost.scheduled_at.is_not(None),
+                    SocialPost.scheduled_at > stamp,
+                )
+            )
+        )
+        if len(existing_future) >= target_future:
+            return 0
+
+        used_bytes = int(
+            db.scalar(
+                select(func.coalesce(func.sum(func.length(SocialAsset.data)), 0)).where(
+                    SocialAsset.company_id == config.company_id
+                )
+            )
+            or 0
+        )
+        recent_captions = list(
+            db.scalars(
+                select(SocialPost.caption)
+                .where(SocialPost.company_id == config.company_id)
+                .order_by(SocialPost.id.desc())
+                .limit(20)
+            )
+        )
+        occupied = [
+            p.scheduled_at.replace(tzinfo=UTC) if p.scheduled_at.tzinfo is None else p.scheduled_at
+            for p in existing_future
+            if p.scheduled_at is not None
+        ]
+
+        for slot in upcoming_slots(stamp, count=target_future * 3):
+            if len(existing_future) + created >= target_future:
+                break
+            if any(abs((slot - occ).total_seconds()) < SLOT_COLLISION_HOURS * 3600 for occ in occupied):
+                continue
+            tpl = _pick_template(recent_captions)
+            jpeg = render_editorial_card(tpl)
+            if used_bytes + len(jpeg) > ASSET_QUOTA_BYTES:
+                break
+            asset = SocialAsset(
+                company_id=config.company_id,
+                token=secrets.token_hex(32),
+                mime="image/jpeg",
+                data=jpeg,
+            )
+            db.add(asset)
+            db.flush()
+            post = SocialPost(
+                company_id=config.company_id,
+                account_id=config.account_id,
+                asset_id=asset.id,
+                caption=tpl.caption,
+                media_type="IMAGE",
+                ai_generated=True,
+                status="draft",
+                scheduled_at=slot,
+                approved_at=stamp,
+            )
+            db.add(post)
+            occupied.append(slot)
+            recent_captions.insert(0, tpl.caption)
+            used_bytes += len(jpeg)
+            created += 1
+
+    return created

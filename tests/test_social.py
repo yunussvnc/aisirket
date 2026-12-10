@@ -329,7 +329,7 @@ def test_content_plan_uses_bounded_tool_free_goal(studio):
     assert plan.status_code == 201
     with Session(engine) as db:
         run = db.get(GoalRun, plan.json()["goal_id"])
-        assert run.max_tool_calls == 0 and run.max_agent_calls == 4
+        assert run.max_tool_calls == 0 and run.max_agent_calls == 4 and run.token_budget == 60000
 
 
 def test_stop_during_ai_keeps_draft_without_sending(studio, monkeypatch):
