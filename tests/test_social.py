@@ -357,15 +357,42 @@ def test_stop_during_ai_keeps_draft_without_sending(studio, monkeypatch):
 
 def test_fast_path_helpers_and_url_allowlist():
     assert not social_dm._has_disallowed_url("Bakın: https://butikai.online/ornekler.")
-    assert not social_dm._has_disallowed_url("WhatsApp: https://wa.me/905551112233")
-    assert social_dm._has_disallowed_url("Tıkla: https://evil.example/phish")
-    assert social_dm._has_disallowed_url("Güvensiz: http://butikai.online")
+    assert not social_dm._has_disallowed_url("Büyük harf: HTTPS://butikai.online/hizmetler/randevu")
+    for bad in (
+        "Tıkla: https://evil.example/phish",
+        "Güvensiz: http://butikai.online",
+        "Prefix bypass: https://butikai.online.evil.com/phish",
+        "Dash bypass: https://butikai.online-fake.com",
+        "Userinfo bypass: https://butikai.online@evil.com/phish",
+        "Backslash bypass: https://butikai.online\\@evil.com",
+        "Bitişik bypass: https://butikai.online,https://evil.com",
+        "Markdown bypass: [x](https://butikai.online)[y](https://evil.com)",
+        "Yabancı wa.me: https://wa.me/905551112233",
+    ):
+        assert social_dm._has_disallowed_url(bad), bad
     assert "butikai.online/ornekler" in (social_dm.fast_reply_for("DEMO") or "")
-    assert "butikai.online/contact" in (social_dm.fast_reply_for("Paket fiyatlarınız?") or "")
+    assert "butikai.online/ornekler" in (social_dm.fast_reply_for("Demonuzu atar mısınız?") or "")
+    assert "butikai.online/contact" in (social_dm.fast_reply_for("Fiyatlarınız nedir?") or "")
     assert "butikai.online/hizmetler/randevu" in (
         social_dm.fast_reply_for("Kuaför randevu sistemi") or ""
     )
+    assert social_dm.fast_reply_for("Paket istemiyorum yazmayın") is None
+    assert social_dm.fast_reply_for("Fiyat iadesi için insan istiyorum") is None
     assert social_dm.fast_reply_for("demo " * 40) is None
+
+    from datetime import date, timedelta
+    from backend import manual_digest, sales_rules
+
+    assert manual_digest.pitch_for("Güzellik Stüdyosu").demo == "sektor-kuafor-guzellik"
+    assert manual_digest.pitch_for("Saç Tasarım Salonu").demo == "sektor-kuafor-guzellik"
+    assert manual_digest.pitch_for("Pilates Salonu").demo == "sektor-pilates"
+    for count in (2, 4, 5):
+        seen = set()
+        day = date(2026, 12, 7)
+        for _ in range(300):
+            seen.update(sales_rules.daily_slices(day, count))
+            day += timedelta(days=1)
+        assert len(seen) == len(sales_rules.SEGMENTS) * len(sales_rules.LOCATIONS), count
 
 
 def test_fast_path_demo_reply_sends_without_llm_and_url_allowlist_blocks_external(

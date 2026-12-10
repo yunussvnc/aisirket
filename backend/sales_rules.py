@@ -50,20 +50,24 @@ LOCATIONS = (
 def daily_slices(day: date, count: int) -> list[tuple[str, str, str]]:
     """Takvim günü başına `count` ayrı (segment, il, ilçe).
 
-    İlk 3 dilim birincil ICP'ye (Güzellik salonu, Kuaför, Pilates stüdyosu) ayrılır;
-    kalan dilimler diğer 6 sektörü döndürür. Böylece günlük keşfin %75'i ana ICP'ye giderken
-    tüm 9×25=225 birleşim eksiksiz taranır.
+    Her 4 dilimlik sürekli pencerede 3 birincil ICP (Güzellik salonu, Kuaför, Pilates stüdyosu) ve
+    1 ikincil sektör döndürür. Böylece count=4 iken günlük keşfin %75'i ana ICP'ye gider;
+    count != 4 durumunda da ikincil sektörler ve tüm 25 ilçe eksiksiz taranır.
     """
+    if count < 1:
+        return []
     ordinal = day.toordinal()
     start = ordinal * count
+    loc_shift = ordinal if count % 5 == 0 else 0
     slices: list[tuple[str, str, str]] = []
     for offset in range(count):
-        if offset < len(PRIMARY_ICP_SEGMENTS):
-            segment = PRIMARY_ICP_SEGMENTS[offset]
+        slot = start + offset
+        cycle_pos = slot % 4
+        if cycle_pos < len(PRIMARY_ICP_SEGMENTS):
+            segment = PRIMARY_ICP_SEGMENTS[cycle_pos]
         else:
-            sec_index = (ordinal + (offset - len(PRIMARY_ICP_SEGMENTS))) % len(SECONDARY_SEGMENTS)
-            segment = SECONDARY_SEGMENTS[sec_index]
-        city, district = LOCATIONS[(start + offset) % len(LOCATIONS)]
+            segment = SECONDARY_SEGMENTS[(slot // 4) % len(SECONDARY_SEGMENTS)]
+        city, district = LOCATIONS[(slot + loc_shift) % len(LOCATIONS)]
         slices.append((segment, city, district))
     return slices
 

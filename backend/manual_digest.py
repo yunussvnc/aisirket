@@ -71,18 +71,18 @@ PITCHES = (
     Pitch(("otel", "hotel", "pansiyon", "konuk evi"), "butik oteller", "sektor-butik-otel",
           "Butik otellere odaları büyük fotoğraflarla anlatan siteler hazırlıyoruz; misafir aracı sitelere "
           "gitmeden doğrudan sizinle iletişime geçer."),
-    Pitch(("pilates", "yoga", "fitness", "spor", "reformer", "stüdyo"), "pilates ve hareket stüdyoları",
+    Pitch(("pilates", "yoga", "fitness", "spor", "reformer"), "pilates ve hareket stüdyoları",
           "sektor-pilates", "Pilates ve reformer stüdyolarına IG DM ve WhatsApp'tan deneme dersi ve seans randevusu "
           "alan, otomatik hatırlatma gönderen asistan ve mobil vitrin kuruyoruz; yeni üyeler saniyeler içinde kayıt "
           "oluşturur.", "randevu"),
-    Pitch(("mimar", "iç mimar", "tasarım", "dekorasyon", "architect"), "mimarlık ofisleri", "sektor-mimarlik",
-          "Mimarlık ofislerine projeleri büyük, etkileyici görsellerle sergileyen siteler hazırlıyoruz; yeni "
-          "müşteri işinizin kalitesini ilk bakışta görür.", "ai-ajanlar"),
     Pitch(("güzellik", "kuaför", "berber", "salon", "estetik", "cilt", "tırnak", "nail", "lazer", "spa", "makyaj"),
           "güzellik salonları ve kuaförler", "sektor-kuafor-guzellik",
           "Güzellik salonları ve kuaförlere IG DM ve WhatsApp'tan 7/24 randevu talebi alan, otomatik hatırlatma ve "
           "Google yorum daveti gönderen asistan ile mobil vitrin kuruyoruz; kaçan DM'ler ve gelmeyen randevular "
           "azalır.", "randevu"),
+    Pitch(("mimar", "iç mimar", "tasarım", "dekorasyon", "architect"), "mimarlık ofisleri", "sektor-mimarlik",
+          "Mimarlık ofislerine projeleri büyük, etkileyici görsellerle sergileyen siteler hazırlıyoruz; yeni "
+          "müşteri işinizin kalitesini ilk bakışta görür.", "ai-ajanlar"),
     Pitch(("veteriner", "pet", "vet"), "veteriner klinikleri", "sektor-veteriner",
           "Veteriner kliniklerine hizmetleri, acil iletişim bilgisini ve randevu talebini tek sayfada toplayan "
           "siteler hazırlıyoruz; hayvan sahipleri randevu taleplerini telefonda beklemeden iletir.", "randevu"),
