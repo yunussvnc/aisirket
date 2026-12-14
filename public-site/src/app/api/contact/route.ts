@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import nodemailer from "nodemailer";
+import { recordLead } from "@/lib/metrics";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().trim().email().max(160),
   company: z.string().trim().max(120).optional().default(""),
   topic: z.string().trim().min(1).max(120),
+  plan: z.string().trim().max(40).optional().default(""),
   // Mesaj isteğe bağlı: kısa yoldan dönüşümü engellememek için.
   message: z.string().trim().max(2000).optional().default(""),
   // Onay kutusu kaldırıldı; gönderim eylemi aydınlatma metniyle birlikte onay sayılır.
@@ -106,7 +108,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { name, email, company, topic, message, website } = parsed.data;
+  const { name, email, company, topic, plan, message, website } = parsed.data;
   const messageText =
     message || `(Mesaj yazılmadı. Seçilen konu: ${topic}. Kişiyle bu konu üzerinden iletişime geçin.)`;
 
@@ -131,6 +133,14 @@ export async function POST(request: Request) {
       { ok: false, code: "NOT_CONFIGURED" },
       { status: 503 }
     );
+  }
+
+  // E-posta gönderilmeden önce kaydet: taşıma hatasında talep yine de CRM'e girer.
+  // Kimlik e-posta+konudan türetilir; aynı kişi tekrar yazarsa worker tek kayıt oluşturur.
+  try {
+    await recordLead({ name, email, company, topic, plan, message });
+  } catch {
+    return NextResponse.json({ ok: false, code: "DELIVERY_FAILED" }, { status: 502 });
   }
 
   const safeSubject = `[ButikAI] ${stripHeaderBreaks(topic)} — ${stripHeaderBreaks(name)}`;

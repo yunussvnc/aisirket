@@ -107,6 +107,7 @@ export function ContactForm() {
           email: email.trim(),
           company: company.trim(),
           topic: selectedTopic,
+          plan: planSlug || undefined,
           message: effectiveMessage.trim(),
           website,
         }),

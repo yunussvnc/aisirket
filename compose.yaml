@@ -109,6 +109,10 @@ services:
       SOCIAL_PUBLIC_ORIGIN: ${SOCIAL_PUBLIC_ORIGIN:-}
       SOCIAL_AUTO_SCHEDULE_ENABLED: ${SOCIAL_AUTO_SCHEDULE_ENABLED:-0}
       SOCIAL_AUTO_UGC_ENABLED: ${SOCIAL_AUTO_UGC_ENABLED:-1}
+      SITE_LEADS_SYNC_ENABLED: ${SITE_LEADS_SYNC_ENABLED:-1}
+      SITE_LEADS_URL: ${SITE_LEADS_URL:-https://butikai.online/api/leads}
+      SITE_LEADS_KEY: ${SITE_LEADS_KEY:-}
+      SITE_LEADS_COMPANY_ID: ${SITE_LEADS_COMPANY_ID:-1}
     command: ["python", "-m", "backend.worker"]
 volumes:
   company-data:

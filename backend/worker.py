@@ -16,7 +16,7 @@ from backend.llm_gateway import GatewayAgentProvider, LlmGateway, parse_ai_confi
 from backend.models import Department, DepartmentAssignment, Goal, Operations, ProviderUsage, Task
 from backend.token_budget import permits_call
 from backend.workflow import claim, finish, lock_operations
-from backend import autopilot, meetings, schedules, workforce, social, social_auto, social_dm
+from backend import autopilot, meetings, schedules, site_leads, workforce, social, social_auto, social_dm
 from backend.agent_provider import AgentProvider, MockAgentProvider
 
 logger = logging.getLogger("aisirket.worker")
@@ -78,6 +78,22 @@ def evren_plan(
 PIPELINE_TICK_SECONDS = 15
 _last_pipeline_tick = 0.0
 _last_social_tick = 0.0
+_last_site_leads_tick = 0.0
+
+
+def site_leads_tick(engine: Engine) -> bool:
+    """Site formunu CRM'e aktarır; 15 dakikada bir, hata worker'ı durdurmaz."""
+    global _last_site_leads_tick
+    if not site_leads.enabled():
+        return False
+    if time.monotonic() - _last_site_leads_tick < site_leads.SYNC_SECONDS:
+        return False
+    _last_site_leads_tick = time.monotonic()
+    try:
+        return site_leads.sync_site_leads(engine) > 0
+    except Exception as error:
+        log_event("site_leads_tick_failed", error_type=type(error).__name__)
+        return False
 
 
 def pipeline_tick(engine: Engine) -> bool:
@@ -99,6 +115,7 @@ def run_once(
     agents: AgentProvider | None = None,
 ) -> bool:
     gateway = gateway or Gateway(MockPlanner())
+    site_leads_tick(engine)
     global _last_social_tick
     if time.monotonic() - _last_social_tick >= 10:
         _last_social_tick = time.monotonic()

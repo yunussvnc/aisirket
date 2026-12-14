@@ -9,6 +9,8 @@ import path from "node:path";
  * olay türü, sayfa yolu, paket kimliği ve rastgele oturum kimliği yazılır.
  */
 const FILE = process.env.METRICS_FILE ?? path.join(process.cwd(), "data", "events.jsonl");
+/** İletişim formu talepleri ayrı dosyada tutulur; genel olay akışına kişisel veri karışmaz. */
+const LEAD_FILE = path.join(path.dirname(FILE), "leads.jsonl");
 
 export type MetricType = "pv" | "cta" | "wa" | "lead";
 
@@ -35,6 +37,65 @@ export async function readEvents(): Promise<MetricEvent[]> {
         out.push(JSON.parse(line) as MetricEvent);
       } catch {
         // Bozuk satırı atla; kayıt akışını kesme.
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export interface SiteLead {
+  id: string;
+  name: string;
+  email: string;
+  company: string;
+  topic: string;
+  plan: string;
+  message: string;
+  ts: string;
+}
+
+/**
+ * Form başarıyla doğrulandıktan sonra çağrılır. `id` istemciden gelmez; tekrar
+ * gönderimlerde aynı aday/e-posta için aynı kimlik üretilir (içe aktarmada tekil).
+ */
+export async function recordLead(
+  lead: Omit<SiteLead, "id" | "ts"> & { id?: string; ts?: string },
+): Promise<SiteLead> {
+  const ts = lead.ts ?? new Date().toISOString();
+  const seed = `${lead.email.trim().toLowerCase()}|${lead.topic}`;
+  // Node 18+ crypto.globalThis; tarayıcı tarafında bu modül sunucuda çalışır.
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(seed));
+  const fingerprint = Array.from(new Uint8Array(digest))
+    .slice(0, 12)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  const entry: SiteLead = {
+    id: lead.id ?? `site-${fingerprint}`,
+    name: lead.name,
+    email: lead.email,
+    company: lead.company,
+    topic: lead.topic,
+    plan: lead.plan,
+    message: lead.message,
+    ts,
+  };
+  await mkdir(path.dirname(LEAD_FILE), { recursive: true });
+  await appendFile(LEAD_FILE, `${JSON.stringify(entry)}\n`, "utf8");
+  return entry;
+}
+
+export async function readLeads(): Promise<SiteLead[]> {
+  try {
+    const raw = await readFile(LEAD_FILE, "utf8");
+    const out: SiteLead[] = [];
+    for (const line of raw.split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        out.push(JSON.parse(line) as SiteLead);
+      } catch {
+        // Bozuk satırı atla; diğer kayıtları etkilemesin.
       }
     }
     return out;
