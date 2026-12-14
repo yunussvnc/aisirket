@@ -876,3 +876,28 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     3 `UGC_REELS` açıklamasında "seslendirme yok, müzik + altyazı" metni; `social_posts`
     12/13/14 zamanlaması korundu. Skill ayrıca `artifacts/skills/butikai-ugc-reels.zip`
     olarak paketlendi (9.5 KB) ve projeye kurulu durumda.
+
+- 14 Aralık 2026 (WorkBuddy): **SITE-LEADS-01 — gelir hunisinin 5 P0 maddesi canlı (`83a5eea`).**
+  Patron "devam et sıra sıra hallet" dedi; `artifacts/gelir-plani/butikai-gelir-buyume-2026.html`
+  raporundaki P0 maddeleri tek tek uygulandı:
+  - `54ee80b`: iletişim formu artık `data/leads.jsonl` dosyasına yazıyor; kilitli
+    `/api/leads?key=` uç noktasını worker 15 dakikada bir okuyor, e-posta+konu
+    parmakizinden tekil `Business`/`Lead`/onay bekleyen taslak açıyor. Yerel uçtan uca
+    anahtarsız 404 / anahtarlı 200, e-posta taşıması başarısız olsa bile kayıt korundu.
+  - `fa8d52e`: 3.900 ₺ AI Hazırlık Denetimi /fiyatlar sayfasına, ticari koşullara,
+    SSS'ye ve WhatsApp ön mesajına eklendi; pricing-browser 3 ekran 27/27.
+  - `97c560e`: gönderilmiş ilk WhatsApp taslaklarına 3. günde 2., 7. günde 3. dokunuş
+    onaylı taslak; opt-out/yanıt/mükerrer koruması, otomatik gönderim yok. Canlı veride
+    41 adayın 3. gün takibi için uygun olduğu doğrulandı.
+  - `9ef834a`: paket + denetim düşüntüsünden tek sayfalık teklif metni,
+    `/api/leads/{id}/proposals/from-plan`, yalnız %50 ve benzersiz referansla yazılan
+    kapora (`finance_entries`); fiyatlar `pricing.ts` ile testte eşitleniyor.
+  - `83a5eea`: Meta'nın 1 Ekim 2026 kuralına dayalı "1.000 servis mesajı dahil,
+    üstü gerçek maliyet + %15 tampon" maddesi fiyat sayfası, SSS ve teklif şablonunda.
+  - Doğrulama: 28 test, ruff/mypy, eslint/tsc/build temiz; pricing-browser 3 ekran
+    30/30. Site `83a5eea` Oracle'a kuruldu (`/api/leads` 404/200, 6 genel sayfa 200),
+    onaylı CI `49383666338` panel imajı `83a5eea` dağıtıldı; worker
+    `SITE_LEADS_SYNC_ENABLED=1`, `SITE_LEADS_URL`, `SITE_LEADS_KEY` dolu,
+    `fetch_leads()` canlıda 0 taleple bağlantı kurdu, `/health` ok. Önceki `0c2d88e`
+    imajı/DB'si geri dönüş için saklandı. `/etc/aisirket/production.env` yedeği
+    `production.env.before-site-leads`. Hukuki teyit ve ilk gerçek lead hâlâ açık.
