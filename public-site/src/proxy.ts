@@ -5,13 +5,22 @@ const KNOWN_SLUGS = new Set<string>(SERVICE_DEMO_SLUGS);
 
 /**
  * With Cache Components enabled, dynamic route segments stream with HTTP 200
- * before page-level `notFound()` runs. Reject unknown `/hizmetler/*` slugs here
- * so crawlers and clients receive a genuine HTTP 404 status.
+ * before page-level `notFound()` runs. Reject unknown `/hizmetler/*` slugs and
+ * unauthorised `/trafik` requests here so clients receive a genuine HTTP 404.
  */
 export function proxy(request: NextRequest) {
-  const rest = request.nextUrl.pathname
-    .replace(/^\/hizmetler\/?/, "")
-    .replace(/\/$/, "");
+  const { pathname } = request.nextUrl;
+
+  if (pathname === "/trafik" || pathname.startsWith("/trafik/")) {
+    const expected = process.env.METRICS_KEY?.trim();
+    const provided = request.nextUrl.searchParams.get("key") ?? "";
+    if (!expected || provided !== expected) {
+      return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
+    }
+    return NextResponse.next();
+  }
+
+  const rest = pathname.replace(/^\/hizmetler\/?/, "").replace(/\/$/, "");
   if (!rest || !KNOWN_SLUGS.has(rest)) {
     return NextResponse.rewrite(new URL("/_not-found", request.url), {
       status: 404,
@@ -21,5 +30,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/hizmetler/:path*",
+  matcher: ["/hizmetler/:path*", "/trafik", "/trafik/:path*"],
 };

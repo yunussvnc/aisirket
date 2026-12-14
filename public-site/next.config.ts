@@ -45,6 +45,9 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      // Kilitli dahili trafik raporu: hiçbir koşulda indekslenmemeli.
+      { source: "/trafik", headers: NOINDEX_HEADER },
+      { source: "/trafik/:path*", headers: NOINDEX_HEADER },
       // Only the 10 unlisted real-salon proposals stay noindex; the 6 fictional sector demos are indexable.
       ...UNLISTED_SALON_SLUGS.flatMap((slug) => [
         { source: `/ornekler/${slug}`, headers: NOINDEX_HEADER },
