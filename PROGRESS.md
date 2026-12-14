@@ -760,3 +760,22 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     fiyatlar 1; canlı HTML'de `wa.me/905454690647`. AI OS paneli `/health` ok, Tailscale funnel korundu.
   - Açık: fiyat rakamları patron onayı bekliyor (tek dosyadan değişir ve yeniden yayına alınır);
     formdaki 20 karakter mesaj zorunluluğu ve onay kutusu hâlâ sürtünme; CTA tıklama ölçümü yok.
+
+- 14 Aralık 2026 (WorkBuddy): **PRICING-02 — form sürtünmesi kaldırıldı, çerezsiz dönüşüm ölçümü canlı.**
+  Patron fiyat rakamlarını onayladı ve "sıradaki adıma geç" dedi.
+  - İletişim formu: mesaj alanı isteğe bağlı oldu (20 karakter zorunluluğu kaldırıldı), onay kutusu
+    kaldırıldı; yerine gönder butonu altında aydınlatma notu + gizlilik bağlantısı geldi. Zorunlu
+    alan 3'ten 2'ye indi (ad + e-posta). `/api/contact` mesaj boşsa konu bazlı yedek metinle e-posta
+    üretir; honeypot ve hız sınırı (IP başına 5/15 dk, toplam 15) korunuyor.
+  - Ölçüm: `/api/track` (pv, cta, wa, lead) → `data/events.jsonl`, kalıcı `butikai-public-site_metrics`
+    volume'ünde. IP, user-agent ve çerez yok; oturum kimliği rastgele ve sekme kapanınca siliniyor.
+    `/api/stats?key=&days=` günlük/sayfa/paket özeti verir; anahtar yoksa 404. `scripts/site-metrics.sh`
+    terminale özet basar.
+  - Doğrulama: tsc/eslint temiz, `next build` 29/29 (`/api/stats` ve `/api/track` ƒ); yerel: track 204,
+    stats sayımları doğru, anahtarsız 404, yalnız ad+e-posta ile form 400 değil 503 NOT_CONFIGURED
+    (şema geçti). Canlı: `84e131d` Oracle'a kuruldu (SHA256 `5fd2848f…`, website healthy, restarts=0,
+    volume `node:node` yazılabilir; önceki `c2a6e36` geri dönüş için duruyor). Dış uçtan uca: tarayıcıyla
+    /fiyatlar ve /contact açıldı → pageviews 1→3, paket CTA tıklaması `cta:1 plan:vitrin` kaydedildi,
+    0 konsol hatası; test kayıtları sonra temizlendi (sayaç 0).
+  - Açık: onay kutusunun kaldırılması KVKK açısından patronun hukuk görüşüne tabi (aydınlatma metni
+    korundu); ölçüm panelde görselleştirilmiyor, yalnız JSON/script var.
