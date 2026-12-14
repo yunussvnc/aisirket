@@ -82,3 +82,32 @@ npx tsc --noEmit
 1. `scripts/capture.mjs` içine yeni sayfanın güvenli kaydını ekleyin ve `node scripts/capture.mjs` çalıştırın.
 2. `src/data/reelsData.ts` dizisine yeni `ReelSpec` nesnesi ekleyin (`Root.tsx` otomatik olarak `<Composition>` kaydeder).
 3. Metinlerde yasak terim (`₺`, `%`, `fiyat`, `ücret`, `indirim`, `kampanya`, `garanti`, `bedava`, `yüzde`) ve kesin randevu ifadesi kullanmayın; tüm metinler `SafeArea` (üst 250, alt 420, sağ 120 px) içinde kalır.
+
+## 5. UGC tarzı reklamlar (SOCIAL-UGC-01)
+
+`src/components/UgcTemplate.tsx` ve `src/data/ugcData.ts`, editoryal Reels'tan ayrı bir
+"konuşan sunucu + telefon ekran kaydı" formatıdır. Sunucu fotoğrafları `public/ugc/` altındadır
+(AI ile üretilmiş **simülasyon**; Gemini Nano Banana promptları `public/ugc/PROMPTS.txt`).
+Her karede "Örnek tanıtım · Yapay zekâ görseli ve seslendirmesi · Gerçek müşteri yorumu
+değildir" alt bilgisi ve Instagram açıklamasında aynı uyarı bulunur; gerçek müşteri
+ifadesi ya da tedavi vaadi kullanılmaz.
+
+Seslendirme senaryoları `scripts/generate_voiceover.py` içindeki `UGC_SCRIPTS` listesindedir
+(`tr-TR-EmelNeural`, hız +8%, -16 LUFS). Tüm sesleri (mevcut 5 Reels + 3 UGC) yeniden
+üretmek için:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\generate_voiceover.py
+```
+
+Render ve otomatik yükleme paketi:
+
+```powershell
+npx remotion render ugc-kafe ../backend/media/ugc/ugc-kafe.mp4 --codec=h264 --crf=24 --audio-codec=aac --audio-bitrate=192k
+```
+
+`backend/media/ugc/*.mp4` dosyaları panel imajına dahil edilir; `backend/social_auto.py`
+bunları `SOCIAL_AUTO_UGC_ENABLED=1` ise editoryal kartlarla sırayla `REELS` gönderisi
+olarak zamanlar. Video eksikse/geçersizse kart üretimine düşer; aynı video tekrar
+kullanıldığında `SocialAsset` satırı yeniden kullanılır (250 MB kota korunur). Acil
+kapatma için worker ortamında `SOCIAL_AUTO_UGC_ENABLED=0` yeterlidir.

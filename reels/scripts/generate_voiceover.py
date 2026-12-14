@@ -82,18 +82,63 @@ SCRIPTS: list[tuple[str, float, list[tuple[float, str]]]] = [
 ]
 
 
-async def synth_segment(text: str, out_path: pathlib.Path) -> None:
-    communicate = edge_tts.Communicate(text, voice=VOICE, rate=RATE, pitch=PITCH)
+# UGC tarzı reklamlar: kısa, konuşma diline yakın, birinci tekil anlatım.
+# "Gerçek müşteri yorumu" değildir; videoda "örnek tanıtım / yapay zekâ" etiketi taşır.
+# (slug, total_duration_sec, rate, list of (start_sec, spoken_turkish_text))
+UGC_SCRIPTS: list[tuple[str, float, str, list[tuple[float, str]]]] = [
+    (
+        "ugc-kafe",
+        26.4,
+        "+8%",
+        [
+            (0.15, "Kafenin menüsü hâlâ DM'de mi?"),
+            (3.75, "Kafenin atmosferi, fotoğraflı menü: hepsi tek sayfada."),
+            (9.75, "Masa ayırtmak isteyen tek dokunuşla yazıyor; sorular anında yanıtlanıyor."),
+            (16.35, "Bu bir örnek tanıtım. Senin kafen için de hazırlayabiliriz."),
+            (22.45, "Örnek siteni görmek için DM'den DEMO yazın."),
+        ],
+    ),
+    (
+        "ugc-kuafor",
+        25.8,
+        "+8%",
+        [
+            (0.15, "Randevu talepleri DM'de mi kayboluyor?"),
+            (3.95, "Salonunun havası ilk ekranda görünsün."),
+            (9.15, "Hizmetini seçiyor, uygun zamanı yazıyor; talebi tek dokunuşla sana düşüyor."),
+            (15.95, "Bu bir örnek tanıtım. Salonun için de hazırlayabiliriz."),
+            (21.85, "Örnek siteni görmek için DM'den DEMO yazın."),
+        ],
+    ),
+    (
+        "ugc-klinik",
+        26.8,
+        "+8%",
+        [
+            (0.15, "Telefon meşgulken danışan bekliyor mu?"),
+            (3.95, "Sakin bir ilk izlenim: branşlar, hekimler ve net bilgi tek sayfada."),
+            (10.15, "Danışan uygun zaman talebini kendisi iletiyor; talepler düzenli önüne düşüyor."),
+            (16.95, "Bu bir örnek tanıtım. Kliniğin için de hazırlayabiliriz."),
+            (22.85, "Örnek siteni görmek için DM'den DEMO yazın."),
+        ],
+    ),
+]
+
+
+async def synth_segment(text: str, out_path: pathlib.Path, rate: str = RATE) -> None:
+    communicate = edge_tts.Communicate(text, voice=VOICE, rate=rate, pitch=PITCH)
     await communicate.save(str(out_path))
 
 
-async def build_reel_audio(slug: str, total_sec: float, segments: list[tuple[float, str]]) -> None:
+async def build_reel_audio(
+    slug: str, total_sec: float, segments: list[tuple[float, str]], rate: str = RATE
+) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = pathlib.Path(tmp)
         seg_files: list[tuple[int, pathlib.Path]] = []
         for idx, (start_sec, text) in enumerate(segments):
             seg_path = tmp_dir / f"seg_{idx}.mp3"
-            await synth_segment(text, seg_path)
+            await synth_segment(text, seg_path, rate=rate)
             seg_files.append((int(round(start_sec * 1000)), seg_path))
 
         out_path = OUT_DIR / f"{slug}.mp3"
@@ -135,7 +180,9 @@ async def build_reel_audio(slug: str, total_sec: float, segments: list[tuple[flo
 async def main() -> None:
     for slug, total_sec, segments in SCRIPTS:
         await build_reel_audio(slug, total_sec, segments)
-    print("All 5 Turkish neural voiceovers generated.")
+    for slug, total_sec, rate, segments in UGC_SCRIPTS:
+        await build_reel_audio(slug, total_sec, segments, rate=rate)
+    print(f"All {len(SCRIPTS) + len(UGC_SCRIPTS)} Turkish neural voiceovers generated.")
 
 
 if __name__ == "__main__":

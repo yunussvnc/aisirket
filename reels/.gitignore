@@ -13,3 +13,7 @@ public/audio
 *.jpg
 *.mp3
 *.wav
+
+# UGC presenter stills (AI-generated simulation sources) are tracked for reproducible renders.
+!public/ugc/
+!public/ugc/*.jpg

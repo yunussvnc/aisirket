@@ -1,10 +1,14 @@
-"""Otonom Instagram içerik kartı üretici ve haftalık zamanlayıcı (SOCIAL-AUTO-01).
+"""Otonom Instagram içerik üretici ve haftalık zamanlayıcı (SOCIAL-AUTO-01 + UGC-01).
 
 `SOCIAL_AUTO_SCHEDULE_ENABLED=1` etkinse, `can_publish` kurallarını (acil durdurma,
 `INSTAGRAM_PUBLISH_ENABLED=1`, `social_settings.publishing`) ve 250 MB medya kotasını
 koruyarak haftada 3 kez (Pazartesi 12:30, Çarşamba 18:30, Cuma 13:00 — Europe/Istanbul)
 sıcak editoryal 1080×1350 JPEG kart üretir ve `social_posts` tablosuna onaylı planlı
-gönderi olarak yazar. Yayın zamanı gelince mevcut `social.publish_due` yayımlar.
+gönderi olarak yazar. `SOCIAL_AUTO_UGC_ENABLED=1` (öntanımlı) ise JPEG kartlarla
+sırayla, `backend/media/ugc/` altındaki hazır UGC tarzı Reels videoları da
+`video/mp4` varlığı olarak yüklenip `REELS` gönderisi olarak zamanlanır. Video
+yoksa veya kota yetmezse o slot editoryal karta düşer. Yayın zamanı gelince mevcut
+`social.publish_due` yayımlar. UGC görselleri simülasyondur, müşteri yorumu değildir.
 """
 
 from __future__ import annotations
@@ -233,9 +237,69 @@ TEMPLATES: tuple[AutoPostTemplate, ...] = (
     ),
 )
 
+UGC_DIR = Path(__file__).resolve().parent / "media" / "ugc"
+UGC_ENABLED_ENV = "SOCIAL_AUTO_UGC_ENABLED"
+
+
+@dataclass(frozen=True)
+class UgcReel:
+    """Bundled, pre-rendered UGC-style ad (AI presenter + real demo screen capture)."""
+
+    key: str
+    filename: str
+    caption: str
+
+
+UGC_REELS: tuple[UgcReel, ...] = (
+    UgcReel(
+        key="ugc-kafe",
+        filename="ugc-kafe.mp4",
+        caption=(
+            "Kafenin menüsü hâlâ DM'de mi?\n"
+            "Bu örnek tanıtımda kafenin atmosferi, fotoğraflı menü ve WhatsApp'tan masa talebi tek sayfada.\n"
+            "Bu bir örnek tanıtımdır; gerçek bir işletme veya müşteri yorumu değildir. "
+            "Görsel ve seslendirme yapay zekâ ile üretilmiştir.\n"
+            "Kendi kafeniz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler\n\n"
+            "#butikai #kafe #kafesahibi #webtasarım #dijitalvitrin #küçükişletme"
+        ),
+    ),
+    UgcReel(
+        key="ugc-kuafor",
+        filename="ugc-kuafor.mp4",
+        caption=(
+            "Randevu talepleri DM'de mi kayboluyor?\n"
+            "Bu örnek tanıtımda salonunuzun havasını yansıtan mobil vitrin ve tek dokunuşla gelen randevu talebi.\n"
+            "Bu bir örnek tanıtımdır; gerçek bir işletme veya müşteri yorumu değildir. "
+            "Görsel ve seslendirme yapay zekâ ile üretilmiştir.\n"
+            "Salonunuz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-kuafor-guzellik\n\n"
+            "#butikai #kuaför #güzelliksalonu #randevu #webtasarım #dijitalvitrin"
+        ),
+    ),
+    UgcReel(
+        key="ugc-klinik",
+        filename="ugc-klinik.mp4",
+        caption=(
+            "Telefon meşgulken danışan bekliyor mu?\n"
+            "Bu örnek tanıtımda sakin bir klinik vitrini ve danışanın kendi ilettiği randevu talebi.\n"
+            "Bu bir örnek tanıtımdır; gerçek bir klinik veya müşteri yorumu değildir. "
+            "Tedavi vaadi içermez. Görsel ve seslendirme yapay zekâ ile üretilmiştir.\n"
+            "Kliniğiniz için örnek görmek isterseniz DM'den 'DEMO' yazın.\n"
+            "butikai.online/ornekler/sektor-klinik\n\n"
+            "#butikai #klinik #dişkliniği #randevu #sağlıkiletişimi #webtasarım"
+        ),
+    ),
+)
+
 
 def enabled() -> bool:
     return os.getenv("SOCIAL_AUTO_SCHEDULE_ENABLED") == "1"
+
+
+def ugc_enabled() -> bool:
+    """UGC video rotation can be turned off without disabling editorial cards."""
+    return os.getenv(UGC_ENABLED_ENV, "1") == "1"
 
 
 def _load_font(size: int, *, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -398,6 +462,52 @@ def _pick_template(recent_captions: list[str]) -> AutoPostTemplate:
     return max(TEMPLATES, key=lambda tpl: recent_captions.index(tpl.caption))
 
 
+def _pick_ugc(recent_captions: list[str]) -> UgcReel:
+    used = set(recent_captions)
+    for reel in UGC_REELS:
+        if reel.caption not in used:
+            return reel
+    if not recent_captions:
+        return UGC_REELS[0]
+    # Least-recently-used reel (largest index in newest-first recent_captions)
+    return max(UGC_REELS, key=lambda reel: recent_captions.index(reel.caption))
+
+
+def _load_ugc_video(reel: UgcReel) -> bytes | None:
+    """Read and validate a bundled MP4; never publish an invalid or missing asset."""
+    try:
+        data = (UGC_DIR / reel.filename).read_bytes()
+        normalized, _mime = social.normalize_asset(data, "video/mp4")
+    except (OSError, social.SocialError):
+        return None
+    return normalized
+
+
+def _video_asset(db: Session, company_id: int, data: bytes) -> tuple[SocialAsset, int]:
+    """Reuse the same asset row for repeated bundled reels (protects the 250 MB quota)."""
+    existing = db.scalar(
+        select(SocialAsset)
+        .where(
+            SocialAsset.company_id == company_id,
+            SocialAsset.mime == "video/mp4",
+            func.length(SocialAsset.data) == len(data),
+            SocialAsset.data == data,
+        )
+        .limit(1)
+    )
+    if existing is not None:
+        return existing, 0
+    asset = SocialAsset(
+        company_id=company_id,
+        token=secrets.token_hex(32),
+        mime="video/mp4",
+        data=data,
+    )
+    db.add(asset)
+    db.flush()
+    return asset, len(data)
+
+
 def top_up_schedule(
     engine: Engine,
     now: datetime | None = None,
@@ -470,30 +580,58 @@ def top_up_schedule(
                 .limit(20)
             )
         )
+        # Alternate editorial cards and UGC reels. An empty history starts with a card.
+        last_media = db.scalar(
+            select(SocialPost.media_type)
+            .where(
+                SocialPost.company_id == config.company_id,
+                SocialPost.status != "cancelled",
+            )
+            .order_by(SocialPost.id.desc())
+            .limit(1)
+        )
+        next_media = "REELS" if (ugc_enabled() and last_media == "IMAGE") else "IMAGE"
 
         for slot in upcoming_slots(stamp, count=target_future * 3):
             if len(existing_future) + created >= target_future:
                 break
             if any(abs((slot - occ).total_seconds()) < SLOT_COLLISION_HOURS * 3600 for occ in occupied):
                 continue
-            tpl = _pick_template(recent_captions)
-            jpeg = render_editorial_card(tpl)
-            if used_bytes + len(jpeg) > ASSET_QUOTA_BYTES:
-                break
-            asset = SocialAsset(
-                company_id=config.company_id,
-                token=secrets.token_hex(32),
-                mime="image/jpeg",
-                data=jpeg,
-            )
-            db.add(asset)
-            db.flush()
+
+            reel: UgcReel | None = None
+            video: bytes | None = None
+            if next_media == "REELS":
+                reel = _pick_ugc(recent_captions)
+                video = _load_ugc_video(reel)
+                # Missing/invalid MP4 or a full media quota silently falls back to a card.
+                if video is not None and used_bytes + len(video) > ASSET_QUOTA_BYTES:
+                    video = None
+
+            if video is not None and reel is not None:
+                asset, added_bytes = _video_asset(db, config.company_id, video)
+                caption, media_type = reel.caption, "REELS"
+            else:
+                tpl = _pick_template(recent_captions)
+                jpeg = render_editorial_card(tpl)
+                if used_bytes + len(jpeg) > ASSET_QUOTA_BYTES:
+                    break
+                asset = SocialAsset(
+                    company_id=config.company_id,
+                    token=secrets.token_hex(32),
+                    mime="image/jpeg",
+                    data=jpeg,
+                )
+                db.add(asset)
+                db.flush()
+                added_bytes = len(jpeg)
+                caption, media_type = tpl.caption, "IMAGE"
+
             post = SocialPost(
                 company_id=config.company_id,
                 account_id=config.account_id,
                 asset_id=asset.id,
-                caption=tpl.caption,
-                media_type="IMAGE",
+                caption=caption,
+                media_type=media_type,
                 ai_generated=True,
                 status="draft",
                 scheduled_at=slot,
@@ -501,8 +639,10 @@ def top_up_schedule(
             )
             db.add(post)
             occupied.append(slot)
-            recent_captions.insert(0, tpl.caption)
-            used_bytes += len(jpeg)
+            recent_captions.insert(0, caption)
+            used_bytes += added_bytes
+            last_media = media_type
+            next_media = "REELS" if (ugc_enabled() and last_media == "IMAGE") else "IMAGE"
             created += 1
 
     return created
