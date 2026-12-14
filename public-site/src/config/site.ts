@@ -11,8 +11,13 @@ export const siteConfig = {
   /** Official Instagram account. */
   instagramHandle: "@butikai.app",
   instagramUrl: "https://instagram.com/butikai.app",
-  /** WhatsApp number is intentionally not published until it is finalised. */
-  whatsappNumber: "",
+  /**
+   * WhatsApp hattı. Varsayılan olarak patronun yayınlanan numarası kullanılır;
+   * `NEXT_PUBLIC_WHATSAPP_NUMBER` ile (uluslararası biçim, yalnız rakam) geçersiz kılınabilir.
+   * Boş bırakılırsa sitedeki tıkla-yaz butonları görünmez ve iletişim sayfası
+   * "hat yayınlanmadı" notunu gösterir.
+   */
+  whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "905454690647",
   location: { tr: "Türkiye", en: "Türkiye" },
   legalLastUpdated: "2026-12-04",
 } as const;
@@ -36,6 +41,7 @@ export const serviceStatus: Record<string, ServiceStatus> = {
 export const navRoutes = [
   { href: "/", key: "home" },
   { href: "/services", key: "services" },
+  { href: "/fiyatlar", key: "pricing" },
   { href: "/ornekler", key: "examples" },
   { href: "/ai-company-os", key: "os" },
   { href: "/about", key: "about" },

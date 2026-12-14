@@ -2,6 +2,7 @@ const tr = {
   nav: {
     home: "Ana Sayfa",
     services: "Hizmetler",
+    pricing: "Fiyatlar",
     examples: "Örnekler",
     os: "AI Şirket OS",
     about: "Hakkımızda",
@@ -247,6 +248,7 @@ const tr = {
     emailPending: "İletişim e-posta adresi yakında eklenecektir.",
     locationLabel: "Konum",
     whatsappNote: "WhatsApp iletişim hattı henüz yayınlanmamıştır.",
+    whatsappCta: "WhatsApp'tan yaz",
     form: {
       name: "Ad Soyad",
       email: "E-posta adresiniz",
@@ -355,6 +357,7 @@ const en: Dictionary = {
   nav: {
     home: "Home",
     services: "Services",
+    pricing: "Pricing",
     examples: "Examples",
     os: "AI Company OS",
     about: "About",
@@ -600,6 +603,7 @@ const en: Dictionary = {
     emailPending: "A contact e-mail address will be added soon.",
     locationLabel: "Location",
     whatsappNote: "A WhatsApp contact line has not been published yet.",
+    whatsappCta: "Message on WhatsApp",
     form: {
       name: "Full name",
       email: "Your e-mail address",

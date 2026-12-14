@@ -7,6 +7,7 @@ import { Globe, Menu, X } from "lucide-react";
 import { navRoutes } from "@/config/site";
 import { useLanguage } from "@/i18n/language-context";
 import { Logo } from "./Logo";
+import { WhatsAppButton } from "./WhatsAppButton";
 
 export function Header() {
   const { locale, t, setLocale } = useLanguage();
@@ -49,14 +50,14 @@ export function Header() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <Logo />
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-1 xl:flex">
             {navRoutes.map((route) => {
               const active = pathname === route.href;
               return (
                 <Link
                   key={route.href}
                   href={route.href}
-                  className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                  className={`rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
                     active
                       ? "bg-white/10 text-white"
                       : "text-slate-300 hover:bg-white/5 hover:text-white"
@@ -69,7 +70,7 @@ export function Header() {
             })}
           </nav>
 
-          <div className="hidden items-center gap-3 lg:flex">
+          <div className="hidden items-center gap-3 xl:flex">
             <div
               className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 p-0.5 text-xs font-semibold"
               role="group"
@@ -102,15 +103,24 @@ export function Header() {
               </button>
             </div>
 
+            <WhatsAppButton
+              variant="icon"
+              message={
+                locale === "tr"
+                  ? "Merhaba, ButikAI hizmetleri hakkında bilgi almak istiyorum."
+                  : "Hello, I would like to learn about ButikAI services."
+              }
+            />
+
             <Link
               href="/contact"
-              className="rounded-full bg-[var(--ink)] px-4 py-2 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white"
+              className="whitespace-nowrap rounded-full bg-[var(--ink)] px-4 py-2 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white"
             >
               {t.nav.cta}
             </Link>
           </div>
 
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             <button
               type="button"
               onClick={() => setLocale(locale === "tr" ? "en" : "tr")}
@@ -137,7 +147,7 @@ export function Header() {
           <nav
             id="mobile-nav"
             aria-label="Mobile"
-            className="border-t border-white/10 bg-[#120f0d]/95 px-4 py-4 backdrop-blur-xl lg:hidden"
+            className="border-t border-white/10 bg-[#120f0d]/95 px-4 py-4 backdrop-blur-xl xl:hidden"
           >
             <div className="flex flex-col gap-1.5">
               {navRoutes.map((route) => {
@@ -165,6 +175,15 @@ export function Header() {
               >
                 {t.nav.cta}
               </Link>
+              <WhatsAppButton
+                variant="outline"
+                className="mt-1 w-full"
+                message={
+                  locale === "tr"
+                    ? "Merhaba, ButikAI hizmetleri hakkında bilgi almak istiyorum."
+                    : "Hello, I would like to learn about ButikAI services."
+                }
+              />
             </div>
           </nav>
         )}

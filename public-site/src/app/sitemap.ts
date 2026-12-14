@@ -7,6 +7,7 @@ const ROUTES = [
   "",
   "/about",
   "/services",
+  "/fiyatlar",
   "/ornekler",
   "/ai-company-os",
   "/contact",
@@ -23,7 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority:
       route === ""
         ? 1
-        : route === "/ai-company-os" || route === "/services" || route === "/ornekler"
+        : route === "/ai-company-os" || route === "/services" || route === "/ornekler" || route === "/fiyatlar"
           ? 0.9
           : 0.7,
   }));

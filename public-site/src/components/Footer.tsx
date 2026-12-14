@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AtSign, Mail, MapPin } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { useLanguage } from "@/i18n/language-context";
+import { hasWhatsApp, whatsappHref } from "@/lib/whatsapp";
 import { Logo } from "./Logo";
 
 export function Footer() {
@@ -65,6 +66,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/fiyatlar" className="hover:text-white">
+                  {t.nav.pricing}
+                </Link>
+              </li>
+              <li>
                 <Link href="/ai-company-os" className="hover:text-white">
                   {t.nav.os}
                 </Link>
@@ -118,7 +124,26 @@ export function Footer() {
           <p>
             © {year} {siteConfig.name}. {t.footer.rights}
           </p>
-          <p>{t.contact.whatsappNote}</p>
+          {hasWhatsApp() ? (
+            <p>
+              <a
+                href={
+                  whatsappHref(
+                    locale === "tr"
+                      ? "Merhaba, ButikAI hizmetleri hakkında bilgi almak istiyorum."
+                      : "Hello, I would like to learn about ButikAI services.",
+                  ) ?? "#"
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#3ddc8f] hover:underline"
+              >
+                {t.contact.whatsappCta}
+              </a>
+            </p>
+          ) : (
+            <p>{t.contact.whatsappNote}</p>
+          )}
         </div>
       </div>
     </footer>

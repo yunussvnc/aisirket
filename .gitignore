@@ -13,6 +13,7 @@ public-site/.next/
 public-site/.env*
 !public-site/.env.example
 public-site/*.tsbuildinfo
+/public-site/artifacts/
 
 .claude/settings.local.json
 /.taste-skill/

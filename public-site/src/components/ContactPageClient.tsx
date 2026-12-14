@@ -3,8 +3,10 @@
 import { AtSign, Mail, MapPin, ShieldAlert } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { useLanguage } from "@/i18n/language-context";
+import { hasWhatsApp } from "@/lib/whatsapp";
 import { ContactForm } from "./ContactForm";
 import { Reveal } from "./Reveal";
+import { WhatsAppButton } from "./WhatsAppButton";
 
 export function ContactPageClient() {
   const { locale, t } = useLanguage();
@@ -84,10 +86,29 @@ export function ContactPageClient() {
             </dl>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-2xl border border-white/10 bg-white/5 p-4 text-xs leading-relaxed text-slate-400">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
-            <span>{t.contact.whatsappNote}</span>
-          </div>
+          {hasWhatsApp() ? (
+            <div className="rounded-2xl border border-[#1f9d63]/35 bg-[#1f9d63]/10 p-4">
+              <p className="text-sm font-semibold text-slate-100">{t.contact.whatsappCta}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                {locale === "tr"
+                  ? "En hızlı yol: işletmeni tek mesajla anlat, aynı gün dönüş yapalım."
+                  : "Fastest route: describe your business in one message and we reply the same day."}
+              </p>
+              <WhatsAppButton
+                className="mt-3"
+                message={
+                  locale === "tr"
+                    ? "Merhaba, ButikAI hizmetleri hakkında bilgi almak istiyorum."
+                    : "Hello, I would like to learn about ButikAI services."
+                }
+              />
+            </div>
+          ) : (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-white/10 bg-white/5 p-4 text-xs leading-relaxed text-slate-400">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+              <span>{t.contact.whatsappNote}</span>
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-7">

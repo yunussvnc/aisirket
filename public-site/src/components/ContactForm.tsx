@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Mail, Send } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { PLANS } from "@/config/pricing";
 import { getServiceDemo } from "@/content/demos";
 import { useLanguage } from "@/i18n/language-context";
 
@@ -28,11 +29,13 @@ interface FieldErrors {
 
 const subscribeNoop = () => () => {};
 const getDemoParam = () => new URLSearchParams(window.location.search).get("demo") ?? "";
+const getPlanParam = () => new URLSearchParams(window.location.search).get("plan") ?? "";
 const getServerDemoParam = () => "";
 
 export function ContactForm() {
   const { t, locale } = useLanguage();
   const demoSlug = useSyncExternalStore(subscribeNoop, getDemoParam, getServerDemoParam);
+  const planSlug = useSyncExternalStore(subscribeNoop, getPlanParam, getServerDemoParam);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
@@ -57,6 +60,12 @@ export function ContactForm() {
       : t.contact.form.topics;
   const selectedTopic =
     topic || serviceTopic || (sectorDemo ? webTopic : t.contact.form.topics[0]);
+  const selectedPlan = planSlug ? PLANS.find((plan) => plan.id === planSlug) : undefined;
+  const planMessage = selectedPlan
+    ? locale === "en"
+      ? `Hello, I would like to know more about the ${selectedPlan.name.en} package. My business: `
+      : `Merhaba, ${selectedPlan.name.tr} paketi hakkında bilgi almak istiyorum. İşletmem: `
+    : "";
   const defaultDemoMessage = serviceDemo
     ? locale === "en"
       ? `Hello, I explored the ${serviceDemo.title.en} demo. I would like to discuss it for our business.`
@@ -65,7 +74,7 @@ export function ContactForm() {
       ? locale === "en"
         ? `Hello, I explored the ${sectorDemo.en} demo and would like to discuss a similar website for our business.`
         : `Merhaba, ${sectorDemo.tr} örnek tasarımını inceledim. İşletmemiz için benzer bir web sitesi hakkında görüşmek istiyorum.`
-      : "";
+      : planMessage;
   const effectiveMessage = messageEdited ? message : message || defaultDemoMessage;
 
   function validate(): FieldErrors {
