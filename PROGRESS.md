@@ -840,3 +840,13 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
   - `d65b1db` `origin/main`'e push edildi ve uzak SHA doğrulandı. Canlı dağıtım CI arm64 onayı
     sonrası; mevcut 3'lü tampon (16/18/21 Aralık) bozulmadı, ilk UGC gönderisi ilk boş slotta
     (yaklaşık 23 Aralık) planlanacak ve panelden iptal edilebilecek.
+  - Canlı dağıtım (14 Ara, patronun "sistem otomatik yüklesin" talebiyle): `d65b1db` + kayıt
+    `3f2feb3` push sonrası CI `49343527754` (test + arm64) ve onaylı workflow_dispatch
+    `49346417006` (test + arm64 + approve-oracle) başarılı. Onaylı ARM64 paketinin SHA256 ve
+    build attestation'ı sunucuda doğrulandı; imaj `aisirket-web:oracle-3f2feb3…` yüklendi,
+    `oracle-rollout.sh` ile önceki `3a6236a` imajı ve DB'si geri dönüş için korunarak yeni
+    sürüm etkinleşti. Canlı doğrulama: web/worker/proxy healthy, `/health` ok, imaj revision
+    `3f2feb3…`, worker `SOCIAL_AUTO_UGC_ENABLED=1`, imaj içinde 3 UGC MP4 ve 3 `UGC_REELS`;
+    `social_posts` 12/13/14 planı korundu. Buffer dolu olduğu için yeni gönderi oluşmadı; ilk
+    UGC REELS ilk boş slotta (yaklaşık 23 Ara 18:30 TSİ) onaylı taslak olarak planlanacak ve
+    panelden iptal edilebilecek.
