@@ -3,6 +3,7 @@ import { siteConfig } from "@/config/site";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Providers } from "@/components/Providers";
+import { TrackPageView } from "@/components/TrackPageView";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col text-slate-100 selection:bg-teal-400/40 selection:text-white">
         <Providers>
+          <TrackPageView />
           <Header />
           <main id="main-content" className="flex-1">
             {children}

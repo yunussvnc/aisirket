@@ -7,6 +7,7 @@ import { siteConfig } from "@/config/site";
 import { PLANS } from "@/config/pricing";
 import { getServiceDemo } from "@/content/demos";
 import { useLanguage } from "@/i18n/language-context";
+import { track } from "@/lib/track-client";
 
 const DEMO_LABELS: Record<string, { tr: string; en: string }> = {
   "sektor-kafe": { tr: "Tane Kahve (Kafe)", en: "Tane Kahve (Café)" },
@@ -23,8 +24,6 @@ const DEMO_LABELS: Record<string, { tr: string; en: string }> = {
 interface FieldErrors {
   name?: string;
   email?: string;
-  message?: string;
-  consent?: string;
 }
 
 const subscribeNoop = () => () => {};
@@ -42,7 +41,6 @@ export function ContactForm() {
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
   const [messageEdited, setMessageEdited] = useState(false);
-  const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(""); // honeypot
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
@@ -83,8 +81,6 @@ export function ContactForm() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       errs.email = t.contact.form.field.email;
     }
-    if (effectiveMessage.trim().length < 20) errs.message = t.contact.form.field.message;
-    if (!consent) errs.consent = t.contact.form.field.consent;
     return errs;
   }
 
@@ -112,7 +108,6 @@ export function ContactForm() {
           company: company.trim(),
           topic: selectedTopic,
           message: effectiveMessage.trim(),
-          consent,
           website,
         }),
       });
@@ -123,13 +118,13 @@ export function ContactForm() {
       };
 
       if (res.ok && data.ok) {
+        track({ t: "lead", p: "/contact" });
         setStatus("success");
         setName("");
         setEmail("");
         setCompany("");
         setMessage("");
         setMessageEdited(true);
-        setConsent(false);
         return;
       }
 
@@ -252,45 +247,21 @@ export function ContactForm() {
 
       <div>
         <label htmlFor="c-message" className="block text-xs font-semibold text-slate-300">
-          {t.contact.form.message} *
+          {t.contact.form.message}{" "}
+          <span className="font-normal text-slate-500">{t.contact.form.messageOptional}</span>
         </label>
         <textarea
           id="c-message"
           name="message"
           rows={4}
-          required
           maxLength={2000}
           value={effectiveMessage}
           onChange={(e) => {
             setMessageEdited(true);
             setMessage(e.target.value);
           }}
-          aria-invalid={Boolean(fieldErrors.message)}
           className="mt-1.5 w-full rounded-xl border border-white/15 bg-[#100d0b]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-400 focus:outline-none"
         />
-        {fieldErrors.message && (
-          <p className="mt-1 text-xs text-rose-400">{fieldErrors.message}</p>
-        )}
-      </div>
-
-      <div>
-        <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-300">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-white/25 bg-[#100d0b] accent-teal-400"
-          />
-          <span>
-            {t.contact.form.consent}{" "}
-            <Link href="/privacy-policy" className="text-teal-300 underline hover:text-teal-200">
-              {t.contact.form.privacyLink}
-            </Link>
-          </span>
-        </label>
-        {fieldErrors.consent && (
-          <p className="mt-1 text-xs text-rose-400">{fieldErrors.consent}</p>
-        )}
       </div>
 
       {status === "success" && (
@@ -335,6 +306,16 @@ export function ContactForm() {
         <Send className="h-4 w-4" aria-hidden="true" />
         {status === "sending" ? t.contact.form.sending : t.contact.form.submit}
       </button>
+
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        {t.contact.form.consentNotice}{" "}
+        <Link
+          href="/privacy-policy"
+          className="whitespace-nowrap text-teal-300 underline hover:text-teal-200"
+        >
+          {t.contact.form.privacyLink}
+        </Link>
+      </p>
     </form>
   );
 }

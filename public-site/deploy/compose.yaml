@@ -13,6 +13,9 @@ services:
     environment:
       NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL}
       CONTACT_TO_EMAIL: yunusemree.sevinc@gmail.com
+      METRICS_KEY: ${METRICS_KEY:-}
+    volumes:
+      - metrics:/app/data
     ports:
       - "127.0.0.1:8092:3000"
     mem_limit: 512m
@@ -52,3 +55,4 @@ services:
 volumes:
   certificates:
   caddy_config:
+  metrics:

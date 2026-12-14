@@ -14,6 +14,7 @@ import {
 } from "@/config/pricing";
 import { useLanguage } from "@/i18n/language-context";
 import { whatsappHref } from "@/lib/whatsapp";
+import { track } from "@/lib/track-client";
 import { Reveal } from "./Reveal";
 
 export function PricingClient() {
@@ -207,6 +208,7 @@ function PlanCard({ plan, locale }: { plan: Plan; locale: "tr" | "en" }) {
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => track({ t: "cta", plan: plan.id, p: "/fiyatlar" })}
             className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors ${
               plan.featured
                 ? "bg-[#1f9d63] text-white hover:bg-[#25b573]"
@@ -219,6 +221,7 @@ function PlanCard({ plan, locale }: { plan: Plan; locale: "tr" | "en" }) {
         ) : (
           <Link
             href={`/contact?plan=${plan.id}`}
+            onClick={() => track({ t: "cta", plan: plan.id, p: "/fiyatlar" })}
             className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-colors ${
               plan.featured
                 ? "bg-[var(--ink)] text-[var(--deep)] hover:bg-white"

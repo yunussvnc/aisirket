@@ -255,7 +255,10 @@ const tr = {
       company: "İşletme adı (isteğe bağlı)",
       topic: "Konu",
       message: "Mesajınız",
+      messageOptional: "(isteğe bağlı)",
       consent: "Bilgilerimin yalnızca bana dönüş yapılması amacıyla işlenmesini kabul ediyorum.",
+      consentNotice:
+        "Gönder'e basarak, bilgilerinin yalnızca sana dönüş yapılması amacıyla işlenmesini kabul etmiş olursun.",
       privacyLink: "Gizlilik Politikası",
       submit: "Mesajı Gönder",
       sending: "Gönderiliyor…",
@@ -610,7 +613,10 @@ const en: Dictionary = {
       company: "Business name (optional)",
       topic: "Topic",
       message: "Your message",
+      messageOptional: "(optional)",
       consent: "I agree that my information is processed only to reply to me.",
+      consentNotice:
+        "By pressing Send you agree that your details are processed only to reply to you.",
       privacyLink: "Privacy Policy",
       submit: "Send Message",
       sending: "Sending…",

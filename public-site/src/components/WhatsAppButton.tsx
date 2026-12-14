@@ -1,8 +1,10 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useLanguage } from "@/i18n/language-context";
 import { whatsappHref } from "@/lib/whatsapp";
+import { track } from "@/lib/track-client";
 
 type Variant = "solid" | "outline" | "inline" | "icon";
 
@@ -11,6 +13,8 @@ interface Props {
   label?: string;
   variant?: Variant;
   className?: string;
+  /** Hangi paketten tıklandı (ölçüm için). */
+  plan?: string;
 }
 
 const BASE =
@@ -25,8 +29,9 @@ const VARIANTS: Record<Variant, string> = {
   icon: "h-9 w-9 rounded-lg border border-white/15 bg-white/5 text-slate-100 hover:border-white/30 hover:bg-white/10",
 };
 
-export function WhatsAppButton({ message, label, variant = "solid", className = "" }: Props) {
+export function WhatsAppButton({ message, label, variant = "solid", className = "", plan }: Props) {
   const { t } = useLanguage();
+  const pathname = usePathname();
   const href = whatsappHref(message);
   if (!href) return null;
 
@@ -37,6 +42,7 @@ export function WhatsAppButton({ message, label, variant = "solid", className = 
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={() => track({ t: "wa", p: pathname ?? undefined, plan })}
       className={`${BASE} ${VARIANTS[variant]} ${className}`}
       aria-label={variant === "icon" ? text : undefined}
       title={variant === "icon" ? text : undefined}

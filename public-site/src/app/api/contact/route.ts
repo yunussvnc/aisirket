@@ -7,8 +7,10 @@ const contactSchema = z.object({
   email: z.string().trim().email().max(160),
   company: z.string().trim().max(120).optional().default(""),
   topic: z.string().trim().min(1).max(120),
-  message: z.string().trim().min(20).max(2000),
-  consent: z.literal(true),
+  // Mesaj isteğe bağlı: kısa yoldan dönüşümü engellememek için.
+  message: z.string().trim().max(2000).optional().default(""),
+  // Onay kutusu kaldırıldı; gönderim eylemi aydınlatma metniyle birlikte onay sayılır.
+  consent: z.literal(true).optional(),
   website: z.string().max(200).optional().default(""),
 });
 
@@ -105,6 +107,8 @@ export async function POST(request: Request) {
   }
 
   const { name, email, company, topic, message, website } = parsed.data;
+  const messageText =
+    message || `(Mesaj yazılmadı. Seçilen konu: ${topic}. Kişiyle bu konu üzerinden iletişime geçin.)`;
 
   // Honeypot trap for spam bots
   if (website.trim().length > 0) {
@@ -138,7 +142,7 @@ export async function POST(request: Request) {
       ${company ? `<p><strong>İşletme:</strong> ${escapeHtml(company)}</p>` : ""}
       <p><strong>Konu:</strong> ${escapeHtml(topic)}</p>
       <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0" />
-      <p style="white-space:pre-wrap">${escapeHtml(message)}</p>
+      <p style="white-space:pre-wrap">${escapeHtml(messageText)}</p>
     </div>
   `;
 
@@ -162,7 +166,7 @@ export async function POST(request: Request) {
         to: toEmail,
         replyTo: email,
         subject: safeSubject,
-        text: `Ad: ${name}\nE-posta: ${email}\nİşletme: ${company}\nKonu: ${topic}\n\n${message}`,
+        text: `Ad: ${name}\nE-posta: ${email}\nİşletme: ${company}\nKonu: ${topic}\n\n${messageText}`,
         html,
       });
       if (!result.accepted?.length) throw new Error("not_accepted");
