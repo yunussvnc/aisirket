@@ -735,3 +735,28 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
   - Erişim: cihazda Tailscale uygulaması aynı hesapla bağlı olmalı (patronun iPhone'u tailnet'te).
     SSH tüneli (127.0.0.1:8443) yedek yol olarak kalır; kendinden imzalı tünel sertifikası ~26 Aralık'ta dolar.
   - Not: nginx giriş hız sınırı IP başına; tailnet istekleri 127.0.0.1'den geldiği için tek kova paylaşılır.
+
+- 14 Aralık 2026 (WorkBuddy): **Site ve teklif gücü — fiyat sayfası ve WhatsApp kanalı canlı.**
+  Patron "bu benim özel projem, inceleyip geliştirelim" dedi. İncelemede üç kaçak çıktı: sitede hiç
+  fiyat yok, WhatsApp hattı yayınlanmamış (`whatsappNumber: ""`), form üç zorunlu alanla sürtünme
+  yaratıyor. Patron "kurulum + aylık bakım" modelini ve WhatsApp hattını onayladı, numarayı verdi.
+  - `/fiyatlar` (yeni): Vitrin 14.900 ₺ + 990 ₺/ay, Randevu 29.900 ₺ + 2.400 ₺/ay (öne çıkan),
+    Otomasyon 49.900 ₺ + 4.900 ₺/ay; teslim süreleri, "kimler için", ticari koşullar,
+    "hangi paket bana uygun" ve 7 soruluk SSS. Tüm fiyat ve metin tek kaynakta:
+    `public-site/src/config/pricing.ts`.
+  - WhatsApp tıkla-yaz: header, mobil menü, footer, iletişim sayfası ve paket kartları; numara
+    `905454690647`, `NEXT_PUBLIC_WHATSAPP_NUMBER` ile geçersiz kılınabilir; numara yoksa butonlar
+    gizlenip mevcut "hat yayınlanmadı" notu görünür.
+  - `/contact?plan=<id>` formu seçilen paket adıyla ön doldurulur; sözlüğe `nav.pricing` ve
+    `contact.whatsappCta` (TR/EN) eklendi; sitemap'e `/fiyatlar` (0.9) girdi.
+  - Header kırılma noktası 1024 → 1280: 1024px'te "Ana Sayfa" iki, "AI Şirket OS" üç satıra
+    kırılıyordu; artık 1280 altında hamburger menü kullanılıyor, metinler tek satır.
+  - Doğrulama: `tsc` temiz, `eslint` temiz, `next build` 27/27; `tests/pricing-browser.mjs`
+    1440/1024/390 üç ekranda HTTP 200, konsol hatası 0, yatay taşma 0, header kırılması 0,
+    üç paket kartı ve WhatsApp bağlantıları doğrulandı.
+  - Canlı: `c2a6e36` Oracle'a kuruldu (paket SHA256 `548e25e6…` doğrulandı, uzak build, website
+    healthy, restarts=0; önceki `7c714e8` geri dönüş için duruyor). Dış kontrol: `/`, `/fiyatlar`,
+    `/services`, `/ornekler`, `/contact`, `/hizmetler/fabrika-b2b`, `/sitemap.xml` 200; sitemap'te
+    fiyatlar 1; canlı HTML'de `wa.me/905454690647`. AI OS paneli `/health` ok, Tailscale funnel korundu.
+  - Açık: fiyat rakamları patron onayı bekliyor (tek dosyadan değişir ve yeniden yayına alınır);
+    formdaki 20 karakter mesaj zorunluluğu ve onay kutusu hâlâ sürtünme; CTA tıklama ölçümü yok.
