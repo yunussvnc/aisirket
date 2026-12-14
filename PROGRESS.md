@@ -850,3 +850,21 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     `social_posts` 12/13/14 planı korundu. Buffer dolu olduğu için yeni gönderi oluşmadı; ilk
     UGC REELS ilk boş slotta (yaklaşık 23 Ara 18:30 TSİ) onaylı taslak olarak planlanacak ve
     panelden iptal edilebilecek.
+
+- 14 Aralık 2026 (WorkBuddy): **UGC ses güncellemesi + yeniden kullanılabilir skill (`0c2d88e`).**
+  Patron `ugc-kafe.mp4`'i izleyip seslendirmeyi beğenmedi; "iş akışı skill olsun, diğerlerini de
+  yapalım" dedi. `UgcTemplate` seslendirmeyi kaldırdı: `Audio` artık yalnızca
+  `reels/public/music/warm-bed.mp3` dosyasını (volume 0.42, `musicStartSec` ile spot başına
+  kaydırma) çalıyor. `ugcData.ts` alanları `hook`/`caption` yerine `hookBeats`/`beats`
+  (`{atSec, text}[]`) oldu; her sahne 2 zamanlı altyazı satırı taşıyor ve mesaj tamamen
+  altyazıyla veriliyor. `scripts/generate_music.py` stdlib ile 30 sn sıcak pad + arpeggio
+  üretip ffmpeg `-18 LUFS` ile MP3'e yazıyor (601 KB, git içinde, telifsiz). Eski UGC TTS
+  senaryoları `generate_voiceover.py`'den çıkarıldı; editoryal 5 Reels sesi korundu.
+  Ekran alt bilgisi ve 3 Instagram açıklaması "seslendirme yok / müzik + altyazı" olarak
+  güncellendi. 3 MP4 `--crf=24` ile yeniden render edildi; `qa_sheet.py` ile 3×4 kare ve 1:1
+  footer crop kontrolü temiz, altyazı kırpması/taşması yok. Doğrulama: `test_social_auto`
+  15/15, ruff/mypy temiz, reels `eslint+tsc` temiz, ffprobe 3/3 (1080×1920, h264+aac stereo).
+  İş akışı `.workbuddy-ai/skills/butikai-ugc-reels/` altında skill olarak kaydedildi: SKILL.md,
+  `references/workflow.md`, `scripts/generate_music.py`, `scripts/qa_sheet.py`,
+  `assets/prompts.txt`; `quick_validate.py` "Skill is valid!" doğrulaması geçti. `0c2d88e`
+  `origin/main`'e push edildi; onaylı CI `49351822242` ve Oracle dağıtımı sırada.
