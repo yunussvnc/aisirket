@@ -35,6 +35,28 @@ def totals(db: Session, company_id: int) -> dict[str, int]:
     }
 
 
+def record_deposit(
+    db: Session, company_id: int, proposal: Proposal, reference: str, amount_kurus: int,
+) -> dict[str, object]:
+    """Kaporayı yalnızca teklifin yarısı ve benzersiz referansla yazar; ikinci çağrı aynı sonucu döner."""
+    expected = proposal.price_kurus // 2
+    if amount_kurus != expected:
+        raise ValueError("Kapora tutarı teklifin yarısı olmalı")
+    existing = db.scalar(select(FinanceEntry).where(
+        FinanceEntry.company_id == company_id, FinanceEntry.reference == reference,
+    ))
+    if existing is not None:
+        if existing.amount_kurus != expected or existing.kind != "payment":
+            raise ValueError("İşlem referansı başka bir kayıt için kullanıldı")
+        return {"id": existing.id, "kind": existing.kind, "idempotent": True}
+    row = FinanceEntry(
+        company_id=company_id, reference=reference, amount_kurus=expected, kind="payment",
+    )
+    db.add(row)
+    db.flush()
+    return {"id": row.id, "kind": row.kind, "idempotent": False}
+
+
 def report(db: Session, company_id: int) -> dict[str, int]:
     latest = (
         select(Proposal.lead_id, func.max(Proposal.id).label("proposal_id"))

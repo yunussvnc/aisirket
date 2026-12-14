@@ -18,10 +18,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
-from backend import schedules, tools
+from backend import proposal_template, schedules, tools
 from backend.demo import DemoTemplate, demo_csp, render_demo, zip_demo
 from backend.discovery import Listing, findings, inspect_html, mock_listing, parse_csv, save_listings, search_serpapi
-from backend.finance import AmountInput, BudgetInput, lock_budget, report, totals
+from backend.finance import AmountInput, BudgetInput, lock_budget, record_deposit as save_deposit, report, totals
 from backend.models import Budget, Business, Company, ConversationMessage, DailyTokenBudget, Department, DepartmentAssignment, Employee, EmployeePermission, FinanceEntry, Goal, Lead, Meeting, Operations, Opportunity, OutreachDraft, Proposal, ProviderUsage, Task, User
 from backend.opportunities import CandidateInput, OpportunityInput, clean_skills, match_skills
 from backend.pilot import pilot_snapshot
@@ -459,6 +459,30 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
                                   .order_by(Proposal.id.desc()).limit(50))
         ]
 
+    @app.post("/api/leads/{lead_id}/proposals/from-plan", status_code=201)
+    def proposal_from_plan(
+        lead_id: int, payload: ProposalFromPlanInput, db: Db, user: Patron,
+    ) -> dict[str, object]:
+        """Onaylanmış paketlerden tek sayfalık teklif + kapora tutarı üretir."""
+        lead = lock_lead(db, user.company_id, lead_id)
+        business = db.get_one(Business, lead.business_id)
+        company_name = payload.company_name or str(business.data.get("name") or "İşletmeniz")
+        try:
+            doc = proposal_template.build_proposal(
+                payload.plan, company_name, payload.scope or "", payload.audit_paid,
+            )
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from None
+        saved = save_proposal(
+            lead, ProposalInput(scope=str(doc["scope"]), price_kurus=int(doc["setup_kurus"])), db,
+        )
+        return {
+            **saved,
+            "document": doc["document"],
+            "deposit_kurus": doc["deposit_kurus"],
+            "monthly_kurus": doc["monthly_kurus"],
+        }
+
     @app.post("/api/leads/{lead_id}/suggested-proposal", status_code=201)
     def suggest_proposal(lead_id: int, db: Db, user: Patron) -> dict[str, object]:
         lead = lock_lead(db, user.company_id, lead_id)
@@ -612,6 +636,28 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
         ):
             raise HTTPException(409, "İşlem referansı daha önce kullanıldı")
         result = {"id": row.id, "kind": row.kind}
+        db.commit()
+        return result
+
+    @app.post("/api/proposals/{proposal_id}/deposit", status_code=201)
+    def record_deposit(
+        proposal_id: int, payload: DepositInput, db: Db, user: Patron,
+    ) -> dict[str, object]:
+        """Kapora yalnızca doğrulanmış banka referansıyla, teklifin %50'si kadar yazılır."""
+        proposal = db.scalar(
+            select(Proposal).join(Lead).join(Business).where(
+                Proposal.id == proposal_id, Business.company_id == user.company_id,
+            )
+        )
+        if proposal is None:
+            raise HTTPException(404, "Teklif bulunamadı")
+        lock_budget(db, user.company_id)
+        try:
+            result = save_deposit(
+                db, user.company_id, proposal, payload.reference, payload.amount_kurus,
+            )
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from None
         db.commit()
         return result
 
@@ -819,6 +865,18 @@ class MockApproval(BaseModel):
 class ProposalInput(BaseModel):
     scope: str = Field(min_length=1, max_length=2000, pattern=r"\S")
     price_kurus: int = Field(gt=0, le=2_000_000_000, strict=True)
+
+
+class ProposalFromPlanInput(BaseModel):
+    plan: Literal["vitrin", "randevu", "otomasyon"]
+    company_name: str | None = Field(default=None, max_length=120)
+    scope: str | None = Field(default=None, max_length=2000)
+    audit_paid: bool = False
+
+
+class DepositInput(BaseModel):
+    reference: str = Field(min_length=1, max_length=120, pattern=r"^[A-Za-z0-9_.-]+$")
+    amount_kurus: int = Field(gt=0, le=2_000_000_000, strict=True)
 
 
 class ProposalDecision(BaseModel):
