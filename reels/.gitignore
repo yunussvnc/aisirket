@@ -14,6 +14,8 @@ public/audio
 *.mp3
 *.wav
 
-# UGC presenter stills (AI-generated simulation sources) are tracked for reproducible renders.
+# UGC presenter stills and the royalty-free music bed are tracked for reproducible renders.
 !public/ugc/
 !public/ugc/*.jpg
+!public/music/
+!public/music/*.mp3

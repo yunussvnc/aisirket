@@ -1,0 +1,35 @@
+Gemini Nano Banana (Nano Banana Pro) icin sunucu gorsellerinin promptlari.
+Cikti: 9:16 dikey, 1024x1536 (veya daha yuksek), gercek fotogercek ama yapay zeka uretimi.
+Kaydedilecek dosya adlari: presenter-kafe.jpg / presenter-kuafor.jpg / presenter-klinik.jpg
+Not: Bunlar simulasyondur; gercek musteri veya calisan goruntusu degildir. Video uzerinde
+"Ornek tanitim · Yapay zeka gorseli ve seslendirmesi · Gercek musteri yorumu degildir" yazisi vardir.
+
+--- presenter-kafe.jpg ---
+Candid vertical smartphone selfie-style photo of a friendly Turkish woman in her early 30s,
+a small specialty coffee shop owner, standing behind a warm wooden espresso counter in a cozy
+cafe, holding a smartphone in one hand, looking straight into the camera mid-sentence with a
+natural talking expression. Soft warm window light, cozy cafe interior with bokeh lights and
+plants in the background. Shot on iPhone front camera, realistic skin texture, slight natural
+grain, casual everyday clothing (cream knit sweater), authentic UGC creator aesthetic,
+documentary style. No text, no captions, no logos, no watermarks. 9:16 vertical composition
+with head and shoulders in upper-middle frame and some space below.
+
+--- presenter-kuafor.jpg ---
+Candid vertical smartphone selfie-style photo of a stylish Turkish woman in her late 20s,
+a hair stylist, standing in a modern warm-toned hair salon, holding a smartphone in one hand,
+looking into the camera mid-sentence with an enthusiastic natural talking expression.
+Background shows softly blurred salon mirrors with warm bulbs, styling chairs and plants.
+Shot on iPhone front camera, realistic skin texture, slight natural grain, casual black shirt,
+authentic UGC creator aesthetic, documentary style. No text, no captions, no logos, no
+watermarks. 9:16 vertical composition with head and shoulders in upper-middle frame and some
+space below.
+
+--- presenter-klinik.jpg ---
+Candid vertical smartphone selfie-style photo of a calm friendly Turkish woman in her early 30s,
+a dental clinic patient coordinator, standing at a bright modern minimalist clinic reception
+desk, holding a smartphone in one hand, looking into the camera mid-sentence with a warm
+natural talking expression. Soft daylight, clean warm beige and sage interior, blurred
+background with plants and reception shelves. Shot on iPhone front camera, realistic skin
+texture, slight natural grain, soft sage blouse, authentic UGC creator aesthetic, documentary
+style. No text, no captions, no logos, no watermarks. 9:16 vertical composition with head and
+shoulders in upper-middle frame and some space below.

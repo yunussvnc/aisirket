@@ -11,17 +11,23 @@ import {
   useVideoConfig,
 } from "remotion";
 import { COLORS, FONTS, SAFE, ensureFontsLoaded, trUpper } from "../theme";
-import { Caption } from "./Caption";
 import { EndCard } from "./EndCard";
 import { PhoneFrame } from "./PhoneFrame";
+
+export interface UgcBeat {
+  /** Second inside the current scene when this caption line appears */
+  atSec: number;
+  /** Turkish caption line (supports *accent* markers) */
+  text: string;
+}
 
 export interface UgcSceneSpec {
   /** Duration in seconds */
   durationSec: number;
   /** "presenter" = full-bleed creator shot, "demo" = blurred backdrop + phone demo */
   kind: "presenter" | "demo";
-  /** Short Turkish caption (supports *accent* markers) */
-  caption: string;
+  /** Timed caption lines carry the whole message (no voiceover) */
+  beats: UgcBeat[];
   /** Small category pill on demo scenes */
   kicker?: string;
   /** Captured clip filename in reels/public/captures/ (demo scenes) */
@@ -33,14 +39,19 @@ export interface UgcSceneSpec {
 export interface UgcSpec {
   id: string;
   slug: string;
-  /** Top-of-frame label shown on demo scenes and above presenter captions */
+  /** Label shown above presenter captions and on demo scenes */
   kicker: string;
   /** Presenter still under reels/public/ugc/ (AI-generated, simulation only) */
   presenterImage: string;
-  hook: string;
+  /** Timed caption lines for the opening hook */
+  hookBeats: UgcBeat[];
   hookDurationSec: number;
   scenes: UgcSceneSpec[];
   endDurationSec: number;
+  /** Royalty-free instrumental bed under reels/public/music/ */
+  musicFile: string;
+  /** Offset in seconds inside the music bed (adds variety between ads) */
+  musicStartSec: number;
   /** Frame index (at 30fps) best suited for the 1080x1920 cover image */
   coverFrame: number;
 }
@@ -71,53 +82,97 @@ function renderAccentText(text: string, accentSize = "1.07em") {
   );
 }
 
-const LabelPill: React.FC<{ text: string; subtle?: boolean }> = ({ text, subtle = false }) => (
+const LabelPill: React.FC<{ text: string }> = ({ text }) => (
   <div
     style={{
       display: "inline-flex",
       alignItems: "center",
-      gap: 10,
       padding: "8px 18px",
       borderRadius: 999,
-      border: `1px solid ${subtle ? COLORS.borderSubtle : "rgba(240, 165, 122, 0.42)"}`,
+      border: `1px solid rgba(240, 165, 122, 0.42)`,
       backgroundColor: "rgba(13, 11, 10, 0.62)",
       fontSize: 20,
       fontWeight: 600,
       letterSpacing: "0.11em",
-      color: subtle ? COLORS.inkSoft : COLORS.accent,
+      color: COLORS.accent,
     }}
   >
     {trUpper(text)}
   </div>
 );
 
+/** Pick the active caption beat inside a sequence and animate its entrance. */
+const BeatCaption: React.FC<{
+  beats: UgcBeat[];
+  variant: "hero" | "scene";
+  kicker?: string;
+  immediate?: boolean;
+}> = ({ beats, variant, kicker, immediate = false }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const elapsed = frame / fps;
+  let index = 0;
+  for (let i = 0; i < beats.length; i += 1) {
+    if (elapsed + 0.001 >= beats[i].atSec) index = i;
+  }
+  const since = Math.max(0, frame - Math.round(beats[index].atSec * fps));
+  const isFirst = immediate && index === 0;
+  const enterFrames = isFirst ? 4 : Math.round(0.16 * fps);
+  const opacity = interpolate(since, [0, enterFrames], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const translateY = interpolate(since, [0, enterFrames], [isFirst ? 8 : 18, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.bezier(0.2, 0.7, 0.1, 1),
+  });
+  const hero = variant === "hero";
+
+  return (
+    <div style={{ opacity, transform: `translateY(${translateY}px)` }}>
+      {kicker ? (
+        <div style={{ marginBottom: hero ? 18 : 12 }}>
+          <LabelPill text={kicker} />
+        </div>
+      ) : null}
+      <div
+        data-safe-text="ugc-caption"
+        style={{
+          fontFamily: FONTS.display,
+          fontWeight: 600,
+          fontSize: hero ? 78 : 64,
+          lineHeight: hero ? 1.04 : 1.08,
+          letterSpacing: "-0.03em",
+          color: COLORS.ink,
+          maxWidth: SAFE.width,
+          textWrap: "balance",
+          textShadow: "0 6px 30px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.45)",
+        }}
+      >
+        {renderAccentText(beats[index].text)}
+      </div>
+    </div>
+  );
+};
+
 /**
- * Full-bleed creator-style shot with subtle handheld drift + big conversational caption.
- * The still is an AI-generated illustration; the persistent footer marks it as a simulation.
+ * Full-bleed creator-style shot with subtle handheld drift. The still is an
+ * AI-generated illustration; the persistent footer marks it as a simulation.
  */
 const PresenterShot: React.FC<{
   image: string;
   kicker: string;
-  caption: string;
+  beats: UgcBeat[];
   durationInFrames: number;
   immediate?: boolean;
-}> = ({ image, kicker, caption, durationInFrames, immediate = false }) => {
+}> = ({ image, kicker, beats, durationInFrames, immediate = false }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const progress = frame / Math.max(1, durationInFrames);
   const scale = interpolate(progress, [0, 1], [1.07, 1.02]);
   const driftY = Math.sin(frame / 24) * 6;
   const driftX = Math.cos(frame / 31) * 4;
-  const enter = immediate ? 4 : Math.round(0.3 * fps);
-  const enterOpacity = interpolate(frame, [0, enter], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const enterY = interpolate(frame, [0, enter], [immediate ? 8 : 26, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.bezier(0.2, 0.7, 0.1, 1),
-  });
   const outFade = Math.round(0.22 * fps);
   const outStart = Math.max(0, durationInFrames - outFade);
   const sceneOpacity = interpolate(frame, [outStart, durationInFrames], [1, 0], {
@@ -140,7 +195,6 @@ const PresenterShot: React.FC<{
           transform: `translate(${driftX}px, ${driftY}px) scale(${scale})`,
         }}
       />
-      {/* Warm grade + legibility scrims top/bottom */}
       <AbsoluteFill
         style={{
           background:
@@ -159,42 +213,22 @@ const PresenterShot: React.FC<{
           left: SAFE.left,
           width: SAFE.width,
           bottom: CAPTION_BOTTOM,
-          opacity: enterOpacity,
-          transform: `translateY(${enterY}px)`,
         }}
       >
-        <div style={{ marginBottom: 18 }}>
-          <LabelPill text={kicker} />
-        </div>
-        <div
-          data-safe-text="ugc-caption"
-          style={{
-            fontFamily: FONTS.display,
-            fontWeight: 600,
-            fontSize: 78,
-            lineHeight: 1.04,
-            letterSpacing: "-0.03em",
-            color: COLORS.ink,
-            maxWidth: SAFE.width,
-            textWrap: "balance",
-            textShadow: "0 6px 30px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.45)",
-          }}
-        >
-          {renderAccentText(caption)}
-        </div>
+        <BeatCaption beats={beats} variant="hero" kicker={kicker} immediate={immediate} />
       </div>
     </AbsoluteFill>
   );
 };
 
-/** Blurred creator backdrop + editorial caption + live phone demo. */
+/** Blurred creator backdrop + timed caption + live phone demo. */
 const DemoShot: React.FC<{
   kicker?: string;
-  caption: string;
+  beats: UgcBeat[];
   clip: string;
   startFromSec: number;
   durationInFrames: number;
-}> = ({ kicker, caption, clip, startFromSec, durationInFrames }) => {
+}> = ({ kicker, beats, clip, startFromSec, durationInFrames }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const outFade = Math.round(0.22 * fps);
@@ -227,14 +261,14 @@ const DemoShot: React.FC<{
           alignItems: "flex-end",
         }}
       >
-        <Caption kicker={kicker} text={caption} size="scene" />
+        <BeatCaption beats={beats} variant="scene" kicker={kicker} />
       </div>
       <PhoneFrame clip={clip} startFromSec={startFromSec} height={905} />
     </div>
   );
 };
 
-/** Persistent honest label: simulation, AI visuals/voice, not a customer testimonial. */
+/** Persistent honest label: simulation, AI visuals, not a customer testimonial. */
 const UgcChrome: React.FC = () => {
   return (
     <div
@@ -255,7 +289,7 @@ const UgcChrome: React.FC = () => {
         color: COLORS.inkFaint,
       }}
     >
-      <span>{trUpper("Örnek tanıtım · Yapay zekâ görseli ve seslendirmesi")}</span>
+      <span>{trUpper("Örnek tanıtım · Yapay zekâ görseli · Seslendirme yok")}</span>
       <span style={{ display: "flex", justifyContent: "space-between" }}>
         <span>{trUpper("Gerçek müşteri yorumu değildir")}</span>
         <span style={{ color: COLORS.accent }}>butikai.online</span>
@@ -289,6 +323,13 @@ export const UgcTemplate: React.FC<{ spec: UgcSpec }> = ({ spec }) => {
         fontFamily: FONTS.sans,
       }}
     >
+      {/* No voiceover: a quiet, license-free instrumental bed carries the audio */}
+      <Audio
+        src={staticFile(`music/${spec.musicFile}`)}
+        startFrom={Math.round(spec.musicStartSec * fps)}
+        volume={0.42}
+      />
+
       {/* Persistent blurred creator backdrop for demo + end scenes */}
       <AbsoluteFill>
         <Img
@@ -310,18 +351,16 @@ export const UgcTemplate: React.FC<{ spec: UgcSpec }> = ({ spec }) => {
         />
       </AbsoluteFill>
 
-      {/* Opening hook: full-bleed creator shot */}
       <Sequence durationInFrames={hookFrames}>
         <PresenterShot
           image={spec.presenterImage}
           kicker={spec.kicker}
-          caption={spec.hook}
+          beats={spec.hookBeats}
           durationInFrames={hookFrames}
           immediate
         />
       </Sequence>
 
-      {/* Story scenes */}
       {scheduledScenes.map((scene, idx) => (
         <Sequence
           key={`${spec.id}-scene-${idx}`}
@@ -332,13 +371,13 @@ export const UgcTemplate: React.FC<{ spec: UgcSpec }> = ({ spec }) => {
             <PresenterShot
               image={spec.presenterImage}
               kicker={spec.kicker}
-              caption={scene.caption}
+              beats={scene.beats}
               durationInFrames={scene.durationInFrames}
             />
           ) : (
             <DemoShot
               kicker={scene.kicker}
-              caption={scene.caption}
+              beats={scene.beats}
               clip={scene.clip ?? "home-ornekler.mp4"}
               startFromSec={scene.startFromSec ?? 0}
               durationInFrames={scene.durationInFrames}
@@ -347,7 +386,6 @@ export const UgcTemplate: React.FC<{ spec: UgcSpec }> = ({ spec }) => {
         </Sequence>
       ))}
 
-      {/* Closing card */}
       <Sequence from={endFrom} durationInFrames={endFrames}>
         <div
           style={{
@@ -364,11 +402,7 @@ export const UgcTemplate: React.FC<{ spec: UgcSpec }> = ({ spec }) => {
         </div>
       </Sequence>
 
-      {/* Persistent chrome */}
       <UgcChrome />
-
-      {/* Synced Turkish neural voiceover track (reels/public/audio/<slug>.mp3) */}
-      <Audio src={staticFile(`audio/${spec.slug}.mp3`)} />
     </AbsoluteFill>
   );
 };

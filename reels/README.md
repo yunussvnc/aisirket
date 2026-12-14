@@ -92,13 +92,16 @@ Her karede "Örnek tanıtım · Yapay zekâ görseli ve seslendirmesi · Gerçek
 değildir" alt bilgisi ve Instagram açıklamasında aynı uyarı bulunur; gerçek müşteri
 ifadesi ya da tedavi vaadi kullanılmaz.
 
-Seslendirme senaryoları `scripts/generate_voiceover.py` içindeki `UGC_SCRIPTS` listesindedir
-(`tr-TR-EmelNeural`, hız +8%, -16 LUFS). Tüm sesleri (mevcut 5 Reels + 3 UGC) yeniden
-üretmek için:
+**Seslendirme yok.** Mesajı `beats` dizisindeki zamanlı altyazılar ve
+`scripts/generate_music.py` ile üretilen 30 sn'lik telifsiz enstrümantal yatak taşır
+(`-18 LUFS`, dosya `public/music/warm-bed.mp3`, git içinde). Müziği yenilemek için:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\generate_voiceover.py
+.\.venv\Scripts\python.exe scripts\generate_music.py
 ```
+
+Sesli editoryal Reels sesleri hâlâ `scripts/generate_voiceover.py` ile üretilir; UGC
+şablonu `Audio` bileşeninde yalnızca müzik dosyasını kullanır.
 
 Render ve otomatik yükleme paketi:
 
