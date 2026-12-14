@@ -3,7 +3,7 @@
 import os
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from backend import outreach, pipeline, sales_rules
-from backend.models import Business, OutreachDraft, SalesPipelineRun
+from backend.models import Business, Lead, OutreachDraft, SalesPipelineRun
 from backend.workflow import lock_operations
 
 STAGE = "manual_whatsapp"
@@ -255,6 +255,113 @@ def prepare(db: Session, company_id: int) -> tuple[str, list[int]]:
     return "\n".join(lines), ids
 
 
+# Sıcak listenin 3 dokunuşu: ilk mesaj zaten gönderilmiş (sent / sent_manual) adaylara
+# 3. ve 7. günde bir hatırlatma. Opt-out veya yanıt veren adaya yazılmaz; hiçbir şey otomatik gönderilmez.
+FOLLOW_UP_DAYS = {2: 3, 3: 7}
+FOLLOW_UP_LIMIT = 10
+
+
+def _age_days(value: datetime | None, now: datetime) -> int:
+    if value is None:
+        return 0
+    created = value.replace(tzinfo=UTC) if value.tzinfo is None else value
+    return max(0, int((now - created).total_seconds() // 86400))
+
+
+def follow_up_body(business: Business, step: int) -> str:
+    """Yalnız kayıttaki sektör/demo bilgisinden, fiyat vaadi içermeyen kısa hatırlatma."""
+    name = short_name(outreach.clean_line(str(business.data.get("name") or "İşletme"), 150))
+    pitch = pitch_for(str(business.data.get("category") or ""))
+    demo = f"{EXAMPLES}/{pitch.demo}" if pitch.demo else EXAMPLES
+    if step == 2:
+        return (
+            f"Merhaba {name} ekibi,\n\n"
+            f"Birkaç gün önce {pitch.label} için hazırladığımız örnek sayfayı göndermiştik. "
+            f"İsterseniz tekrar bakabilirsiniz: {demo}\n\n"
+            "İşletmenizin kendi fotoğraflarıyla benzer bir ön izleme hazırlayabiliriz. "
+            f"{OPT_OUT}"
+        )
+    return (
+        f"Merhaba {name} ekibi,\n\n"
+        "Son mesajım: Müşterileriniz WhatsApp'tan yazdığında soruların yanıtsız kalmaması için "
+        "küçük bir yanıt akışı kuruyoruz. Uygunsa 10 dakika konuşalım.\n\n"
+        f"Örnek hizmet akışı: {SERVICES}/{pitch.service}\n\n"
+        f"{OPT_OUT}"
+    )
+
+
+def prepare_follow_ups(
+    db: Session, company_id: int, now: datetime, limit: int = FOLLOW_UP_LIMIT,
+) -> tuple[str, list[int]]:
+    """Gönderilmiş ilk mesajlara 3./7. günde tek tek hatırlatma taslağı açar."""
+    lines = ["", "--- TAKİP TASLAKLARI (3 dokunuşun 2. ve 3. adımı) ---",
+             "Müşteriye otomatik mesaj gönderilmez; göndermeden önce alıcıyı ve uygunluğu kontrol et."]
+    ids: list[int] = []
+    originals = list(db.scalars(select(OutreachDraft).where(
+        OutreachDraft.company_id == company_id,
+        OutreachDraft.channel == "whatsapp",
+        OutreachDraft.status.in_(("sent", "sent_manual")),
+        OutreachDraft.step == 1,
+        OutreachDraft.recipient.is_not(None),
+    ).order_by(OutreachDraft.id)))
+    for original in originals:
+        for step in (2, 3):
+            if len(ids) >= limit:
+                break
+            if _age_days(original.created_at, now) < FOLLOW_UP_DAYS[step]:
+                continue
+            exists = db.scalar(select(OutreachDraft.id).where(
+                OutreachDraft.company_id == company_id,
+                OutreachDraft.follow_up_of == original.id,
+                OutreachDraft.step == step,
+            ).limit(1))
+            if exists is not None:
+                continue
+            business = db.get(Business, original.business_id) if original.business_id else None
+            if business is None or pipeline.reply_exists(db, business.id):
+                continue
+            lead = db.scalar(select(Lead).where(Lead.business_id == business.id))
+            if lead is not None and lead.status == "opted_out":
+                continue
+            body = follow_up_body(business, step)
+            if sales_rules.forbidden_term(body):
+                continue
+            # Doğrudan ekleme: 2. dokunuş açık taslak olduğu için genel create_draft
+            # 3. dokunuşu "mükerrer" sayardı. Tekillik burada step + follow_up_of ile sağlanır.
+            contact = outreach.resolve_contact(db, business, "whatsapp")
+            if contact is None:
+                continue
+            draft = OutreachDraft(
+                company_id=company_id,
+                business_id=business.id,
+                lead_id=lead.id if lead is not None else None,
+                channel="whatsapp",
+                subject="",
+                body=outreach.compose_body(body),
+                source="PIPELINE",
+                opt_out_line=outreach.OPT_OUT_LINE,
+                status="awaiting_approval",
+                consent_confirmed=False,
+                recipient=contact[0],
+                recipient_source=contact[1],
+                created_by=CREATOR,
+                step=step,
+                follow_up_of=original.id,
+            )
+            db.add(draft)
+            db.flush()
+            ids.append(draft.id)
+            name = outreach.clean_line(str(business.data.get("name") or "İşletme"), 150)
+            lines.extend([
+                "", f"--- TAKİP {len(ids)}. {name} | Taslak #{draft.id} | {step}. dokunuş ---",
+                "KOPYALANACAK MESAJ:", body, "",
+                f"WhatsApp'ta aç: {outreach.whatsapp_url(str(original.recipient), body)}",
+            ])
+    if not ids:
+        lines.append("\nBugün eklenecek uygun takip taslağı yok (3./7. gün koşulu veya opt-out).")
+    return "\n".join(lines), ids
+
+
 def run_digest(engine: Engine, company_id: int, now: datetime) -> dict[str, Any] | None:
     """Şirket/gün başına tek SMTP denemesi. Belirsiz durumda yeniden göndermez; sır veya müşteri gövdesi loglanmaz."""
     if not enabled_for(company_id) or not pipeline.enabled():
@@ -274,6 +381,10 @@ def run_digest(engine: Engine, company_id: int, now: datetime) -> dict[str, Any]
         if run_id is None:
             return None
         body, ids = prepare(db, company_id)
+        follow_body, follow_ids = prepare_follow_ups(db, company_id, now)
+        if follow_ids:
+            body = f"{body}\n\n{follow_body}"
+            ids = [*ids, *follow_ids]
         result: dict[str, Any] = {"draft_ids": ids, "count": len(ids), "emailed": False,
                                   "delivery": "sending"}
         db.execute(update(SalesPipelineRun).where(SalesPipelineRun.id == run_id).values(result=result))
