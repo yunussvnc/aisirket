@@ -868,3 +868,11 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
   `references/workflow.md`, `scripts/generate_music.py`, `scripts/qa_sheet.py`,
   `assets/prompts.txt`; `quick_validate.py` "Skill is valid!" doğrulaması geçti. `0c2d88e`
   `origin/main`'e push edildi; onaylı CI `49351822242` ve Oracle dağıtımı sırada.
+  - Canlı dağıtım (14 Ara, `0c2d88e`): onaylı CI `49351822242` (test + arm64 + approve-oracle)
+    başarılı; SHA256/attestation doğrulanıp ARM64 imaj Oracle'a yüklendi, `oracle-rollout.sh` ile
+    önceki `3f2feb3` imajı/DB'si geri dönüş için korunarak müzikli sürüm etkinleşti. Doğrulama:
+    web/worker/proxy healthy, panel `/health` ok, imaj revision `0c2d88e…`, worker
+    `SOCIAL_AUTO_UGC_ENABLED=1`, imaj içindeki 3 UGC MP4 boyutları 4.18/3.75/4.17 MB,
+    3 `UGC_REELS` açıklamasında "seslendirme yok, müzik + altyazı" metni; `social_posts`
+    12/13/14 zamanlaması korundu. Skill ayrıca `artifacts/skills/butikai-ugc-reels.zip`
+    olarak paketlendi (9.5 KB) ve projeye kurulu durumda.
