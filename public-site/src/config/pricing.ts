@@ -101,8 +101,39 @@ export const PLANS: Plan[] = [
   },
 ];
 
+/** Paket alımından önce satılan düşük riskli giriş ürünü (SITE-LEADS-01). */
+export const AUDIT_OFFER = {
+  price: 3900,
+  title: {
+    tr: "Önce ölçelim, sonra teklif verelim.",
+    en: "Measure first. Then we quote.",
+  },
+  lead: {
+    tr: "30 dakikalık AI Hazırlık Denetimi: sitenin telefonda açılışını, kaçırılan mesajları ve randevu akışını birlikte bakarız. Tek sayfalık rapor aynı gün gelir.",
+    en: "A 30-minute AI Readiness Audit: we look at your mobile site, missed messages and booking flow together. You get a one-page report the same day.",
+  },
+  bullets: [
+    { tr: "Telefonda açılış ve hız kontrolü", en: "Mobile load and speed check" },
+    { tr: "Kaçırılan mesaj / randevu talebi analizi", en: "Missed-message and booking request analysis" },
+    { tr: "1 sayfalık öncelik raporu", en: "One-page priority report" },
+  ],
+  note: {
+    tr: "Ücret KDV hariçtir. Bir paketi alırsan denetim ücreti kurulumdan düşülür.",
+    en: "Fee excludes VAT. If you buy a package, the audit fee is deducted from setup.",
+  },
+  cta: { tr: "Denetim için yaz", en: "Book the audit" },
+  waMessage: {
+    tr: "Merhaba, fiyatlar sayfanızdan yazıyorum. İşletmem için AI Hazırlık Denetimi istiyorum; 30 dakikada birlikte bakabilir miyiz?",
+    en: "Hello, I am writing from your pricing page. I would like the AI Readiness Audit for my business — can we take 30 minutes together?",
+  },
+} as const;
+
 /** Paketlerin altında her zaman görünen ticari koşullar. */
 export const PRICING_NOTES: LocalizedText[] = [
+  {
+    tr: "İstersen önce 3.900 ₺ AI Hazırlık Denetimi yaparız; paketi alırsan bu tutar kurulumdan düşülür.",
+    en: "You can start with a 3,900 ₺ AI Readiness Audit; if you buy a package, the fee is deducted from setup.",
+  },
   {
     tr: "Fiyatlar KDV hariçtir ve “başlangıç” tutarıdır; kapsam görüşmede netleşir.",
     en: "Prices exclude VAT and are starting amounts; scope is fixed in the call.",
@@ -169,6 +200,13 @@ export const PRICING_FAQ: { q: LocalizedText; a: LocalizedText }[] = [
     a: {
       tr: "Yayına almadan önce kendi işletmenin gerçek sorularıyla test ediyoruz. Cevabından emin olmadığı konuyu uydurmuyor, sana devrediyor. Ayrıca her konuşmayı panelden okuyabiliyorsun.",
       en: "Before launch we test it with your real questions. It does not invent answers it is unsure of — it hands over to you. You can read every conversation in the panel.",
+    },
+  },
+  {
+    q: { tr: "Denetim ücreti ne işe yarıyor?", en: "What does the audit fee do?" },
+    a: {
+      tr: "Paket almadan önce işletmeni tanımamızı sağlıyor: hangi sorunun önce çözülmesi gerektiğini net görüyoruz. 30 dakika sürer, aynı gün 1 sayfalık raporu paylaşırız. Bir pakete geçersen 3.900 ₺ kurulum tutarından düşer; yani ek masraf olmaz.",
+      en: "It lets us understand your business before you commit: we see which problem to solve first. It takes 30 minutes and we share a one-page report the same day. If you move to a package, the 3,900 ₺ comes off setup — it is not an extra cost.",
     },
   },
 ];

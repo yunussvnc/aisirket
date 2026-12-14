@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import {
+  AUDIT_OFFER,
   PLANS,
   PRICING_FAQ,
   PRICING_NOTES,
@@ -16,6 +17,7 @@ import { useLanguage } from "@/i18n/language-context";
 import { whatsappHref } from "@/lib/whatsapp";
 import { track } from "@/lib/track-client";
 import { Reveal } from "./Reveal";
+import { WhatsAppButton } from "./WhatsAppButton";
 
 export function PricingClient() {
   const { locale } = useLanguage();
@@ -42,6 +44,46 @@ export function PricingClient() {
           </Reveal>
         ))}
       </div>
+
+      <Reveal className="mt-6">
+        <div className="editorial-panel flex flex-col gap-6 rounded-2xl p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-[var(--accent)] uppercase">
+              {locale === "tr" ? "Önce ölç, sonra teklif al" : "Measure first, quote later"}
+            </p>
+            <h2 className="mt-2 text-2xl font-semibold text-[var(--ink)] sm:text-3xl">
+              {pick(AUDIT_OFFER.title, locale)}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--ink-soft)]">
+              {pick(AUDIT_OFFER.lead, locale)}
+            </p>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+              {AUDIT_OFFER.bullets.map((item) => (
+                <li key={item.tr} className="flex gap-2 text-xs leading-relaxed text-slate-200">
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                  <span>{pick(item, locale)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="shrink-0 lg:text-right">
+            <p className="text-3xl font-semibold tabular-nums text-[var(--ink)]">
+              {formatTry(AUDIT_OFFER.price, locale)} ₺
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--ink-faint)]">{pick(P.vatNote, locale)}</p>
+            <WhatsAppButton
+              message={pick(AUDIT_OFFER.waMessage, locale)}
+              label={pick(AUDIT_OFFER.cta, locale)}
+              variant="outline"
+              plan="audit"
+              className="mt-4"
+            />
+            <p className="mt-3 max-w-xs text-[11px] leading-relaxed text-[var(--ink-faint)] lg:ml-auto">
+              {pick(AUDIT_OFFER.note, locale)}
+            </p>
+          </div>
+        </div>
+      </Reveal>
 
       <Reveal className="mt-8">
         <ul className="grid gap-x-8 gap-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:grid-cols-2">

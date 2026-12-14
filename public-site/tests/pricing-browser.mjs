@@ -55,6 +55,7 @@ try {
       cards: document.querySelectorAll("article").length,
       waLinks: Array.from(document.querySelectorAll('a[href*="wa.me"]')).length,
       h1: document.querySelector("h1")?.textContent?.trim() ?? "",
+      bodyText: document.body.innerText,
       navLinks: Array.from(document.querySelectorAll("header nav a")).map((a) => a.textContent?.trim()),
       headerOverflow: (() => {
         const header = document.querySelector("header");
@@ -69,7 +70,11 @@ try {
 
     check(metrics.scrollWidth <= metrics.innerWidth + 1, `${vp.name}: yatay taşma yok (${metrics.scrollWidth}/${metrics.innerWidth})`);
     check(metrics.cards >= 3, `${vp.name}: paket kartı ${metrics.cards} adet`);
-    check(metrics.waLinks >= 3, `${vp.name}: WhatsApp bağlantısı ${metrics.waLinks} adet`);
+    check(metrics.waLinks >= 4, `${vp.name}: WhatsApp bağlantısı ${metrics.waLinks} adet (denetim dahil)`);
+    check(
+      metrics.bodyText.includes("AI Hazırlık Denetimi") && metrics.bodyText.includes("3.900"),
+      `${vp.name}: ücretli denetim bloğu ve fiyatı görünür`,
+    );
     check(metrics.h1.length > 10, `${vp.name}: başlık mevcut ("${metrics.h1.slice(0, 40)}")`);
     check(metrics.headerOverflow === 0, `${vp.name}: header taşması yok (${metrics.headerOverflow}px)`);
     check(metrics.wrappedLinks === 0, `${vp.name}: header metinleri tek satırda (${metrics.wrappedLinks} kırık)`);
