@@ -901,3 +901,27 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     `fetch_leads()` canlıda 0 taleple bağlantı kurdu, `/health` ok. Önceki `0c2d88e`
     imajı/DB'si geri dönüş için saklandı. `/etc/aisirket/production.env` yedeği
     `production.env.before-site-leads`. Hukuki teyit ve ilk gerçek lead hâlâ açık.
+
+- 14 Aralık 2026 (WorkBuddy): **P1 hazır, dağıtım bekliyor.**
+  - `PARTNER-CASE-01`: `backend/partnership.py` + `partnership_api.py`; 3 ortaklık
+    türü, komisyon aralığı 2.000–5.000 ₺, benzersiz onay bekleyen taslak,
+    opt-out ve iletişim bilgisi kontrolleri; vaka şablonu doğrulanmamış
+    sayıları gizler, UGC'yi örnek tanıtım olarak etiketler. `tests/test_partnership.py` 5/5.
+  - `REVENUE-UI-01`: `backend/revenue.py` + `revenue_api.py`, `web/revenue.js`,
+    `web/index.html` "Gelir" sekmesi, `migrations/versions/0026_revenue_tracking.py`.
+    Onaylı aylık tahsilat değil; kapora yalnız teklife bağlı referansla sayılır.
+    `tests/test_revenue.py` 3/3; ilgili 16 test, Ruff/mypy temiz; Chromium'da
+    6 KPI, huni, kanal/teklif/aday tabloları doğrulandı, sayfa hatası 0.
+  - `NICHE-UGC-01` bloker: Gemini Nano Banana promptları `PROMPTS.txt` içinde,
+    kullanıcı görselleri bekleniyor; görsel üretimi yapılmadı.
+  - Üretim dağıtımı bu turda yapılmadı; migration 0026 canlı veritabanında
+    henüz uygulanmadı.
+
+- 15 Aralık 2026 (WorkBuddy): **P1 dağıtıma hazır `9b3adf7`.**
+  - `web/workforce.js`: çekmece yenileme yarışı düzeltildi; çekmece içine dokunma/odak
+    sonrası 1,5–4 sn koruma, otomatik reload (`force`) etkilenmez. CI'daki
+    "element was detached from the DOM" Hafıza sekmesi hatası hedefi.
+  - `PARTNER-CASE-01` (5 test) ve `REVENUE-UI-01` (3 test) kodları commit'lendi;
+    ilgili 16 test, Ruff temiz. Canlıda panel hâlâ `83a5eea`, migration `0025`.
+  - Sıradaki: CI `49405118806` yeşilse onaylı ARM64 paketi Oracle'a kur,
+    `alembic upgrade head` (0026), `/health` + Gelir sekmesi canlı doğrulaması.
