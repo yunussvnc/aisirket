@@ -37,6 +37,10 @@ def test_document_contains_terms_and_deducts_audit():
     for text in ("%50", "14 gün", "KDV hariç", "KVKK", "butikai.online", "Denetimi"):
         assert text in doc["document"]
     assert proposal_template.format_kurus(2_990_000) == "29.900 ₺"
+    assert "1.000 servis mesajı" in doc["document"]
+    assert "%15" in doc["document"]
+    vitrin = proposal_template.build_proposal("vitrin")
+    assert "servis mesajı" not in vitrin["document"]
 
 
 def test_unknown_plan_is_rejected():

@@ -59,6 +59,12 @@ def build_proposal(
         f"AI Hazırlık Denetimi ({format_kurus(AUDIT_FEE_KURUS)}) kurulum tutarından düşüldü.\n"
         if audit_paid else ""
     )
+    usage_line = ""
+    if plan_id in {"randevu", "otomasyon"}:
+        usage_line = (
+            "WhatsApp: numara başına ayda 1.000 servis mesajı dahildir (Meta, 1 Ekim 2026);\n"
+            "üstü kullanım gerçek maliyet + %15 operasyon tamponuyla aylık tek satır faturalanır."
+        )
     document = "\n".join([
         "BUTIKAI · TEKLİF",
         "",
@@ -69,6 +75,7 @@ def build_proposal(
         "",
         f"Kurulum (KDV hariç): {format_kurus(price)}",
         f"Aylık bakım (KDV hariç, taahhütsüz): {format_kurus(plan['monthly_kurus'])}/ay",
+        *([usage_line] if usage_line else []),
         f"Başlangıç kapora (%50): {format_kurus(price // 2)}",
         f"Teslimde kalan (%50): {format_kurus(price - price // 2)}",
         audit_line.rstrip(),

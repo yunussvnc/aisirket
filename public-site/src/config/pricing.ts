@@ -131,6 +131,10 @@ export const AUDIT_OFFER = {
 /** Paketlerin altında her zaman görünen ticari koşullar. */
 export const PRICING_NOTES: LocalizedText[] = [
   {
+    tr: "Randevu ve Otomasyon: WhatsApp için numara başına ayda 1.000 servis mesajı dahildir; üstü kullanım gerçek maliyet + %15 operasyon tamponuyla faturalanır.",
+    en: "Appointments and Automation: 1,000 WhatsApp service messages per number per month are included; extra usage is billed at actual cost plus a 15% operations buffer.",
+  },
+  {
     tr: "İstersen önce 3.900 ₺ AI Hazırlık Denetimi yaparız; paketi alırsan bu tutar kurulumdan düşülür.",
     en: "You can start with a 3,900 ₺ AI Readiness Audit; if you buy a package, the fee is deducted from setup.",
   },
@@ -207,6 +211,13 @@ export const PRICING_FAQ: { q: LocalizedText; a: LocalizedText }[] = [
     a: {
       tr: "Paket almadan önce işletmeni tanımamızı sağlıyor: hangi sorunun önce çözülmesi gerektiğini net görüyoruz. 30 dakika sürer, aynı gün 1 sayfalık raporu paylaşırız. Bir pakete geçersen 3.900 ₺ kurulum tutarından düşer; yani ek masraf olmaz.",
       en: "It lets us understand your business before you commit: we see which problem to solve first. It takes 30 minutes and we share a one-page report the same day. If you move to a package, the 3,900 ₺ comes off setup — it is not an extra cost.",
+    },
+  },
+  {
+    q: { tr: "WhatsApp mesaj limiti var mı?", en: "Is there a WhatsApp message limit?" },
+    a: {
+      tr: "Meta, 1 Ekim 2026'dan itibaren her iş numarasına ayda 1.000 servis mesajı ücretsiz veriyor; 1.001'den itibaren ücret alıyor. Randevu ve Otomasyon paketlerinde bu 1.000 mesaj dahildir. Üst sınırı aşarsan sana önceden haber verir, gerçek maliyet ve %15 operasyon tamponuyla ay sonunda tek satır olarak faturalarız. Ödeme yöntemi tanımlı olmazsa Meta ek mesajları teslim etmediği için sözleşmeyi baştan bu kurala göre kuruyoruz.",
+      en: "Since 1 October 2026 Meta gives every business number 1,000 free service messages a month and charges from the 1,001st. Appointments and Automation include those 1,000 messages. If you go over, we tell you first and bill one line at month end at actual cost plus a 15% operations buffer. Meta stops delivering extra messages when no payment method is set, so we set the contract up around that rule from day one.",
     },
   },
 ];

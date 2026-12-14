@@ -75,6 +75,10 @@ try {
       metrics.bodyText.includes("AI Hazırlık Denetimi") && metrics.bodyText.includes("3.900"),
       `${vp.name}: ücretli denetim bloğu ve fiyatı görünür`,
     );
+    check(
+      metrics.bodyText.includes("1.000 servis mesajı"),
+      `${vp.name}: WhatsApp kullanım maddesi görünür`,
+    );
     check(metrics.h1.length > 10, `${vp.name}: başlık mevcut ("${metrics.h1.slice(0, 40)}")`);
     check(metrics.headerOverflow === 0, `${vp.name}: header taşması yok (${metrics.headerOverflow}px)`);
     check(metrics.wrappedLinks === 0, `${vp.name}: header metinleri tek satırda (${metrics.wrappedLinks} kırık)`);
