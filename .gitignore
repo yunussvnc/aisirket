@@ -24,3 +24,4 @@ public-site/*.tsbuildinfo
 /tools/stitch/node_modules/
 /tools/stitch/out/
 public-site/.data/
+public-site/data/
