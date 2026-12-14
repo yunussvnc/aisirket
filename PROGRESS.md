@@ -736,6 +736,24 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     SSH tüneli (127.0.0.1:8443) yedek yol olarak kalır; kendinden imzalı tünel sertifikası ~26 Aralık'ta dolar.
   - Not: nginx giriş hız sınırı IP başına; tailnet istekleri 127.0.0.1'den geldiği için tek kova paylaşılır.
 
+- 10 Aralık 2026 (WorkBuddy, kaydı 14 Aralık'ta tamamlandı): **Fabrika & Toptan B2B hattı, sosyal otomasyon
+  sertleştirmesi ve kurumsal e-posta şablonu (11 commit).**
+  - `278c059`: çoklu SerpAPI rotasyonu, fabrika keşif sprinti (`sales_rules`, `pipeline`, `manual_digest`,
+    `tools`) ve `/hizmetler/fabrika-b2b` demosu (321 satır içerik); `a598778` ana sayfa ve `/services`
+    ızgarasına "Fabrika & Toptan 7/24 Satış Asistanı" kartı (1. sıra); `0afdb01` demo Almanca ve İngilizce
+    taleplere kendi dilinde yanıt + TR özet; `7c714e8` ana sayfa açılış sahnesinde Fabrika B2B öne çıkarma.
+  - `657b833`: e-posta taslaklarına Fabrika B2B pitch, canlı demo bağlantısı ve öncelik; `3a6236a` ButikAI
+    kurumsal HTML + düz metin (multipart/alternative) e-posta şablonu (`backend/outreach.py`, compose env, test).
+  - `8cda296`: SOCIAL-AUTO-01 otonom Instagram editoryal kart üreticisi (458 satır `backend/social_auto.py`),
+    haftalık zamanlayıcı ve `/api/social/content-plan` bütçesi 12.000 → 60.000.
+  - `48769df`, `a8f8c4a`, `ddec9f3`, `d94d7ae`: Opus denetimi sonrası sosyal otomasyon düzeltmeleri (gömülü
+    Türkçe Figtree TTF, compose env, LRU rotasyon, IG DM DEMO hızlı yanıt, URL izin listesi, ICP keşif
+    ağırlığı, hızlı yanıt koruması, test imza düzeltmesi).
+  - Not: bu commit'ler 10 Aralık'ta yapıldı ancak PROGRESS/HANDOFF'a yazılmamıştı; kayıt 14 Aralık'ta
+    eklendi. `public-site` tarafı 8 Aralık'tan beri `7c714e8` ile canlıydı; 14 Aralık'taki `c2a6e36`
+    dağıtımı bu sürümü de içerir. `3a6236a` (mail şablonu) backend değişikliğidir; panel dağıtımı bu
+    kayıt sırasında ayrıca doğrulanmadı.
+
 - 14 Aralık 2026 (WorkBuddy): **Site ve teklif gücü — fiyat sayfası ve WhatsApp kanalı canlı.**
   Patron "bu benim özel projem, inceleyip geliştirelim" dedi. İncelemede üç kaçak çıktı: sitede hiç
   fiyat yok, WhatsApp hattı yayınlanmamış (`whatsappNumber: ""`), form üç zorunlu alanla sürtünme
@@ -779,3 +797,17 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     0 konsol hatası; test kayıtları sonra temizlendi (sayaç 0).
   - Açık: onay kutusunun kaldırılması KVKK açısından patronun hukuk görüşüne tabi (aydınlatma metni
     korundu); ölçüm panelde görselleştirilmiyor, yalnız JSON/script var.
+
+- 14 Aralık 2026 (WorkBuddy): **PRICING-03 — kilitli trafik raporu canlı; sosyal otomasyon ve Reels doğrulandı.**
+  - `/trafik?key=&gun=1|7|30`: dört KPI (görüntüleme, paket tıklaması, WhatsApp tıklaması, form), günlük
+    sütun grafik, en çok görünen sayfalar ve paket ilgisi. `src/proxy.ts` anahtarsız veya yanlış anahtarı
+    gerçek HTTP 404 yapar; metadata + X-Robots-Tag + robots.txt disallow ile indekslenmez. Rapor
+    `connection()` + Suspense ile her istekte canlı veriden üretilir (`◐ /trafik`).
+  - Doğrulama: tsc/eslint temiz, build 30/30; `tests/trafik-browser.mjs` canlıda 8/8 (anahtarsız 404,
+    yanlış 404, doğru 200, noindex, 4 KPI, grafik çubuğu 142px, 0 konsol, 0 taşma). `c161fe9` Oracle'a
+    kuruldu (healthy, restarts=0; önceki `84e131d` geri dönüş için duruyor). Test kayıtları temizlendi.
+  - Sosyal durum salt okunur doğrulandı: panel imajı `3a6236a`, worker'da `SOCIAL_AUTO_SCHEDULE_ENABLED=1`;
+    `social_posts` id 14 (IMAGE, SOCIAL-AUTO-01) 21 Ara 09:30 UTC'ye zamanlı; Reels 8/9/10 yayımlandı
+    (9, 11, 14 Ara), 12/13 16 ve 18 Ara'ya zamanlı, 11 iptal. Yani SOCIAL-AUTO-01 ve Reels zaten canlı;
+    TASKS satırları buna göre güncellendi.
+  - 10 Aralık'taki 11 commit (Fabrika B2B hattı, kurumsal mail şablonu, sosyal sertleştirme) PROGRESS'e işlendi.

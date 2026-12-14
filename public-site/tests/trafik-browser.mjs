@@ -40,6 +40,9 @@ try {
   const wrong = await page.goto(`${BASE}/trafik?key=yanlis`, { waitUntil: "domcontentloaded" });
   check(wrong?.status() === 404, `yanlış anahtar 404 (${wrong?.status()})`);
 
+  // Grafik çubuklarının çizildiğini doğrulamak için bir görüntüleme kaydı üret.
+  await page.request.post(`${BASE}/api/track`, { data: { t: "pv", p: "/__test" } });
+
   const errors = [];
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
