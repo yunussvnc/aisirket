@@ -30,6 +30,8 @@ from backend.security import hash_password, verify_password
 from backend.token_budget import daily_usage
 from backend.workflow import cancel_goal, create_goal, lock_operations, stop_running
 from backend.outreach_api import register as register_outreach
+from backend.partnership_api import register as register_partnership
+from backend.revenue_api import register as register_revenue
 from backend.pipeline_api import register as register_pipeline
 from backend.instagram_api import register as register_instagram
 from backend.whatsapp_api import register as register_whatsapp
@@ -213,6 +215,8 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
     register_workforce(app, get_db, current_user)
     register_site(app, get_db, current_user)
     register_outreach(app, get_db, current_user)
+    register_partnership(app, get_db, current_user)
+    register_revenue(app, get_db, current_user)
     register_pipeline(app, get_db, current_user)
     register_instagram(app, get_db, current_user)
     register_whatsapp(app, get_db, current_user)
@@ -474,7 +478,10 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
         except ValueError as error:
             raise HTTPException(400, str(error)) from None
         saved = save_proposal(
-            lead, ProposalInput(scope=str(doc["scope"]), price_kurus=int(doc["setup_kurus"])), db,
+            lead, ProposalInput(
+                scope=str(doc["scope"]), price_kurus=int(doc["setup_kurus"]),
+                monthly_kurus=int(doc["monthly_kurus"]),
+            ), db,
         )
         return {
             **saved,
@@ -497,7 +504,10 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
     def save_proposal(lead: Lead, payload: ProposalInput, db: Session) -> dict[str, object]:
         if lead.status in {"opted_out", "awaiting_approval"}:
             raise HTTPException(409, "Bu aday için yeni taslak oluşturulamaz")
-        proposal = Proposal(lead_id=lead.id, scope=payload.scope, price_kurus=payload.price_kurus)
+        proposal = Proposal(
+            lead_id=lead.id, scope=payload.scope, price_kurus=payload.price_kurus,
+            monthly_kurus=payload.monthly_kurus,
+        )
         db.add(proposal)
         lead.status = "awaiting_approval"
         db.flush()
@@ -865,6 +875,7 @@ class MockApproval(BaseModel):
 class ProposalInput(BaseModel):
     scope: str = Field(min_length=1, max_length=2000, pattern=r"\S")
     price_kurus: int = Field(gt=0, le=2_000_000_000, strict=True)
+    monthly_kurus: int = Field(default=0, ge=0, le=100_000_000, strict=True)
 
 
 class ProposalFromPlanInput(BaseModel):

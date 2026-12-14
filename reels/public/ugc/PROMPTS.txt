@@ -33,3 +33,45 @@ background with plants and reception shelves. Shot on iPhone front camera, reali
 texture, slight natural grain, soft sage blouse, authentic UGC creator aesthetic, documentary
 style. No text, no captions, no logos, no watermarks. 9:16 vertical composition with head and
 shoulders in upper-middle frame and some space below.
+
+================================================================================
+YENI NIC PROMPTLARI (14 Aralik 2026) — Gemini Nano Banana ile uretilecek
+Kaydedilecek dosya adlari: presenter-guzellik.jpg / presenter-pilates.jpg / presenter-dis.jpg
+Not: presenter-kuafor.jpg ve presenter-klinik.jpg zaten var; istersen yalnizca pilates uret.
+Cikti 9:16 dikey, 1024x1536 veya ustu. Metin/logo/filtre yok. Hepsi "ornek tanitim" simulasyonudur.
+================================================================================
+
+--- presenter-guzellik.jpg ---
+Candid vertical smartphone selfie-style photo of a friendly Turkish woman in her early 30s,
+a beauty salon owner, standing in a bright warm-toned beauty studio, holding a smartphone in
+one hand, looking straight into the camera mid-sentence with a natural enthusiastic talking
+expression. Background shows softly blurred treatment chairs, warm bulbs, mirrors and small
+plants. Shot on iPhone front camera, realistic skin texture, slight natural grain, casual
+cream blouse, authentic UGC creator aesthetic, documentary style. No text, no captions, no
+logos, no watermarks. 9:16 vertical composition with head and shoulders in upper-middle frame
+and some space below.
+
+--- presenter-pilates.jpg ---
+Candid vertical smartphone selfie-style photo of a friendly Turkish woman in her early 30s,
+a pilates studio front desk coordinator, standing in a bright minimal reformer pilates studio
+with soft daylight, holding a smartphone in one hand, looking into the camera mid-sentence with
+a calm warm natural talking expression. Background shows softly blurred reformer machines,
+plants and warm beige walls. Shot on iPhone front camera, realistic skin texture, slight natural
+grain, casual sage green top, authentic UGC creator aesthetic, documentary style. No text, no
+captions, no logos, no watermarks. 9:16 vertical composition with head and shoulders in
+upper-middle frame and some space below.
+
+--- presenter-dis.jpg ---
+Candid vertical smartphone selfie-style photo of a calm friendly Turkish woman in her early 30s,
+a dental clinic patient coordinator, standing at a bright modern minimalist dental clinic
+reception desk, holding a smartphone in one hand, looking into the camera mid-sentence with a
+warm reassuring natural talking expression. Soft daylight, clean warm beige and light sage
+interior, softly blurred background with plants, reception shelves and a hint of a treatment
+room. Shot on iPhone front camera, realistic skin texture, slight natural grain, soft beige
+blouse, authentic UGC creator aesthetic, documentary style. No text, no captions, no logos, no
+watermarks. 9:16 vertical composition with head and shoulders in upper-middle frame and some
+space below.
+
+Ortak negatif ifade (Gemini'de destekleniyorsa ekle):
+no text, no typography, no captions, no watermark, no logo, no distorted hands, no extra fingers,
+no distorted face, no cartoon look, no heavy beauty filter.

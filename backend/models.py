@@ -216,6 +216,7 @@ class Proposal(Base):
     lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
     scope: Mapped[str] = mapped_column(String(2000))
     price_kurus: Mapped[int]
+    monthly_kurus: Mapped[int] = mapped_column(default=0, server_default="0")
     status: Mapped[str] = mapped_column(String(24), default="awaiting_approval")
 
 
@@ -248,6 +249,7 @@ class FinanceEntry(Base):
     reference: Mapped[str] = mapped_column(String(120))
     amount_kurus: Mapped[int]
     kind: Mapped[str] = mapped_column(String(16))
+    proposal_id: Mapped[int | None] = mapped_column(ForeignKey("proposals.id"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

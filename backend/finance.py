@@ -51,6 +51,7 @@ def record_deposit(
         return {"id": existing.id, "kind": existing.kind, "idempotent": True}
     row = FinanceEntry(
         company_id=company_id, reference=reference, amount_kurus=expected, kind="payment",
+        proposal_id=proposal.id,
     )
     db.add(row)
     db.flush()

@@ -765,6 +765,22 @@
     return drawerDirty || Boolean(document.querySelector("dialog[open]")) || typing(drawer);
   };
 
+  // Patron çekmeceyle uğraşırken arka plan yoklaması DOM'u değiştirmemeli: sekme
+  // tıklaması, form doldurma veya kaydırma sırasında yeniden çizim tıklamayı düşürür
+  // (CI'da "element was detached from the DOM" hatası). Sekme düğmeleri odaklanınca
+  // ve çekmece gövdesine dokunulunca kısa bir süre, sekme sonrası da 1,5 sn koruma
+  // uygulanır. Force (kayıt sonrası kendi reload'u) bundan etkilenmez.
+  let drawerUntil = 0;
+  const drawerProtected = () => Date.now() < drawerUntil;
+  const protectDrawer = (ms = 2500) => { drawerUntil = Math.max(drawerUntil, Date.now() + ms); };
+  document.addEventListener("pointerdown", (event) => {
+    if (event.target.closest?.("#hq-drawer-body")) protectDrawer(4000);
+  }, true);
+  document.addEventListener("focusin", (event) => {
+    const tab = event.target.closest?.("#hq-drawer-body .tab, #hq-drawer-body button, #hq-drawer-body a, #hq-drawer-body summary");
+    if (tab) protectDrawer(1500);
+  }, true);
+
   function formRow(labelText, input, button) {
     const form = h("form", "wf-form");
     const label = h("label", "", labelText);
@@ -789,7 +805,7 @@
   async function openEmployee(id, tab = "profil", silent = false, force = false) {
     const employee = hq.org?.employees.find((row) => row.id === id);
     if (!employee) return;
-    if (silent && !force && drawerBusy()) return;
+    if (silent && !force && (drawerBusy() || drawerProtected())) return;
     const seq = ++drawerSeq;
     const focusKey = silent ? document.activeElement?.dataset?.key : null;
     if (!silent) {
