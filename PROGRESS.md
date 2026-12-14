@@ -811,3 +811,32 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     (9, 11, 14 Ara), 12/13 16 ve 18 Ara'ya zamanlı, 11 iptal. Yani SOCIAL-AUTO-01 ve Reels zaten canlı;
     TASKS satırları buna göre güncellendi.
   - 10 Aralık'taki 11 commit (Fabrika B2B hattı, kurumsal mail şablonu, sosyal sertleştirme) PROGRESS'e işlendi.
+
+- 14 Aralık 2026 (WorkBuddy): **SOCIAL-UGC-01 — UGC tarzı reklam üretimi ve otomatik Instagram yükleme (yerel kabul, `d65b1db`).**
+  Patron "buna update getirelim, güzel UGC reklamları olsun, sistem otomatik yüklesin" dedi.
+  - `reels/src/components/UgcTemplate.tsx` + `reels/src/data/ugcData.ts`: editoryal Reels'tan ayrı
+    "konuşan sunucu + telefon ekran kaydı" formatı; yapay zekâ ile üretilmiş 3 dikey sunucu görseli
+    (`reels/public/ugc/presenter-*.jpg`, el sallama/hafif el kamerası hareketi), blur arka plan,
+    büyük konuşma altyazısı, canlı demo ekranları ve ButikAI kapanış kartı. Sunucular gerçek
+    müşteri/çalışan değil; her karede "Örnek tanıtım · Yapay zekâ görseli ve seslendirmesi ·
+    Gerçek müşteri yorumu değildir" alt bilgisi var. Gemini Nano Banana için birebir promptlar
+    `reels/public/ugc/PROMPTS.txt` içinde (patronun isteği üzerine eklendi).
+  - `reels/scripts/generate_voiceover.py`: `UGC_SCRIPTS` ile 3 yeni `tr-TR-EmelNeural` senaryosu
+    (+8% hız, -16 LUFS, 5 segment/reklam); sesler sahne başlangıçlarına hizalı. Çıktılar
+    `reels/public/audio/ugc-*.mp3` (git dışı).
+  - 3 video `backend/media/ugc/ugc-{kafe,kuafor,klinik}.mp4` altına render edildi: 1080×1920,
+    30 fps, H.264 + AAC 192 kbps, 26.41 / 25.81 / 26.82 sn, 4.13 / 3.70 / 4.12 MB (`--crf=24`).
+  - `backend/social_auto.py`: UGC_REELS manifesti, MP4 doğrulama (`social.normalize_asset`),
+    editoryal kart ↔ UGC REELS dönüşümlü slot planlama, LRU rotasyon, 250 MB kotada karta fallback,
+    eksik dosyada karta fallback, içerik aynıysa `SocialAsset` satırını yeniden kullanma (tekilleştirme).
+    `SOCIAL_AUTO_UGC_ENABLED=0` ile UGC kapatılabilir; kart otomasyonu etkilenmez. `compose.yaml`
+    worker'a bu env'i ekledi (öntanımlı 1). `backend/Dockerfile` `backend/` klasörünü kopyaladığı
+    için videolar panel imajına dahil olur; yeni migration gerekmez.
+  - Kabul: `pytest tests/test_social_auto.py` 15/15, `ruff` (artifacts hariç) / `mypy backend` /
+    reels `eslint+tsc` temiz; `ffprobe` 3/3; 3 videonun 4 karelik sheet'inde altyazı kırpması/taşma
+    yok, alt bilgi 1:1 okunur; yasak terim 0. Tüm testler `TEST_DATABASE_URL` gerektirir; yerel
+    makinede Postgres/Docker yok (456 test geçti, 383'ü ortam eksikliğinden setup hatası), CI
+    Postgres servisiyle tam suite'i doğrular.
+  - `d65b1db` `origin/main`'e push edildi ve uzak SHA doğrulandı. Canlı dağıtım CI arm64 onayı
+    sonrası; mevcut 3'lü tampon (16/18/21 Aralık) bozulmadı, ilk UGC gönderisi ilk boş slotta
+    (yaklaşık 23 Aralık) planlanacak ve panelden iptal edilebilecek.
