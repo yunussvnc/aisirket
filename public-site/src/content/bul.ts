@@ -178,7 +178,7 @@ export const BUL_QUESTIONS: BulQuestion[] = [
 ];
 
 export const BUL_COPY = {
-  eyebrow: { tr: "İşinizi ölçün", en: "Measure your business" },
+  eyebrow: { tr: "Bana uygun demo", en: "Find my demo" },
   title: { tr: "Beş soruda sana uygun demoyu bulalım.", en: "Five questions to find the demo that fits." },
   lead: {
     tr: "Cevaplar yalnızca bu sayfada, tarayıcında değerlendirilir. Sunucuya gönderilmez, adres çubuğuna yazılmaz.",
@@ -211,10 +211,10 @@ export const BUL_COPY = {
   pricing: { tr: "Paketleri gör", en: "See the packages" },
   contact: { tr: "İletişim formu", en: "Contact form" },
   waPick: {
-    tr: "Merhaba, 'İşinizi ölçün' sayfasında şu demo bana uygun çıktı:",
-    en: "Hello, on your 'Measure your business' page this demo came out as a fit for me:",
+    tr: "Merhaba, 'Bana uygun demo' sayfasında şu demo bana uygun çıktı:",
+    en: "Hello, on your 'Find my demo' page this demo came out as a fit for me:",
   },
-  waAudit: { tr: "Denetim için yaz", en: "Write about the audit" },
+  waAudit: { tr: "Denetim için yaz", en: "Ask about the audit" },
   waTalk: { tr: "WhatsApp'tan yaz", en: "Write on WhatsApp" },
 };
 

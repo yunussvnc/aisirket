@@ -8,7 +8,7 @@ import type {
 
 const t = (tr: string, en: string): LocalizedText => ({ tr, en });
 
-const BRAND = "Pınar Fidan";
+const BRAND = "Fidanlık Örnek";
 
 function lead(status: LocalizedText, rows: [LocalizedText, LocalizedText][], note?: LocalizedText): LeadCardData {
   return {
@@ -190,7 +190,7 @@ export const reklamYonetimiDemo: ServiceDemoScenario = {
     t("Akışı çalıştırarak analiz, öneri ve onay adımlarını izleyin.", "Run the flow to watch analysis, recommendation and approval."),
   ),
   initialSummary: summary(
-    t("Simülasyon · Pınar Fidan", "Simulation · Pınar Fidan"),
+    t("Simülasyon · Fidanlık Örnek", "Simulation · Fidanlık Örnek"),
     t("Günlük reklam incelemesi hazır", "Daily ad review is ready"),
     t(
       "Ajan veriyi okuyacak, gözlem ve öneri çıkaracak, ardından onayınızı bekleyecek. Gösterilen sayılar gerçek bir müşteriye ait değildir.",

@@ -44,14 +44,14 @@ export function SektorlerClient() {
                     />
                     <span className="absolute inset-0 bg-gradient-to-t from-[#0d0b0a]/85 via-transparent to-[#0d0b0a]/20" />
                     <span className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3">
-                      <span className="font-display text-2xl leading-none font-semibold text-[var(--ink)]">{e.sectors[s.key]}</span>
+                      <h2 className="font-display text-2xl leading-none font-semibold text-[var(--ink)]">{e.sectors[s.key]}</h2>
                       <ArrowUpRight className="h-5 w-5 shrink-0 text-[var(--ink)]" aria-hidden="true" />
                     </span>
                     <span className="sr-only">{pick(P.openDemo, locale)}</span>
                   </a>
                   <div className="flex flex-1 flex-col gap-4 p-5">
                     <div>
-                      <h2 className="text-[11px] font-semibold tracking-[0.16em] text-[var(--ink-faint)] uppercase">{pick(P.needLabel, locale)}</h2>
+                      <p className="text-[11px] font-semibold tracking-[0.16em] text-[var(--ink-faint)] uppercase">{pick(P.needLabel, locale)}</p>
                       <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{pick(s.need, locale)}</p>
                     </div>
                     <div>

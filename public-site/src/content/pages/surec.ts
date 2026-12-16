@@ -10,7 +10,7 @@ export const SUREC_PAGE = {
   eyebrow: { tr: "Süreç", en: "Process" },
   title: { tr: "Dört adımda, ne olacağını baştan bilerek.", en: "Four steps, and you know what happens next." },
   lead: {
-    tr: "Sürecimizi sade tutuyoruz: önce işletmeni dinliyoruz, sonra tek sayfalık bir kapsam yazıyoruz, kuruyor, test ediyor ve bakımını üstleniyoruz. Aşağıda her adımın içinde ne olduğunu ve senden ne beklediğimizi görebilirsin.",
+    tr: "Sürecimizi sade tutuyoruz: önce işletmeni dinliyoruz, sonra tek sayfalık bir kapsam yazıyoruz; kurulumu yapıp denemelerini tamamlıyor, ardından bakımını da üstleniyoruz. Aşağıda her adımın içinde ne olduğunu ve senden ne beklediğimizi görebilirsin.",
     en: "We keep it simple: we listen first, write a one-page scope, build and test, then look after it. Below is what happens in each step and what we need from you.",
   },
   stepLabel: { tr: "Adım", en: "Step" },
@@ -23,8 +23,8 @@ export const SUREC_PAGE = {
   },
   osTitle: { tr: "Arka planda: AI Şirket OS", en: "Behind the scenes: AI Company OS" },
   osBody: {
-    tr: "Kendi işimizi de aynı sistemle yürütüyoruz: görev kuyruğu, rol verilmiş ajanlar ve patron onaylı akış. Ajanlar taslak hazırlar; dışarıya giden her mesaj, canlıya alınan her değişiklik ve ödeme gerektiren her adım bir insanın onayından geçer.",
-    en: "We run our own work on the same system: a task queue, role-based agents and an owner-approved flow. Agents prepare drafts; every outbound message, every live change and every paid step passes a human approval.",
+    tr: "Kendi işimizi de aynı sistemle yürütüyoruz: görev kuyruğu, rol verilmiş ajanlar ve patron onaylı akış. Varsayılan olarak ajanlar yalnızca taslak hazırlar; dışarıya giden mesaj, canlıya alınan değişiklik ve ödeme gerektiren adım bir insanın onayından geçer.",
+    en: "We run our own work on the same system: a task queue, role-based agents and an owner-approved flow. By default agents only prepare drafts; outbound messages, live changes and paid steps wait for a human approval.",
   },
   osLink: { tr: "AI Şirket OS'i inceleyin", en: "See AI Company OS" },
   pricingLink: { tr: "Paketleri ve ticari koşulları görün", en: "See packages and commercial terms" },
@@ -48,7 +48,7 @@ export interface ProcessStep {
 export const SUREC_STEPS: ProcessStep[] = [
   {
     id: "tanisma",
-    title: { tr: "Tanışma ve analiz", en: "Intro and analysis" },
+    title: { tr: "İlk görüşme ve ihtiyaç", en: "First call and needs" },
     summary: {
       tr: "İşletmeni, müşterilerinin sana nereden ulaştığını ve hangi işin en çok zaman yediğini anlıyoruz.",
       en: "We learn your business, where customers reach you from and which task eats the most time.",

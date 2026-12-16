@@ -47,8 +47,8 @@ const cards: BoardCard[] = [
   makeCard({
     id: "lead-dogu-yapi",
     stageId: "bulundu",
-    name: "Doğu Yapı Market",
-    city: t("Bursa · Nilüfer", "Bursa · Nilüfer"),
+    name: "Örnek Yapı Market",
+    city: t("Örnek şehir A", "Örnek şehir A"),
     source: t("Kaynak: herkese açık işletme rehberi", "Source: public business directory"),
     status: t("Aday bulundu", "Prospect found"),
     observation: t("Sitesi var, çevrim içi sipariş formu yok", "Has a site, no online order form"),
@@ -62,8 +62,8 @@ const cards: BoardCard[] = [
   makeCard({
     id: "lead-sefkat-optik",
     stageId: "bulundu",
-    name: "Şefkat Optik",
-    city: t("Ankara · Çankaya", "Ankara · Çankaya"),
+    name: "Örnek Optik",
+    city: t("Örnek şehir B", "Örnek şehir B"),
     source: t("Kaynak: harita listesi", "Source: map listing"),
     status: t("Aday bulundu", "Prospect found"),
     observation: t("Harita kaydında telefon var, web sitesi yok", "Phone listed on the map, no website"),
@@ -95,8 +95,8 @@ const cards: BoardCard[] = [
   makeCard({
     id: "lead-lale-cicek",
     stageId: "incelendi",
-    name: "Lale Çiçekçilik",
-    city: t("İzmir · Karşıyaka", "İzmir · Karşıyaka"),
+    name: "Örnek Çiçekçilik",
+    city: t("Örnek şehir C", "Örnek şehir C"),
     source: t("Kaynak: herkese açık işletme rehberi", "Source: public business directory"),
     status: t("Site incelendi", "Site reviewed"),
     observation: t(

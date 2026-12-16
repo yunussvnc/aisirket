@@ -151,19 +151,19 @@ const tr = {
       },
       ads: {
         title: "Reklam Yönetimi Ajanı",
-        desc: "Reklam sonuçlarını her gün analiz eden, bütçe ve kreatif önerisi çıkaran; değişiklik yapmadan önce onayınızı isteyen analiz ajanı.",
+        desc: "Günlük reklam sonuçlarını okur, bütçe ve görsel önerisi hazırlar; hesapta değişiklik yapmak için onayınızı bekler.",
       },
       content: {
-        title: "İçerik Üretim Sistemi",
-        desc: "Markanızın diliyle gönderi, kart ve kısa video taslakları hazırlayan; yayını onaya bağlayan içerik hattı.",
+        title: "İçerik Atölyesi",
+        desc: "Gönderi, kart ve kısa video taslaklarını markanızın tonunda hazırlar; hiçbirini siz onaylamadan yayına almaz.",
       },
       devagent: {
-        title: "Yazılım Ajanı",
-        desc: "Küçük yazılım işlerini ve düzeltmeleri taslak olarak hazırlayan, test eden ve insan incelemesine sunan geliştirme ajanı.",
+        title: "Yazılım Yardımcısı",
+        desc: "Küçük yazılım işlerini ayrı bir dalda taslaklar, testlerini çalıştırır ve bir geliştiricinin incelemesine bırakır.",
       },
       brand: {
-        title: "Marka Danışmanı Ajanı",
-        desc: "Konumlandırma, marka dili ve rakip karşılaştırması için yönetime öneri hazırlayan danışman ajan.",
+        title: "Marka Rehberi Ajanı",
+        desc: "Marka dilinizi ve konumunuzu mevcut yazılarınızdan okuyup tutarsızlıkları listeler, düzeltme önerilerini sahibine sunar.",
       },
       rnd: {
         title: "Ar-Ge Ajanı",
@@ -171,11 +171,11 @@ const tr = {
       },
       erp: {
         title: "ERP ve Operasyon Paneli",
-        desc: "Siparişleri, stokları ve görevleri tek panelde toplayan; yazarak komut verilen operasyon paneli.",
+        desc: "Sipariş, stok ve görevleri tek ekranda toplar; 'bugün hangi siparişler gecikti?' gibi bir cümleyle sorgulanır.",
       },
       team: {
-        title: "Ajan Ekibi",
-        desc: "Bir koordinatör ajanın altında satış, içerik ve araştırma ajanlarının birlikte çalıştığı ekip düzeni.",
+        title: "Ajan Takımı",
+        desc: "Satış, içerik ve araştırma ajanları bir koordinatörün dağıttığı işleri sırayla yapar; son kararı patron verir.",
       },
       web: {
         title: "Web Sitesi Geliştirme",
@@ -541,19 +541,19 @@ const en: Dictionary = {
       },
       ads: {
         title: "Ad Management Agent",
-        desc: "An analysis agent that reviews ad results daily, proposes budget and creative changes, and asks for your approval before any change.",
+        desc: "Reads the daily ad results, drafts budget and creative suggestions, and waits for your approval before anything changes in the account.",
       },
       content: {
-        title: "Content Production System",
-        desc: "A content pipeline that drafts posts, cards and short videos in your brand voice and keeps publishing behind your approval.",
+        title: "Content Studio",
+        desc: "Drafts posts, cards and short videos in your brand tone and never publishes any of them without your approval.",
       },
       devagent: {
-        title: "Software Agent",
-        desc: "A development agent that drafts small software tasks and fixes, tests them and hands them to human review.",
+        title: "Software Helper",
+        desc: "Drafts small software tasks on a separate branch, runs the tests and leaves the result for a developer to review.",
       },
       brand: {
-        title: "Brand Advisor Agent",
-        desc: "An advisor agent that prepares positioning, brand voice and competitor-comparison proposals for management.",
+        title: "Brand Guide Agent",
+        desc: "Reads your existing copy for brand voice and positioning, lists inconsistencies and hands the owner suggested fixes.",
       },
       rnd: {
         title: "R&D Agent",
@@ -561,11 +561,11 @@ const en: Dictionary = {
       },
       erp: {
         title: "ERP and Operations Panel",
-        desc: "An operations panel that gathers orders, stock and tasks in one place and takes commands in plain language.",
+        desc: "Gathers orders, stock and tasks on one screen and answers a plain sentence such as 'which orders are late today?'.",
       },
       team: {
-        title: "Agent Team",
-        desc: "A team where sales, content and research agents work together under one coordinator agent.",
+        title: "Agent Crew",
+        desc: "Sales, content and research agents take turns on the work a coordinator hands out; the owner makes the final call.",
       },
       web: {
         title: "Website Development",

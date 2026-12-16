@@ -155,7 +155,7 @@ export const yazilimAjaniDemo: ServiceDemoScenario = {
   pattern: "steps",
   brandName: BRAND,
   brandSector: { tr: "Kurgusal sevkiyat şirketi iç aracı", en: "Fictional shipping company internal tool" },
-  title: { tr: "Yazılım Ajanı", en: "Software Agent" },
+  title: { tr: "Yazılım Yardımcısı", en: "Software Helper" },
   shortDescription: {
     tr: "Küçük bir iş isteğini taslak değişikliğe, teste ve insan incelemesine taşıyan akışın simülasyonu. Kurgusal marka, gerçek koda dokunulmaz.",
     en: "A simulation of a flow that carries a small work request through a draft change, tests and human review. Fictional brand; no real code is touched.",

@@ -48,7 +48,7 @@ export const SSS_ITEMS: SssItem[] = [
   {
     q: { tr: "Hangi paketin bana uyduğunu nasıl anlarım?", en: "How do I know which package fits?" },
     a: {
-      tr: "Müşterinin sana en çok hangi kanaldan ulaştığına bakın: telefon ve arama için Vitrin, WhatsApp'tan randevu soruyorsa Randevu, birden çok kanaldan yazıyorsa Otomasyon. Emin değilsen 10 dakikalık görüşmede birlikte seçeriz; daha küçük paket yetiyorsa onu öneririz.",
+      tr: "Müşterinin sana en çok hangi kanaldan ulaştığına bak: telefon ve arama için Vitrin, WhatsApp'tan randevu soruyorsa Randevu, birden çok kanaldan yazıyorsa Otomasyon. Emin değilsen 10 dakikalık görüşmede birlikte seçeriz; daha küçük paket yetiyorsa onu öneririz.",
       en: "Look at the channel customers use most: phone calls suggest Showcase, WhatsApp booking questions suggest Appointments, several channels at once suggest Automation. If unsure, we choose together in a 10-minute call and recommend the smaller package when it is enough.",
     },
   },
@@ -97,7 +97,7 @@ export const SSS_ITEMS: SssItem[] = [
   {
     q: { tr: "Yapay zekâ benim adıma kendi başına mesaj atar mı?", en: "Does the AI send messages on my behalf by itself?" },
     a: {
-      tr: "Müşterinin sana yazdığı mesaja temsilci cevap verir ve bu cevapları panelden izlersin. Kendi iç işlerimizde ise ajanlar yalnızca taslak hazırlar; dışarıya giden mesaj, canlıya alma ve ödeme gerektiren her adım insan onayından geçer.",
+      tr: "Müşterinin sana yazdığı mesaja temsilci cevap verir ve bu cevapları panelden izlersin. Kendi iç işlerimizde ise ajanlar yalnızca taslak hazırlar; varsayılan ayarda dışarıya giden mesaj, canlıya alma ve ödeme gerektiren adımlar insan onayında bekler.",
       en: "The agent replies to messages customers send you, and you can watch those replies in the panel. In our own internal work, agents only prepare drafts; any outbound message, going live or paid step passes human approval.",
     },
   },

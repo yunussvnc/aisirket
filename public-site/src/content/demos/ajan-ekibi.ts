@@ -4,11 +4,11 @@ export const ajanEkibiDemo: ServiceDemoScenario = {
   slug: "ajan-ekibi",
   serviceKey: "team",
   pattern: "steps",
-  brandName: "Pınar Seramik",
+  brandName: "Çınar Seramik",
   brandSector: { tr: "El yapımı seramik stüdyosu", en: "Handmade ceramics studio" },
   title: {
-    tr: "AI Ajan Ekibi",
-    en: "AI Agent Team",
+    tr: "AI Ajan Takımı",
+    en: "AI Agent Crew",
   },
   shortDescription: {
     tr: "Bir koordinatör ajanın patronun hedefini alıp satış, içerik ve araştırma ajanlarına dağıttığı, dış dünyaya çıkan her adımda patron onayı beklediği çok ajanlı bir ekip simülasyonu. Marka kurgusaldır.",
@@ -81,8 +81,8 @@ export const ajanEkibiDemo: ServiceDemoScenario = {
     runLabel: { tr: "Ekibi çalıştır", en: "Run the team" },
     resetLabel: { tr: "Akışı sıfırla", en: "Reset run" },
     contextTitle: {
-      tr: "Ekip Kuralları · Pınar Seramik Ajanları",
-      en: "Team Rules · Pınar Seramik Agents",
+      tr: "Ekip Kuralları · Çınar Seramik Ajanları",
+      en: "Team Rules · Çınar Seramik Agents",
     },
     contextItems: [
       {

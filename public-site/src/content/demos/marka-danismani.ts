@@ -7,8 +7,8 @@ export const markaDanismaniDemo: ServiceDemoScenario = {
   brandName: "Kıvrım Çikolata",
   brandSector: { tr: "Butik çikolata atölyesi", en: "Boutique chocolate workshop" },
   title: {
-    tr: "Marka Danışmanı Ajanı",
-    en: "Brand Advisor Agent",
+    tr: "Marka Rehberi Ajanı",
+    en: "Brand Guide Agent",
   },
   shortDescription: {
     tr: "Bir işletmenin konumlandırma notunu okuyan, kendi verdiğiniz rakip notlarıyla karşılaştıran ve kaynağı belli bir marka dili önerisi çıkaran adım adım simülasyon. Kurgusal bir marka ile gösterilir.",
@@ -82,8 +82,8 @@ export const markaDanismaniDemo: ServiceDemoScenario = {
     runLabel: { tr: "Marka çalışmasını başlat", en: "Start brand study" },
     resetLabel: { tr: "Akışı sıfırla", en: "Reset run" },
     contextTitle: {
-      tr: "Çalışma Kuralları · Marka Danışmanı",
-      en: "Working Rules · Brand Advisor",
+      tr: "Çalışma Kuralları · Marka Rehberi",
+      en: "Working Rules · Brand Guide",
     },
     contextItems: [
       {

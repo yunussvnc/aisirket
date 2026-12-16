@@ -123,11 +123,11 @@ export const HOME_CTA = {
     en: "Which demo fits you? Let's find out in five questions.",
   },
   lead: {
-    tr: "Cevapların tarayıcından çıkmaz. Sonunda uygun örneği, nedenleriyle birlikte gösteririz.",
-    en: "Your answers never leave your browser. At the end we show the fitting sample, with reasons.",
+    tr: "Cevaplar tarayıcından çıkmaz. Sonunda, önerinin hangi cevaplardan geldiğini de görürsün.",
+    en: "Your answers never leave your browser. At the end you also see which answers led to the suggestion.",
   },
-  primary: { tr: "İşimi ölçmek istiyorum", en: "Measure my business" },
-  audit: { tr: "Denetim için yaz", en: "Write about the audit" },
+  primary: { tr: "Uygun demoyu bul", en: "Find my demo" },
+  audit: { tr: "Denetim için yaz", en: "Ask about the audit" },
   auditNote: { tr: "AI Hazırlık Denetimi", en: "AI Readiness Audit" },
   vat: { tr: "KDV hariç, 30 dakika", en: "excl. VAT, 30 minutes" },
   waMessage: {

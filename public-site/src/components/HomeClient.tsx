@@ -6,7 +6,7 @@ import { ArrowRight, Pause, Play, ShieldCheck } from "lucide-react";
 import { ALL_SCENES, CHAPTER_SCENES, SHOWCASE, type SectorKey } from "@/config/scenes";
 import credits from "@/config/scene-credits.json";
 import { AUDIT_OFFER, formatTry, pick as pickText } from "@/config/pricing";
-import { FEATURED_KEYS, HOME_BUILD, HOME_CTA, HOME_PROOF, HOME_STEPS, HOME_STEPS_META, OS_ROLES } from "@/content/home-sections";
+import { FEATURED_KEYS, HOME_BUILD, HOME_CTA, HOME_PROOF, OS_ROLES } from "@/content/home-sections";
 import { KEY_TO_SLUG, type ServiceKey } from "@/content/service-catalog";
 import { useLanguage } from "@/i18n/language-context";
 import { CineStage } from "./CineStage";
@@ -368,18 +368,6 @@ export function HomeClient() {
             <ContactForm />
           </div>
         </div>
-        <p className="mt-14 text-[11px] leading-relaxed text-[var(--ink-faint)]">
-          {h.credits}:{" "}
-          {usedCredits.map((c, i) => (
-            <span key={c.file}>
-              {i > 0 && " · "}
-              <a href={c.source} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-                {c.photographer}
-              </a>
-            </span>
-          ))}{" "}
-          (Pexels)
-        </p>
       </Chapter>
 
       {/* After the cinematic story: plain sections on a solid ground, so they never fight the stage */}
@@ -467,22 +455,6 @@ export function HomeClient() {
           </div>
         </section>
 
-        {/* Four-step summary */}
-        <section aria-labelledby="home-steps" className="mx-auto max-w-6xl px-5 py-20 sm:px-10 sm:py-24 lg:px-16">
-          <p className={eyebrowCls.replace("rise ", "")}>{pickText(HOME_STEPS_META.eyebrow, locale)}</p>
-          <h2 id="home-steps" className={`${h2Cls} max-w-3xl`}>
-            {pickText(HOME_STEPS_META.title, locale)}
-          </h2>
-          <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {HOME_STEPS.map((step, i) => (
-              <li key={step.title.tr} className="border-t border-white/15 pt-5">
-                <span className="font-serif text-3xl text-[var(--accent)]">0{i + 1}</span>
-                <h3 className="mt-2 text-lg font-semibold text-[var(--ink)]">{pickText(step.title, locale)}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">{pickText(step.desc, locale)}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
 
         {/* Strong CTA */}
         <section aria-labelledby="home-cta" className="px-5 pb-24 sm:px-10 lg:px-16">
@@ -510,6 +482,20 @@ export function HomeClient() {
             </p>
           </div>
         </section>
+        <div className="mx-auto max-w-6xl px-5 pb-12 sm:px-10 lg:px-16">
+          <p className="text-[11px] leading-relaxed text-[var(--ink-faint)]">
+            {h.credits}:{" "}
+            {usedCredits.map((c, i) => (
+              <span key={c.file}>
+                {i > 0 && " · "}
+                <a href={c.source} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                  {c.photographer}
+                </a>
+              </span>
+            ))}{" "}
+            (Pexels)
+          </p>
+        </div>
       </div>
     </div>
   );
