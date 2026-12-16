@@ -68,9 +68,10 @@ export function ScenarioPicker({
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={240}
-          disabled={disabled}
+          readOnly={disabled}
+          aria-busy={disabled}
           placeholder={placeholder}
-          className="min-h-11 flex-1 rounded-xl border border-white/15 bg-[#0e0b09] px-3.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
+          className="min-h-11 flex-1 rounded-xl border border-white/15 bg-[#0e0b09] px-3.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:outline-none read-only:opacity-60"
         />
         <button
           type="submit"

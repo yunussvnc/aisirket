@@ -68,8 +68,8 @@ export const erpPanelDemo: ServiceDemoScenario = {
     channelLabel: { tr: "Operasyon Paneli Simülasyonu", en: "Operations Panel Simulation" },
     assistantName: { tr: "Operasyon Asistanı", en: "Operations Assistant" },
     inputPlaceholder: {
-      tr: "Örn: bugünkü siparişleri göster, kritik stok var mı…",
-      en: "E.g. show today's orders, is any stock critical…",
+      tr: "Örn: bugünkü siparişler",
+      en: "E.g. today's orders",
     },
     initialMessages: [
       {

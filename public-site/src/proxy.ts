@@ -21,7 +21,11 @@ export function proxy(request: NextRequest) {
   }
 
   const rest = pathname.replace(/^\/hizmetler\/?/, "").replace(/\/$/, "");
-  if (!rest || !KNOWN_SLUGS.has(rest)) {
+  if (!rest) {
+    // Bare /hizmetler has no index page of its own: send visitors to the services overview.
+    return NextResponse.redirect(new URL("/services", request.url), 308);
+  }
+  if (!KNOWN_SLUGS.has(rest)) {
     return NextResponse.rewrite(new URL("/_not-found", request.url), {
       status: 404,
     });

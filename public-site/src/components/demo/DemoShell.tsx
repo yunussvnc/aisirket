@@ -55,6 +55,32 @@ const UI_COPY = {
   },
 } as const;
 
+
+/** Folds case and diacritics so "SIPARIS", "sipariş" and "SİPARİŞ" all match the same keyword. */
+function normalizeForMatch(value: string): string {
+  return value
+    .replace(/İ/g, "i")
+    .replace(/I/g, "i")
+    .replace(/ı/g, "i")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ß/g, "ss");
+}
+
+/** Multi-word keywords match as phrases; single words match from a word start (handles Turkish suffixes, avoids "late" in "plate"). */
+function keywordMatches(text: string, keyword: string): boolean {
+  if (!keyword) return false;
+  if (keyword.includes(" ")) return text.includes(keyword);
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(keyword, from);
+    if (at === -1) return false;
+    if (at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1])) return true;
+    from = at + 1;
+  }
+}
+
 export function DemoShell({ scenario }: DemoShellProps) {
   const { locale } = useLanguage();
   const ui = UI_COPY[locale];
@@ -133,9 +159,9 @@ export function DemoShell({ scenario }: DemoShellProps) {
 
   function handleSendFreeText(rawText: string) {
     if (!scenario.chat) return;
-    const lower = rawText.toLocaleLowerCase("tr-TR");
+    const lower = normalizeForMatch(rawText);
     const matched = scenario.chat.keywordRules.find((rule) =>
-      rule.keywords.some((kw) => lower.includes(kw.toLocaleLowerCase("tr-TR")))
+      rule.keywords.some((kw) => keywordMatches(lower, normalizeForMatch(kw)))
     );
     const userMsg: ChatMessage = {
       id: nextId("usr"),

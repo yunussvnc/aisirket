@@ -56,7 +56,7 @@ export function ChatThread({
             className={`flex flex-col gap-2 ${isCustomer ? "items-end" : "items-start"}`}
           >
             <div
-              className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+              className={`min-w-0 max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                 isCustomer
                   ? "rounded-br-sm bg-[var(--ink)] text-[var(--deep)]"
                   : mode === "transcript"
@@ -64,7 +64,7 @@ export function ChatThread({
                     : "rounded-bl-sm border border-white/10 bg-[#1d1714] text-[var(--ink)]"
               }`}
             >
-              <p className="whitespace-pre-line">{msg.text[locale]}</p>
+              <p className="whitespace-pre-line break-words [overflow-wrap:anywhere]">{msg.text[locale]}</p>
               {msg.time && (
                 <span
                   className={`mt-1 block text-right font-mono text-[10px] ${

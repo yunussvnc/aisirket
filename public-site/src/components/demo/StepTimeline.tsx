@@ -27,6 +27,7 @@ export function StepTimeline({
   const [completedCount, setCompletedCount] = useState(0);
   const [running, setRunning] = useState(false);
   const timersRef = useRef<number[]>([]);
+  const runRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     return () => {
@@ -40,6 +41,7 @@ export function StepTimeline({
   }
 
   function handleRun() {
+    if (running) return;
     clearTimers();
     setCompletedCount(0);
     setRunning(true);
@@ -77,6 +79,7 @@ export function StepTimeline({
     setRunning(false);
     setCompletedCount(0);
     onResetAll?.();
+    window.setTimeout(() => runRef.current?.focus(), 0);
   }
 
   const resetText =
@@ -106,13 +109,14 @@ export function StepTimeline({
         <button
           type="button"
           onClick={handleRun}
-          disabled={running}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--ink)] px-5 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white disabled:opacity-55"
+          ref={runRef}
+          aria-disabled={running}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--ink)] px-5 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white aria-disabled:cursor-not-allowed aria-disabled:opacity-55"
         >
           <Play className="h-4 w-4" aria-hidden="true" />
           <span>{config.runLabel[locale]}</span>
         </button>
-        {completedCount > 0 && (
+        {(running || completedCount > 0) && (
           <button
             type="button"
             onClick={handleReset}
