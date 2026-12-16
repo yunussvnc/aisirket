@@ -97,6 +97,21 @@ export function HomeClient() {
   const [sceneFile, setSceneFile] = useState<string>(CHAPTER_SCENES.hero.file);
   const [picked, setPicked] = useState(0);
   const [isAutoplay, setIsAutoplay] = useState(true);
+  // Once the plain sections start, the fixed cinematic chrome (frame, chapter rail) steps aside.
+  const [inPlain, setInPlain] = useState(false);
+
+  useEffect(() => {
+    const el = document.getElementById("home-plain");
+    if (!el) return;
+    const check = () => setInPlain(el.getBoundingClientRect().top < window.innerHeight * 0.6);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
 
   const handleChapter = useCallback((i: number) => setChapter(i), []);
   const handleScene = useCallback((f: string) => setSceneFile(f), []);
@@ -133,7 +148,7 @@ export function HomeClient() {
     <div className="relative z-10 -mt-16">
       <CineStage onChapter={handleChapter} onScene={handleScene} />
 
-      <div className="frame" aria-hidden="true">
+      <div className="frame" aria-hidden="true" style={{ opacity: inPlain ? 0 : undefined, transition: "opacity 0.3s" }}>
         <div className="frame-read" />
       </div>
       <p className="caption" data-testid="caption" style={{ opacity: chapter <= SHOWCASE_CHAPTER ? 1 : 0 }}>
@@ -142,7 +157,11 @@ export function HomeClient() {
           {h.sceneLabel} · <b>{h.showcase.sectors[sector]}</b> · {h.transitions[scene.transition]}
         </span>
       </p>
-      <nav className="chapter-index" aria-label={t.nav.menu}>
+      <nav
+        className="chapter-index"
+        aria-label={t.nav.menu}
+        style={{ opacity: inPlain ? 0 : undefined, pointerEvents: inPlain ? "none" : undefined, transition: "opacity 0.3s" }}
+      >
         {h.chapters.map((label, i) => (
           <button
             key={CHAPTER_IDS[i]}
@@ -371,7 +390,7 @@ export function HomeClient() {
       </Chapter>
 
       {/* After the cinematic story: plain sections on a solid ground, so they never fight the stage */}
-      <div className="relative bg-[var(--deep)]">
+      <div id="home-plain" className="relative bg-[var(--deep)]">
         {/* What we can build */}
         <section aria-labelledby="home-build" className="mx-auto max-w-6xl px-5 py-20 sm:px-10 sm:py-24 lg:px-16">
           <p className={eyebrowCls.replace("rise ", "")}>{pickText(HOME_BUILD.eyebrow, locale)}</p>
