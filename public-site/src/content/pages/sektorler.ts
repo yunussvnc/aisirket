@@ -125,4 +125,12 @@ export const SERVICE_LABELS: Record<ServiceDemoSlug, LocalizedText> = {
   "ai-ajanlar": { tr: "AI ajanlar", en: "AI agents" },
   "cagri-merkezi": { tr: "Çağrı merkezi", en: "Call centre" },
   "fabrika-b2b": { tr: "Fabrika B2B", en: "Factory B2B" },
+  "musteri-bulma": { tr: "Müşteri bulma", en: "Lead finding" },
+  "reklam-yonetimi": { tr: "Reklam yönetimi", en: "Ad management" },
+  "icerik-uretimi": { tr: "İçerik üretimi", en: "Content production" },
+  "yazilim-ajani": { tr: "Yazılım ajanı", en: "Software agent" },
+  "marka-danismani": { tr: "Marka danışmanı", en: "Brand advisor" },
+  "ar-ge": { tr: "Ar-Ge", en: "R&D" },
+  "erp-panel": { tr: "ERP paneli", en: "ERP panel" },
+  "ajan-ekibi": { tr: "Ajan ekibi", en: "Agent team" },
 };

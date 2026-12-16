@@ -11,6 +11,7 @@ const ROUTES = [
   "/surec",
   "/sss",
   "/sektorler",
+  "/bul",
   "/ornekler",
   "/ai-company-os",
   "/contact",
