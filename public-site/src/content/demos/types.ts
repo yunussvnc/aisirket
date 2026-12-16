@@ -78,6 +78,8 @@ export interface ChatMessage {
   text: LocalizedText;
   time?: string;
   handoff?: HandoffCardData;
+  /** Yapay zekâ ile üretilmiş cevap (arayüzde etiketlenir). */
+  ai?: boolean;
 }
 
 export interface ChatPreset {

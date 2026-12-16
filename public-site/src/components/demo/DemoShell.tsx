@@ -25,6 +25,8 @@ interface DemoShellProps {
 const UI_COPY = {
   tr: {
     notice: "Örnek simülasyondur; gerçek mesaj gönderilmez.",
+    aiNotice:
+      "Hazır sorular dışında yazdıklarınıza yapay zekâ kurgusal bilgilerle cevap verebilir. Yazdığınız metin cevap üretmek için yapay zekâ sağlayıcısına iletilir; lütfen kişisel bilgi yazmayın.",
     back: "Tüm hizmetler",
     benefitsTitle: "Bu çözüm ne kazandırır?",
     leadEyebrow: "Canlı oluşan kayıt",
@@ -43,6 +45,8 @@ const UI_COPY = {
   },
   en: {
     notice: "Sample simulation; no real messages are sent.",
+    aiNotice:
+      "Outside the sample prompts, an AI model may answer what you type using fictional information. Your text is sent to an AI provider to produce the reply; please do not enter personal data.",
     back: "All services",
     benefitsTitle: "What this brings to your business",
     leadEyebrow: "Live record",
@@ -102,6 +106,8 @@ export function DemoShell({ scenario }: DemoShellProps) {
     () => scenario.initialSummary
   );
   const [usedPresetIds, setUsedPresetIds] = useState<string[]>([]);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const aiGenRef = useRef(0);
   const seqRef = useRef(1);
   const timersRef = useRef<number[]>([]);
 
@@ -110,6 +116,21 @@ export function DemoShell({ scenario }: DemoShellProps) {
       timersRef.current.forEach((id) => window.clearTimeout(id));
     };
   }, []);
+
+  // Sunucuda yapay zekâ cevabı açıksa (DEMO_AI_ENABLED) serbest yazıya model cevap verir.
+  useEffect(() => {
+    if (scenario.pattern !== "chat") return;
+    let cancelled = false;
+    fetch("/api/demo-chat", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { enabled?: boolean } | null) => {
+        if (!cancelled) setAiEnabled(Boolean(d?.enabled));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [scenario.pattern]);
 
   function clearTimers() {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -196,22 +217,62 @@ export function DemoShell({ scenario }: DemoShellProps) {
       .map((p) => `«${p.label[locale]}»`);
     const hint =
       picks.length > 0 ? `${ui.fallbackTry} ${picks.join(locale === "tr" ? " veya " : " or ")}.` : "";
-    const text =
-      custom.length > 60
-        ? custom
-        : `${ui.fallbackIntro} ${hint}`.trim();
+    const fallbackText =
+      custom.length > 60 ? custom : `${ui.fallbackIntro} ${hint}`.trim();
+    const fallbackMsg = (): ChatMessage => ({
+      id: nextId("fb"),
+      sender: "assistant",
+      text: { tr: fallbackText, en: fallbackText },
+    });
 
-    queueReplies(userMsg, [
-      {
-        id: nextId("fb"),
-        sender: "assistant",
-        text: { tr: text, en: text },
-      },
-    ]);
+    if (!aiEnabled) {
+      queueReplies(userMsg, [fallbackMsg()]);
+      return;
+    }
+
+    // Yapay zekâ cevabı: geçmişten son birkaç konuşma + yeni mesaj gönderilir.
+    clearTimers();
+    const gen = ++aiGenRef.current;
+    const history = messages
+      .filter((m) => m.sender !== "system")
+      .slice(-6)
+      .map((m) => ({
+        role: m.sender === "customer" ? ("user" as const) : ("assistant" as const),
+        text: m.text[locale].slice(0, 700),
+      }));
+    while (history.length > 0 && history[0].role !== "user") history.shift();
+    const turns = [...history, { role: "user" as const, text: rawText }];
+    setMessages((prev) => [...prev, userMsg]);
+    setIsTyping(true);
+    fetch("/api/demo-chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ slug: scenario.slug, locale, turns }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { ok?: boolean; reply?: string } | null) => {
+        if (aiGenRef.current !== gen) return;
+        setIsTyping(false);
+        if (d?.ok && d.reply) {
+          const reply = d.reply;
+          setMessages((prev) => [
+            ...prev,
+            { id: nextId("ai"), sender: "assistant", ai: true, text: { tr: reply, en: reply } },
+          ]);
+        } else {
+          setMessages((prev) => [...prev, fallbackMsg()]);
+        }
+      })
+      .catch(() => {
+        if (aiGenRef.current !== gen) return;
+        setIsTyping(false);
+        setMessages((prev) => [...prev, fallbackMsg()]);
+      });
   }
 
   function handleResetChat() {
     clearTimers();
+    aiGenRef.current += 1;
     setIsTyping(false);
     setMessages(scenario.chat?.initialMessages ?? []);
     setUsedPresetIds([]);
@@ -226,7 +287,10 @@ export function DemoShell({ scenario }: DemoShellProps) {
         className="mb-8 flex items-center gap-2.5 rounded-2xl border border-[var(--accent)]/30 bg-[#191310] px-4 py-3 text-xs text-[var(--ink-soft)] sm:text-sm"
       >
         <Info className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
-        <span>{ui.notice}</span>
+        <span>
+          {ui.notice}
+          {aiEnabled ? ` ${ui.aiNotice}` : ""}
+        </span>
       </div>
 
       <Link

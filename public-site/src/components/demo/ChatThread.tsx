@@ -65,6 +65,11 @@ export function ChatThread({
               }`}
             >
               <p className="whitespace-pre-line break-words [overflow-wrap:anywhere]">{msg.text[locale]}</p>
+              {msg.ai && (
+                <span className="mt-1 block font-mono text-[10px] tracking-[0.08em] text-[var(--accent)] uppercase">
+                  {locale === "tr" ? "Yapay zekâ cevabı · kurgusal demo" : "AI reply · fictional demo"}
+                </span>
+              )}
               {msg.time && (
                 <span
                   className={`mt-1 block text-right font-mono text-[10px] ${

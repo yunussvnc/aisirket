@@ -23,6 +23,10 @@ services:
       REVIEW_GEMINI_FALLBACK_MODEL: ${REVIEW_GEMINI_FALLBACK_MODEL:-gemini-3.1-flash-lite}
       REVIEW_DAILY_LIMIT_PER_IP: ${REVIEW_DAILY_LIMIT_PER_IP:-30}
       REVIEW_DAILY_LIMIT_GLOBAL: ${REVIEW_DAILY_LIMIT_GLOBAL:-300}
+      # Demo sohbetlerinde serbest yazıya yapay zekâ cevabı. Varsayılan KAPALI; patron onayıyla release.env'de true yapılır.
+      DEMO_AI_ENABLED: ${DEMO_AI_ENABLED:-false}
+      DEMO_AI_DAILY_LIMIT_PER_IP: ${DEMO_AI_DAILY_LIMIT_PER_IP:-15}
+      DEMO_AI_DAILY_LIMIT_GLOBAL: ${DEMO_AI_DAILY_LIMIT_GLOBAL:-150}
     volumes:
       - metrics:/app/data
     ports:
