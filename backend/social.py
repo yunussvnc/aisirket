@@ -48,7 +48,8 @@ def normalize_asset(data: bytes, mime: str) -> tuple[bytes, str]:
                 ):
                     raise SocialError("invalid_image")
                 image = ImageOps.exif_transpose(source).convert("RGB")
-                if image.width < 320 or not 0.8 <= image.width / image.height <= 1.91:
+                # Akış görselleri 4:5 (0.8) ile 1.91:1 arası; hikâyeler 9:16 (0.5625) olabilir.
+                if image.width < 320 or not 0.5 <= image.width / image.height <= 1.91:
                     raise SocialError("image_ratio")
                 image.thumbnail((1440, 1920))
                 out = io.BytesIO()
@@ -186,18 +187,24 @@ def publish_step(
             asset.public_until = now + timedelta(hours=48)
             post.status = "creating"
             action, path = "POST", config.account_id + "/media"
-            data: dict[str, object] = {
-                "caption": post.caption,
-                "is_ai_generated": post.ai_generated,
-            }
-            if post.media_type == "REELS":
-                data.update(
-                    media_type="REELS",
-                    video_url=f"{origin}/public/social-media/{asset.token}",
-                    share_to_feed=True,
-                )
+            media_url = f"{origin}/public/social-media/{asset.token}"
+            if post.media_type == "STORIES":
+                # Instagram hikâyeleri altyazı kabul etmez; metin görselin içine bindirilmiştir.
+                data: dict[str, object] = {"media_type": "STORIES", "image_url": media_url}
+            elif post.media_type == "REELS":
+                data = {
+                    "caption": post.caption,
+                    "is_ai_generated": post.ai_generated,
+                    "media_type": "REELS",
+                    "video_url": media_url,
+                    "share_to_feed": True,
+                }
             else:
-                data["image_url"] = f"{origin}/public/social-media/{asset.token}"
+                data = {
+                    "caption": post.caption,
+                    "is_ai_generated": post.ai_generated,
+                    "image_url": media_url,
+                }
         elif old_state == "processing":
             if post.checked_at and now - post.checked_at < timedelta(seconds=60):
                 return "processing"

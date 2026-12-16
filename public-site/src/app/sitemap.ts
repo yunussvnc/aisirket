@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { EXAMPLES_SHOWCASE } from "@/config/scenes";
 import { siteConfig } from "@/config/site";
 import { SERVICE_DEMO_SLUGS } from "@/content/demos/types";
@@ -8,6 +10,7 @@ const ROUTES = [
   "/about",
   "/services",
   "/fiyatlar",
+  "/yorum-asistani",
   "/ornekler",
   "/ai-company-os",
   "/contact",
@@ -15,6 +18,26 @@ const ROUTES = [
   "/terms-of-service",
   "/data-deletion",
 ] as const;
+
+/** Yorum Asistanı SEO sayfaları build sırasında scripts/generate-seo.js ile üretilir. */
+function reviewSeoEntries(): MetadataRoute.Sitemap {
+  try {
+    const file = path.join(process.cwd(), "public", "seo", "yorum-asistani", "index.json");
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as {
+      pages?: { url?: string }[];
+    };
+    return (parsed.pages ?? [])
+      .filter((page): page is { url: string } => typeof page.url === "string")
+      .map((page) => ({
+        url: page.url,
+        lastModified: siteConfig.legalLastUpdated,
+        changeFrequency: "monthly" as const,
+        priority: 0.6,
+      }));
+  } catch {
+    return [];
+  }
+}
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseEntries: MetadataRoute.Sitemap = ROUTES.map((route) => ({
@@ -24,7 +47,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority:
       route === ""
         ? 1
-        : route === "/ai-company-os" || route === "/services" || route === "/ornekler" || route === "/fiyatlar"
+        : route === "/ai-company-os" ||
+            route === "/services" ||
+            route === "/ornekler" ||
+            route === "/fiyatlar" ||
+            route === "/yorum-asistani"
           ? 0.9
           : 0.7,
   }));
@@ -43,5 +70,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
-  return [...baseEntries, ...sectorEntries, ...demoEntries];
+  return [...baseEntries, ...sectorEntries, ...demoEntries, ...reviewSeoEntries()];
 }

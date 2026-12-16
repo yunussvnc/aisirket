@@ -9,6 +9,15 @@ sırayla, `backend/media/ugc/` altındaki hazır UGC tarzı Reels videoları da
 `video/mp4` varlığı olarak yüklenip `REELS` gönderisi olarak zamanlanır. Video
 yoksa veya kota yetmezse o slot editoryal karta düşer. Yayın zamanı gelince mevcut
 `social.publish_due` yayımlar. UGC görselleri simülasyondur, müşteri yorumu değildir.
+
+`top_up_stories` ayrıca her gün 11:30 ve 20:00 (Europe/Istanbul) için 1080×1920
+`STORIES` gönderileri hazırlar; bunlar da `approved_at` ile doğrudan onaylı yazılır
+ve patron onayı beklenmeden `social.publish_due` tarafından yayımlanır.
+
+Kart ve hikâye arka planları, sunucuda Gemini görsel anahtarı varsa
+`backend.image_gen` ile üretilir (`SOCIAL_AUTO_AI_IMAGES=1`, öntanımlı); anahtar
+yoksa veya üretim başarısız olursa mevcut Pillow tasarımına düşülür. Metin her
+zaman Pillow ile bindirilir; modelden yazı istenmez.
 """
 
 from __future__ import annotations
@@ -21,12 +30,12 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
 from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from backend import instagram, social
+from backend import image_gen, instagram, social
 from backend.models import SocialAsset, SocialPost
 from backend.workflow import lock_operations
 
@@ -239,6 +248,172 @@ TEMPLATES: tuple[AutoPostTemplate, ...] = (
 
 UGC_DIR = Path(__file__).resolve().parent / "media" / "ugc"
 UGC_ENABLED_ENV = "SOCIAL_AUTO_UGC_ENABLED"
+AI_IMAGES_ENV = "SOCIAL_AUTO_AI_IMAGES"
+
+# Şablon anahtarı -> Gemini görsel istemi. Metin, logo, insan yüzü ve marka adı istenmez;
+# başlık ve CTA her zaman Pillow ile bindirilir. Anahtar yoksa mevcut Pillow kartı kullanılır.
+IMAGE_PROMPTS: dict[str, str] = {
+    "vitrin-genel": (
+        "Warm editorial photograph of a small boutique shop interior at golden hour, wooden shelves, "
+        "soft apricot and terracotta light, shallow depth of field, calm premium atmosphere. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no signage, no watermark."
+    ),
+    "dis-klinigi": (
+        "Warm editorial photograph of a calm modern dental clinic reception, soft natural window light, "
+        "light wood and cream tones, one green plant, clean minimal interior. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no signage, no watermark."
+    ),
+    "kuafor-guzellik": (
+        "Warm editorial photograph of an elegant hair and beauty salon interior, soft apricot light, "
+        "rounded mirrors and wooden details, one styling chair, calm luxurious mood. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no signage, no watermark."
+    ),
+    "kafe-restoran": (
+        "Warm editorial photograph of a cozy cafe table with a latte and a small pastry, morning window light, "
+        "terracotta and wood tones, shallow depth of field. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no signage, no watermark."
+    ),
+    "pilates-studyo": (
+        "Warm editorial photograph of a calm boutique pilates studio, reformer equipment, soft natural light, "
+        "beige and wood interior, a few plants. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no signage, no watermark."
+    ),
+    "veteriner-klinigi": (
+        "Warm editorial photograph of a gentle veterinary clinic waiting corner, soft daylight, light wood, "
+        "a sleepy cat resting on a cushion, clean calm interior. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no signage, no watermark."
+    ),
+    "genel-klinik": (
+        "Warm editorial photograph of a calm modern medical clinic corridor, soft daylight, light wood and "
+        "cream walls, one green plant, minimal clean interior. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no signage, no watermark."
+    ),
+    "whatsapp-temsilci": (
+        "Warm editorial still life of a smartphone lying on a wooden desk next to a coffee cup and a small "
+        "notebook, soft window light, shallow depth of field, blank dark screen. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no watermark."
+    ),
+    "butik-otel": (
+        "Warm editorial photograph of a boutique hotel room at dusk, linen bed, warm bedside lamp, "
+        "wooden details, soft inviting atmosphere. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no signage, no watermark."
+    ),
+    "mimarlik-ofisi": (
+        "Warm editorial photograph of an architect's desk with material samples, tracing paper, a small scale "
+        "model and pencils, soft daylight, terracotta and charcoal tones. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no watermark."
+    ),
+    "instagram-dm": (
+        "Warm editorial still life of a smartphone on a cafe table, soft morning light, blurred warm "
+        "background, blank dark screen. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no faces, no text, no letters, no logos, no watermark."
+    ),
+    "randevu-otomasyonu": (
+        "Warm editorial photograph of a minimal wall calendar and an open notebook with a pen on a wooden "
+        "desk, soft daylight, calm organized mood. "
+        "Vertical composition with empty darker space in the upper third for text overlay. "
+        "No people, no text, no letters, no logos, no watermark."
+    ),
+}
+
+STORY_W, STORY_H = 1080, 1920
+# (saat, dakika) — Europe/Istanbul; her gün iki hikâye
+STORY_SLOTS: tuple[tuple[int, int], ...] = ((11, 30), (20, 0))
+DEFAULT_STORY_BUFFER = 2
+
+
+@dataclass(frozen=True)
+class StoryTemplate:
+    key: str
+    kicker: str
+    headline: str
+    subline: str
+    caption: str
+    image_prompt: str
+
+
+STORY_TEMPLATES: tuple[StoryTemplate, ...] = (
+    StoryTemplate(
+        key="story-vitrin",
+        kicker="BUTİKAI",
+        headline="Dijital vitrininiz 7/24 açık olsun.",
+        subline="Mobil uyumlu site ve WhatsApp talep akışı tek yerde.",
+        caption="Dijital vitrininiz 7/24 açık olsun. butikai.online — DM'den DEMO yazın.",
+        image_prompt=IMAGE_PROMPTS["vitrin-genel"],
+    ),
+    StoryTemplate(
+        key="story-kafe",
+        kicker="KAFE & RESTORAN",
+        headline="Menünüz hâlâ DM'de mi?",
+        subline="Fotoğraflı menü ve masa talebi tek sakin sayfada.",
+        caption="Menünüz hâlâ DM'de mi? butikai.online/ornekler/sektor-kafe — DM'den DEMO yazın.",
+        image_prompt=IMAGE_PROMPTS["kafe-restoran"],
+    ),
+    StoryTemplate(
+        key="story-kuafor",
+        kicker="KUAFÖR & GÜZELLİK",
+        headline="Randevu talebi DM'de kaybolmasın.",
+        subline="Salonunuza özel vitrin ve hızlı talep formu.",
+        caption="Randevu talebi DM'de kaybolmasın. butikai.online — DM'den DEMO yazın.",
+        image_prompt=IMAGE_PROMPTS["kuafor-guzellik"],
+    ),
+    StoryTemplate(
+        key="story-dis",
+        kicker="DİŞ KLİNİĞİ",
+        headline="Telefon meşgulken danışan bekliyor mu?",
+        subline="Uygun zaman talebi kendiliğinden toplanır.",
+        caption="Telefon meşgulken danışan bekliyor mu? butikai.online — DM'den DEMO yazın.",
+        image_prompt=IMAGE_PROMPTS["dis-klinigi"],
+    ),
+    StoryTemplate(
+        key="story-pilates",
+        kicker="PİLATES & STÜDYO",
+        headline="Yeni üyeler ilk adımı nasıl atıyor?",
+        subline="Ders programı ve deneme dersi talebi tek sayfada.",
+        caption="Yeni üyeler ilk adımı nasıl atıyor? butikai.online — DM'den DEMO yazın.",
+        image_prompt=IMAGE_PROMPTS["pilates-studyo"],
+    ),
+    StoryTemplate(
+        key="story-veteriner",
+        kicker="VETERİNER KLİNİĞİ",
+        headline="Evcil dostlar için sakin ilk temas.",
+        subline="Muayene ve aşı talebi düzenli biçimde toplanır.",
+        caption="Evcil dostlar için sakin ilk temas. butikai.online — DM'den DEMO yazın.",
+        image_prompt=IMAGE_PROMPTS["veteriner-klinigi"],
+    ),
+    StoryTemplate(
+        key="story-otel",
+        kicker="BUTİK OTEL",
+        headline="Odanız ilk ekranda hissedilsin.",
+        subline="Tarih tercihli konaklama talebi tek sayfada.",
+        caption="Odanız ilk ekranda hissedilsin. butikai.online — DM'den DEMO yazın.",
+        image_prompt=IMAGE_PROMPTS["butik-otel"],
+    ),
+    StoryTemplate(
+        key="story-yorum",
+        kicker="YORUM ASİSTANI",
+        headline="Yorumlarınız marka sesinizle yanıtlansın.",
+        subline="Google, Instagram ve mağaza yorumları tek kutuda.",
+        caption="Yorumlarınız marka sesinizle yanıtlansın. butikai.online/yorum-asistani",
+        image_prompt=(
+            "Warm editorial still life of a laptop and a cup of coffee on a wooden desk in a small shop, "
+            "soft morning light, terracotta tones, blank screen. "
+            "Vertical composition with empty darker space in the upper third for text overlay. "
+            "No people, no text, no letters, no logos, no watermark."
+        ),
+    ),
+)
 
 
 @dataclass(frozen=True)
@@ -354,18 +529,51 @@ def _wrap_px(
     return lines
 
 
-def render_editorial_card(template: AutoPostTemplate) -> bytes:
-    """Render a 1080x1350 (4:5) warm obsidian ButikAI editorial JPEG card."""
-    img = Image.new("RGB", (CARD_W, CARD_H), COLOR_BG)
-    draw = ImageDraw.Draw(img)
+def ai_images_enabled() -> bool:
+    """Gemini arka planları açık mı? Anahtar yoksa image_gen zaten None döner."""
+    return os.getenv(AI_IMAGES_ENV, "1") == "1"
 
+
+def _background(prompt: str, aspect: str) -> bytes | None:
+    """Gemini'den arka plan dener; herhangi bir hata gönderi üretimini durdurmaz."""
+    if not prompt or not ai_images_enabled():
+        return None
+    try:
+        return image_gen.generate_image(prompt, aspect=aspect)
+    except Exception:  # görsel üretimi asla zamanlayıcıyı durdurmamalı
+        return None
+
+
+def _base_canvas(size: tuple[int, int], background: bytes | None, scrim: float) -> Image.Image:
+    """Arka plan fotoğrafını karartıp metin okunur tuvale yerleştirir; yoksa degrade zemin."""
+    if background:
+        try:
+            with Image.open(io.BytesIO(background)) as source:
+                photo = ImageOps.fit(ImageOps.exif_transpose(source).convert("RGB"), size)
+                dark = Image.new("RGB", size, COLOR_BG)
+                return Image.blend(photo, dark, scrim)
+        except (UnidentifiedImageError, OSError, ValueError):
+            pass
+    img = Image.new("RGB", size, COLOR_BG)
+    draw = ImageDraw.Draw(img)
     # Subtle warm top-left vertical gradient bands
-    for y in range(0, 620, 4):
+    for y in range(0, min(620, size[1]), 4):
         t = 1.0 - (y / 620.0)
         r = int(COLOR_BG[0] + (COLOR_BG_GLOW[0] - COLOR_BG[0]) * t)
         g = int(COLOR_BG[1] + (COLOR_BG_GLOW[1] - COLOR_BG[1]) * t)
         b = int(COLOR_BG[2] + (COLOR_BG_GLOW[2] - COLOR_BG[2]) * t)
-        draw.rectangle([(0, y), (CARD_W, y + 4)], fill=(r, g, b))
+        draw.rectangle([(0, y), (size[0], y + 4)], fill=(r, g, b))
+    return img
+
+
+def render_editorial_card(template: AutoPostTemplate, background: bytes | None = None) -> bytes:
+    """Render a 1080x1350 (4:5) warm obsidian ButikAI editorial JPEG card.
+
+    `background` verilirse (Gemini fotoğrafı) tam kanama arka plan olarak kullanılır;
+    yoksa mevcut koyu sıcak degrade zemin çizilir. Metin her iki durumda da Pillow ile bindirilir.
+    """
+    img = _base_canvas((CARD_W, CARD_H), background, 0.58)
+    draw = ImageDraw.Draw(img)
 
     # Architectural hairline frame + apricot accent bar (pear.no editorial language)
     draw.rectangle([(48, 48), (CARD_W - 48, CARD_H - 48)], outline=COLOR_LINE, width=2)
@@ -428,7 +636,69 @@ def render_editorial_card(template: AutoPostTemplate) -> bytes:
     # Footer row
     draw.line([(96, 1170), (CARD_W - 96, 1170)], fill=COLOR_LINE, width=2)
     draw.text((96, 1198), "ButikAI", fill=COLOR_INK, font=font_brand)
-    draw.text((CARD_W - 310, 1214), "ÖRNEK TASARIM", fill=COLOR_INK_FAINT, font=font_footer)
+    label = "YAPAY ZEKÂ GÖRSELİ" if background else "ÖRNEK TASARIM"
+    draw.text((CARD_W - 350, 1214), label, fill=COLOR_INK_FAINT, font=font_footer)
+
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=92, optimize=True)
+    return buf.getvalue()
+
+
+def render_story_card(story: StoryTemplate, background: bytes | None = None) -> bytes:
+    """Render a 1080x1920 (9:16) Instagram story JPEG with safe-area text placement."""
+    img = _base_canvas((STORY_W, STORY_H), background, 0.52)
+    draw = ImageDraw.Draw(img)
+
+    draw.rectangle([(44, 44), (STORY_W - 44, STORY_H - 44)], outline=COLOR_LINE, width=2)
+    draw.rectangle([(44, 150), (48, 420)], fill=COLOR_ACCENT)
+
+    font_kicker = _load_font(28, bold=True)
+    font_headline = _load_font(84, bold=True)
+    font_subline = _load_font(40, bold=False)
+    font_cta = _load_font(38, bold=True)
+    font_brand = _load_font(48, bold=True)
+    font_footer = _load_font(24, bold=False)
+
+    kicker_x, kicker_y = 100, 168
+    kb = draw.textbbox((0, 0), story.kicker, font=font_kicker)
+    kw, kh = kb[2] - kb[0], kb[3] - kb[1]
+    draw.rounded_rectangle(
+        [(kicker_x, kicker_y), (kicker_x + kw + 48, kicker_y + kh + 28)],
+        radius=28,
+        fill=COLOR_PANEL,
+        outline=COLOR_LINE,
+        width=2,
+    )
+    draw.text((kicker_x + 24, kicker_y + 13), story.kicker, fill=COLOR_ACCENT, font=font_kicker)
+
+    max_text_w = STORY_W - 200
+    y_cursor = 600
+    for line in _wrap_px(draw, story.headline, font_headline, max_text_w)[:4]:
+        draw.text((100, y_cursor), line, fill=COLOR_INK, font=font_headline)
+        y_cursor += 104
+
+    y_cursor += 30
+    draw.rectangle([(100, y_cursor), (250, y_cursor + 5)], fill=COLOR_ACCENT)
+    y_cursor += 50
+    for line in _wrap_px(draw, story.subline, font_subline, max_text_w)[:4]:
+        draw.text((100, y_cursor), line, fill=COLOR_INK_SOFT, font=font_subline)
+        y_cursor += 58
+
+    cta_top = 1400
+    draw.rounded_rectangle(
+        [(100, cta_top), (STORY_W - 100, cta_top + 156)],
+        radius=26,
+        fill=COLOR_PANEL,
+        outline=COLOR_ACCENT,
+        width=2,
+    )
+    draw.text((136, cta_top + 34), "DM'den 'DEMO' yazın.", fill=COLOR_INK, font=font_cta)
+    draw.text((136, cta_top + 92), "butikai.online", fill=COLOR_ACCENT, font=font_subline)
+
+    draw.line([(100, 1632), (STORY_W - 100, 1632)], fill=COLOR_LINE, width=2)
+    draw.text((100, 1660), "ButikAI", fill=COLOR_INK, font=font_brand)
+    label = "YAPAY ZEKÂ GÖRSELİ" if background else "ÖRNEK TASARIM"
+    draw.text((STORY_W - 390, 1676), label, fill=COLOR_INK_FAINT, font=font_footer)
 
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=92, optimize=True)
@@ -536,6 +806,7 @@ def top_up_schedule(
             db.scalars(
                 select(SocialPost).where(
                     SocialPost.company_id == config.company_id,
+                    SocialPost.media_type != "STORIES",
                     SocialPost.status == "draft",
                     SocialPost.approved_at.is_not(None),
                     SocialPost.scheduled_at.is_not(None),
@@ -546,12 +817,13 @@ def top_up_schedule(
         if len(existing_future) >= target_future:
             return 0
 
-        # Check all non-cancelled posts near or after now (published, processing, unapproved drafts)
+        # Check all non-cancelled feed posts near or after now (published, processing, unapproved drafts)
         collision_floor = stamp - timedelta(hours=SLOT_COLLISION_HOURS)
         nearby_posts = list(
             db.scalars(
                 select(SocialPost).where(
                     SocialPost.company_id == config.company_id,
+                    SocialPost.media_type != "STORIES",
                     SocialPost.status != "cancelled",
                     SocialPost.scheduled_at.is_not(None),
                     SocialPost.scheduled_at >= collision_floor,
@@ -575,7 +847,10 @@ def top_up_schedule(
         recent_captions = list(
             db.scalars(
                 select(SocialPost.caption)
-                .where(SocialPost.company_id == config.company_id)
+                .where(
+                    SocialPost.company_id == config.company_id,
+                    SocialPost.media_type != "STORIES",
+                )
                 .order_by(SocialPost.id.desc())
                 .limit(20)
             )
@@ -585,6 +860,7 @@ def top_up_schedule(
             select(SocialPost.media_type)
             .where(
                 SocialPost.company_id == config.company_id,
+                SocialPost.media_type != "STORIES",
                 SocialPost.status != "cancelled",
             )
             .order_by(SocialPost.id.desc())
@@ -612,7 +888,8 @@ def top_up_schedule(
                 caption, media_type = reel.caption, "REELS"
             else:
                 tpl = _pick_template(recent_captions)
-                jpeg = render_editorial_card(tpl)
+                background = _background(IMAGE_PROMPTS.get(tpl.key, ""), "portrait")
+                jpeg = render_editorial_card(tpl, background)
                 if used_bytes + len(jpeg) > ASSET_QUOTA_BYTES:
                     break
                 asset = SocialAsset(
@@ -643,6 +920,152 @@ def top_up_schedule(
             used_bytes += added_bytes
             last_media = media_type
             next_media = "REELS" if (ugc_enabled() and last_media == "IMAGE") else "IMAGE"
+            created += 1
+
+    return created
+
+
+def upcoming_story_slots(now: datetime, count: int = 4) -> list[datetime]:
+    """Return upcoming daily 11:30 and 20:00 (Europe/Istanbul) story slots in UTC."""
+    tz = _tz()
+    local_now = now.astimezone(tz)
+    base_day = local_now.date()
+    slots: list[datetime] = []
+    for offset in range(0, 14):
+        day = base_day + timedelta(days=offset)
+        for hour, minute in STORY_SLOTS:
+            candidate = datetime(day.year, day.month, day.day, hour, minute, tzinfo=tz).astimezone(UTC)
+            if candidate > now + timedelta(minutes=30):
+                slots.append(candidate)
+                if len(slots) >= count:
+                    return slots
+    return slots
+
+
+def _pick_story(recent_captions: list[str]) -> StoryTemplate:
+    used = set(recent_captions)
+    for story in STORY_TEMPLATES:
+        if story.caption not in used:
+            return story
+    if not recent_captions:
+        return STORY_TEMPLATES[0]
+    return max(STORY_TEMPLATES, key=lambda story: recent_captions.index(story.caption))
+
+
+def top_up_stories(
+    engine: Engine,
+    now: datetime | None = None,
+    *,
+    target_future: int = DEFAULT_STORY_BUFFER,
+) -> int:
+    """Ensure at least `target_future` approved STORIES are scheduled ahead.
+
+    Hikâyeler de doğrudan `approved_at` ile yazılır; patron onayı beklenmez.
+    Yayın zamanı gelince `social.publish_due` bunları `STORIES` olarak yayımlar.
+    """
+    if not enabled():
+        return 0
+    config = instagram.Settings.from_env()
+    if not config.ready:
+        return 0
+    try:
+        social.public_origin()
+    except social.SocialError:
+        return 0
+    stamp = now or datetime.now(UTC)
+    created = 0
+
+    with Session(engine) as db, db.begin():
+        lock_operations(db)
+        if not social.can_publish(db, config):
+            return 0
+
+        existing_future = list(
+            db.scalars(
+                select(SocialPost).where(
+                    SocialPost.company_id == config.company_id,
+                    SocialPost.media_type == "STORIES",
+                    SocialPost.status == "draft",
+                    SocialPost.approved_at.is_not(None),
+                    SocialPost.scheduled_at.is_not(None),
+                    SocialPost.scheduled_at > stamp,
+                )
+            )
+        )
+        if len(existing_future) >= target_future:
+            return 0
+
+        collision_floor = stamp - timedelta(hours=SLOT_COLLISION_HOURS)
+        nearby_stories = list(
+            db.scalars(
+                select(SocialPost).where(
+                    SocialPost.company_id == config.company_id,
+                    SocialPost.media_type == "STORIES",
+                    SocialPost.status != "cancelled",
+                    SocialPost.scheduled_at.is_not(None),
+                    SocialPost.scheduled_at >= collision_floor,
+                )
+            )
+        )
+        occupied = [
+            p.scheduled_at.replace(tzinfo=UTC) if p.scheduled_at.tzinfo is None else p.scheduled_at
+            for p in nearby_stories
+            if p.scheduled_at is not None
+        ]
+        used_bytes = int(
+            db.scalar(
+                select(func.coalesce(func.sum(func.length(SocialAsset.data)), 0)).where(
+                    SocialAsset.company_id == config.company_id
+                )
+            )
+            or 0
+        )
+        recent_story_captions = list(
+            db.scalars(
+                select(SocialPost.caption)
+                .where(
+                    SocialPost.company_id == config.company_id,
+                    SocialPost.media_type == "STORIES",
+                )
+                .order_by(SocialPost.id.desc())
+                .limit(20)
+            )
+        )
+
+        for slot in upcoming_story_slots(stamp, count=target_future * 4):
+            if len(existing_future) + created >= target_future:
+                break
+            if any(abs((slot - occ).total_seconds()) < SLOT_COLLISION_HOURS * 3600 for occ in occupied):
+                continue
+            story = _pick_story(recent_story_captions)
+            background = _background(story.image_prompt, "story")
+            jpeg = render_story_card(story, background)
+            if used_bytes + len(jpeg) > ASSET_QUOTA_BYTES:
+                break
+            asset = SocialAsset(
+                company_id=config.company_id,
+                token=secrets.token_hex(32),
+                mime="image/jpeg",
+                data=jpeg,
+            )
+            db.add(asset)
+            db.flush()
+            db.add(
+                SocialPost(
+                    company_id=config.company_id,
+                    account_id=config.account_id,
+                    asset_id=asset.id,
+                    caption=story.caption,
+                    media_type="STORIES",
+                    ai_generated=True,
+                    status="draft",
+                    scheduled_at=slot,
+                    approved_at=stamp,
+                )
+            )
+            occupied.append(slot)
+            recent_story_captions.insert(0, story.caption)
+            used_bytes += len(jpeg)
             created += 1
 
     return created

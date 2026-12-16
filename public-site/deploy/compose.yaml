@@ -14,6 +14,14 @@ services:
       NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL}
       CONTACT_TO_EMAIL: yunusemree.sevinc@gmail.com
       METRICS_KEY: ${METRICS_KEY:-}
+      # Yorum Asistanı: anahtarlar yalnız sunucuda; release.env içinden verilir, repoya yazılmaz.
+      REVIEW_AI_PROVIDER: ${REVIEW_AI_PROVIDER:-auto}
+      REVIEW_ANTHROPIC_API_KEY: ${REVIEW_ANTHROPIC_API_KEY:-}
+      REVIEW_CLAUDE_MODEL: ${REVIEW_CLAUDE_MODEL:-claude-haiku-5-5}
+      REVIEW_GEMINI_API_KEY: ${REVIEW_GEMINI_API_KEY:-}
+      REVIEW_GEMINI_MODEL: ${REVIEW_GEMINI_MODEL:-gemini-3.5-flash-lite}
+      REVIEW_DAILY_LIMIT_PER_IP: ${REVIEW_DAILY_LIMIT_PER_IP:-30}
+      REVIEW_DAILY_LIMIT_GLOBAL: ${REVIEW_DAILY_LIMIT_GLOBAL:-300}
     volumes:
       - metrics:/app/data
     ports:

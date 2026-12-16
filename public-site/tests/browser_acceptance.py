@@ -18,7 +18,7 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    for route in ["/", "/services", "/about", "/contact", "/ai-company-os", "/privacy-policy", "/terms-of-service", "/data-deletion"]:
+    for route in ["/", "/services", "/about", "/contact", "/ai-company-os", "/yorum-asistani", "/privacy-policy", "/terms-of-service", "/data-deletion"]:
         response = page.goto(base + route, wait_until="networkidle")
         assert response.status == 200, route
         assert page.get_by_role("heading", level=1).count() == 1, route
@@ -83,4 +83,4 @@ with sync_playwright() as p:
         assert post({}, "rate").status == 400
     assert post({}, "rate").status == 429
     browser.close()
-print("PASS: 8 pages, TR/EN persistence, demo routing, form validation/failure/success UI, 12 responsive layouts, mobile menu, metadata, 8 API guards; no real email sent")
+print("PASS: 9 pages, TR/EN persistence, demo routing, form validation/failure/success UI, 12 responsive layouts, mobile menu, metadata, 8 API guards; no real email sent")

@@ -31,7 +31,7 @@ class PostInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     asset_id: int | None = None
     caption: str = Field(min_length=1, max_length=2200)
-    media_type: Literal["IMAGE", "REELS"] = "IMAGE"
+    media_type: Literal["IMAGE", "REELS", "STORIES"] = "IMAGE"
     ai_generated: bool = Field(default=False, strict=True)
     scheduled_at: datetime | None = None
 
