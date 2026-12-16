@@ -4,13 +4,20 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useLanguage } from "@/i18n/language-context";
 
-export function FaqAccordion() {
+interface FaqEntry {
+  q: string;
+  a: string;
+}
+
+/** `items` verilmezse sözlükteki ana sayfa SSS'i gösterilir. */
+export function FaqAccordion({ items }: { items?: FaqEntry[] }) {
   const { t } = useLanguage();
   const [openIdx, setOpenIdx] = useState<number | null>(0);
+  const list = items ?? t.faq.items;
 
   return (
     <div className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#15110f]/60 backdrop-blur-md">
-      {t.faq.items.map((item, idx) => {
+      {list.map((item, idx) => {
         const isOpen = openIdx === idx;
         return (
           <div key={item.q}>

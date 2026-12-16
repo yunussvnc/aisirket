@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Globe, Menu, X } from "lucide-react";
 import { navRoutes } from "@/config/site";
+import { EXTRA_NAV } from "@/content/pages/nav";
 import { useLanguage } from "@/i18n/language-context";
 import { Logo } from "./Logo";
 import { WhatsAppButton } from "./WhatsAppButton";
@@ -14,6 +15,12 @@ export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  // Süreç birincil gezintide; SSS ve Sektörler altbilgide (kalabalık olmasın).
+  const links = [
+    ...navRoutes.slice(0, 4).map((r) => ({ href: r.href, label: t.nav[r.key] as string })),
+    { href: EXTRA_NAV.surec.href, label: EXTRA_NAV.surec.label[locale] },
+    ...navRoutes.slice(4).map((r) => ({ href: r.href, label: t.nav[r.key] as string })),
+  ];
 
   // Transparent over the opening scene; a frosted bar once the page moves.
   useEffect(() => {
@@ -51,7 +58,7 @@ export function Header() {
           <Logo />
 
           <nav aria-label="Primary" className="hidden items-center gap-1 xl:flex">
-            {navRoutes.map((route) => {
+            {links.map((route) => {
               const active = pathname === route.href;
               return (
                 <Link
@@ -64,7 +71,7 @@ export function Header() {
                   }`}
                   aria-current={active ? "page" : undefined}
                 >
-                  {t.nav[route.key]}
+                  {route.label}
                 </Link>
               );
             })}
@@ -150,7 +157,7 @@ export function Header() {
             className="border-t border-white/10 bg-[#120f0d]/95 px-4 py-4 backdrop-blur-xl xl:hidden"
           >
             <div className="flex flex-col gap-1.5">
-              {navRoutes.map((route) => {
+              {links.map((route) => {
                 const active = pathname === route.href;
                 return (
                   <Link
@@ -164,7 +171,7 @@ export function Header() {
                     }`}
                     aria-current={active ? "page" : undefined}
                   >
-                    {t.nav[route.key]}
+                    {route.label}
                   </Link>
                 );
               })}
