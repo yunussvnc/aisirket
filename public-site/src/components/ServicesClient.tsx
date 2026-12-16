@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { BUL_COPY } from "@/content/bul";
 import { useLanguage } from "@/i18n/language-context";
 import { Reveal } from "./Reveal";
 import { ServiceGrid } from "./ServiceGrid";
 import { StatusBadge } from "./StatusBadge";
 
 export function ServicesClient() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
@@ -36,10 +37,17 @@ export function ServicesClient() {
             <span>{t.servicesPage.legend.demo}</span>
           </span>
         </div>
+        <Link
+          href="/bul"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--accent)] hover:text-[var(--ink)]"
+        >
+          {BUL_COPY.eyebrow[locale]}: {BUL_COPY.title[locale]}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </Reveal>
 
       <div className="mt-10">
-        <ServiceGrid />
+        <ServiceGrid grouped />
       </div>
 
       <Reveal className="mt-16">

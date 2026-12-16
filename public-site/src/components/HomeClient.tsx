@@ -5,13 +5,19 @@ import Link from "next/link";
 import { ArrowRight, Pause, Play, ShieldCheck } from "lucide-react";
 import { ALL_SCENES, CHAPTER_SCENES, SHOWCASE, type SectorKey } from "@/config/scenes";
 import credits from "@/config/scene-credits.json";
+import { AUDIT_OFFER, formatTry, pick as pickText } from "@/config/pricing";
+import { FEATURED_KEYS, HOME_BUILD, HOME_CTA, HOME_PROOF, HOME_STEPS, HOME_STEPS_META, OS_ROLES } from "@/content/home-sections";
+import { KEY_TO_SLUG, type ServiceKey } from "@/content/service-catalog";
 import { useLanguage } from "@/i18n/language-context";
 import { CineStage } from "./CineStage";
 import { ContactForm } from "./ContactForm";
 import { FaqAccordion } from "./FaqAccordion";
 import { ServiceGrid } from "./ServiceGrid";
 import { StatusBadge } from "./StatusBadge";
+import { WhatsAppButton } from "./WhatsAppButton";
 
+/** The ten services the cinematic chapter has always shown; the new ones live in "What we can build" below it. */
+const CORE_KEYS: ServiceKey[] = ["factory", "web", "whatsapp", "instagram", "appointments", "crm", "social", "process", "agents", "callcenter"];
 const DEPT_KEYS = ["ceo", "sales", "marketing", "support", "dev", "finance", "ops"] as const;
 const CHAPTER_IDS = ["baslangic", "vitrin", "hizmetler", "ai-company-os", "surec", "iletisim"] as const;
 const SHOWCASE_CHAPTER = 1;
@@ -268,7 +274,7 @@ export function HomeClient() {
           </Link>
         </div>
         <div className="mt-10">
-          <ServiceGrid />
+          <ServiceGrid keys={CORE_KEYS} />
         </div>
       </Chapter>
 
@@ -375,6 +381,136 @@ export function HomeClient() {
           (Pexels)
         </p>
       </Chapter>
+
+      {/* After the cinematic story: plain sections on a solid ground, so they never fight the stage */}
+      <div className="relative bg-[var(--deep)]">
+        {/* What we can build */}
+        <section aria-labelledby="home-build" className="mx-auto max-w-6xl px-5 py-20 sm:px-10 sm:py-24 lg:px-16">
+          <p className={eyebrowCls.replace("rise ", "")}>{pickText(HOME_BUILD.eyebrow, locale)}</p>
+          <h2 id="home-build" className={`${h2Cls} max-w-3xl`}>
+            {pickText(HOME_BUILD.title, locale)}
+          </h2>
+          <p className={leadCls.replace("rise ", "")}>{pickText(HOME_BUILD.lead, locale)}</p>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {FEATURED_KEYS.map((key) => {
+              const item = t.services.items[key];
+              const slug = KEY_TO_SLUG[key];
+              return (
+                <li key={key}>
+                  <Link
+                    href={`/hizmetler/${slug}`}
+                    className="group flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-[#14110f]/80 p-5 transition-colors hover:border-[var(--accent)]/45"
+                  >
+                    <span>
+                      <span className="block text-base font-semibold text-[var(--ink)]">{item.title}</span>
+                      <span className="mt-2 block text-sm leading-relaxed text-[var(--ink-soft)]">{item.desc}</span>
+                    </span>
+                    <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]">
+                      {pickText(HOME_BUILD.open, locale)}
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Link
+            href="/services"
+            className="mt-8 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:text-[var(--ink)]"
+          >
+            {pickText(HOME_BUILD.all, locale)}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </section>
+
+        {/* Proof: only facts verifiable in the repository */}
+        <section aria-labelledby="home-proof" className="border-t border-white/10 bg-[var(--deep-2)]">
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-10 sm:py-24 lg:px-16">
+            <p className={eyebrowCls.replace("rise ", "")}>{pickText(HOME_PROOF.eyebrow, locale)}</p>
+            <h2 id="home-proof" className={`${h2Cls} max-w-3xl`}>
+              {pickText(HOME_PROOF.title, locale)}
+            </h2>
+            <p className={leadCls.replace("rise ", "")}>{pickText(HOME_PROOF.lead, locale)}</p>
+            <div className="mt-10 grid gap-4 lg:grid-cols-3">
+              {[
+                [HOME_PROOF.rolesTitle, HOME_PROOF.rolesText],
+                [HOME_PROOF.gatesTitle, HOME_PROOF.gatesText],
+                [HOME_PROOF.sendTitle, HOME_PROOF.sendText],
+              ].map(([title, text]) => (
+                <div key={title.tr} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                  <h3 className="text-lg font-semibold text-[var(--ink)]">{pickText(title, locale)}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">{pickText(text, locale)}</p>
+                </div>
+              ))}
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-2" aria-label={pickText(HOME_PROOF.rolesTitle, locale)}>
+              {OS_ROLES.map((role) => (
+                <li
+                  key={role.tr}
+                  className="rounded-full border border-white/12 bg-white/[0.03] px-3 py-1 text-xs text-[var(--ink-soft)]"
+                >
+                  {pickText(role, locale)}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 flex max-w-3xl items-start gap-2.5 text-sm leading-relaxed text-[var(--ink-soft)]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+              {pickText(HOME_PROOF.status, locale)}
+            </p>
+            <Link
+              href="/ai-company-os"
+              className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-6 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+            >
+              {pickText(HOME_PROOF.cta, locale)}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+
+        {/* Four-step summary */}
+        <section aria-labelledby="home-steps" className="mx-auto max-w-6xl px-5 py-20 sm:px-10 sm:py-24 lg:px-16">
+          <p className={eyebrowCls.replace("rise ", "")}>{pickText(HOME_STEPS_META.eyebrow, locale)}</p>
+          <h2 id="home-steps" className={`${h2Cls} max-w-3xl`}>
+            {pickText(HOME_STEPS_META.title, locale)}
+          </h2>
+          <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {HOME_STEPS.map((step, i) => (
+              <li key={step.title.tr} className="border-t border-white/15 pt-5">
+                <span className="font-serif text-3xl text-[var(--accent)]">0{i + 1}</span>
+                <h3 className="mt-2 text-lg font-semibold text-[var(--ink)]">{pickText(step.title, locale)}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-soft)]">{pickText(step.desc, locale)}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Strong CTA */}
+        <section aria-labelledby="home-cta" className="px-5 pb-24 sm:px-10 lg:px-16">
+          <div className="mx-auto max-w-6xl rounded-3xl border border-[var(--accent)]/45 bg-[#1a1512] p-8 sm:p-12">
+            <h2 id="home-cta" className="max-w-3xl text-[clamp(1.8rem,3.8vw,3rem)] leading-[1.06] font-semibold text-[var(--ink)]">
+              {pickText(HOME_CTA.title, locale)}
+            </h2>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--ink-soft)]">{pickText(HOME_CTA.lead, locale)}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                href="/bul"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-[var(--deep)] transition-colors hover:bg-white"
+              >
+                {pickText(HOME_CTA.primary, locale)}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <WhatsAppButton
+                plan="home-audit"
+                label={pickText(HOME_CTA.audit, locale)}
+                message={pickText(HOME_CTA.waMessage, locale)}
+              />
+            </div>
+            <p className="mt-4 text-xs text-[var(--ink-faint)]">
+              {pickText(HOME_CTA.auditNote, locale)}: {formatTry(AUDIT_OFFER.price, locale)} ₺ · {pickText(HOME_CTA.vat, locale)}
+            </p>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
