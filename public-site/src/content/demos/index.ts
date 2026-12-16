@@ -1,3 +1,11 @@
+import { musteriBulmaDemo } from "./musteri-bulma";
+import { reklamYonetimiDemo } from "./reklam-yonetimi";
+import { icerikUretimiDemo } from "./icerik-uretimi";
+import { yazilimAjaniDemo } from "./yazilim-ajani";
+import { markaDanismaniDemo } from "./marka-danismani";
+import { arGeDemo } from "./ar-ge";
+import { erpPanelDemo } from "./erp-panel";
+import { ajanEkibiDemo } from "./ajan-ekibi";
 import { aiAjanlarDemo } from "./ai-ajanlar";
 import { cagriMerkeziDemo } from "./cagri-merkezi";
 import { crmDemo } from "./crm";
@@ -26,6 +34,14 @@ export const SERVICE_DEMOS: Record<ServiceDemoSlug, ServiceDemoScenario> = {
   "ai-ajanlar": aiAjanlarDemo,
   "cagri-merkezi": cagriMerkeziDemo,
   "fabrika-b2b": fabrikaB2bDemo,
+  "musteri-bulma": musteriBulmaDemo,
+  "reklam-yonetimi": reklamYonetimiDemo,
+  "icerik-uretimi": icerikUretimiDemo,
+  "yazilim-ajani": yazilimAjaniDemo,
+  "marka-danismani": markaDanismaniDemo,
+  "ar-ge": arGeDemo,
+  "erp-panel": erpPanelDemo,
+  "ajan-ekibi": ajanEkibiDemo,
 };
 
 export function isServiceDemoSlug(value: string): value is ServiceDemoSlug {

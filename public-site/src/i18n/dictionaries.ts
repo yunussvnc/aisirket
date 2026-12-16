@@ -145,6 +145,38 @@ const tr = {
         title: "Randevu Otomasyonu",
         desc: "Mesajlaşma kanallarından randevu alma, hatırlatma ve iptal süreçlerinin otomatikleştirilmesi.",
       },
+      leadfinder: {
+        title: "Müşteri Bulma Ajanı",
+        desc: "Hedef sektörde işletmeleri bulan, web sitesi ve iletişim bilgilerini kayda geçiren, onayınız olmadan hiçbir mesaj göndermeyen araştırma ajanı.",
+      },
+      ads: {
+        title: "Reklam Yönetimi Ajanı",
+        desc: "Reklam sonuçlarını her gün analiz eden, bütçe ve kreatif önerisi çıkaran; değişiklik yapmadan önce onayınızı isteyen analiz ajanı.",
+      },
+      content: {
+        title: "İçerik Üretim Sistemi",
+        desc: "Markanızın diliyle gönderi, kart ve kısa video taslakları hazırlayan; yayını onaya bağlayan içerik hattı.",
+      },
+      devagent: {
+        title: "Yazılım Ajanı",
+        desc: "Küçük yazılım işlerini ve düzeltmeleri taslak olarak hazırlayan, test eden ve insan incelemesine sunan geliştirme ajanı.",
+      },
+      brand: {
+        title: "Marka Danışmanı Ajanı",
+        desc: "Konumlandırma, marka dili ve rakip karşılaştırması için yönetime öneri hazırlayan danışman ajan.",
+      },
+      rnd: {
+        title: "Ar-Ge Ajanı",
+        desc: "Pazar, rakip ve müşteri ihtiyacını araştırıp kaynaklı fikir ve fizibilite notu çıkaran araştırma ajanı.",
+      },
+      erp: {
+        title: "ERP ve Operasyon Paneli",
+        desc: "Siparişleri, stokları ve görevleri tek panelde toplayan; yazarak komut verilen operasyon paneli.",
+      },
+      team: {
+        title: "Ajan Ekibi",
+        desc: "Bir koordinatör ajanın altında satış, içerik ve araştırma ajanlarının birlikte çalıştığı ekip düzeni.",
+      },
       web: {
         title: "Web Sitesi Geliştirme",
         desc: "Hızlı, mobil uyumlu ve arama motorlarına hazır kurumsal web siteleri ve açılış sayfaları.",
@@ -502,6 +534,38 @@ const en: Dictionary = {
       appointments: {
         title: "Appointment Automation",
         desc: "Booking, reminders and cancellations handled through messaging channels.",
+      },
+      leadfinder: {
+        title: "Lead Finding Agent",
+        desc: "A research agent that finds businesses in your target sector, records their website and contact details, and never sends a message without your approval.",
+      },
+      ads: {
+        title: "Ad Management Agent",
+        desc: "An analysis agent that reviews ad results daily, proposes budget and creative changes, and asks for your approval before any change.",
+      },
+      content: {
+        title: "Content Production System",
+        desc: "A content pipeline that drafts posts, cards and short videos in your brand voice and keeps publishing behind your approval.",
+      },
+      devagent: {
+        title: "Software Agent",
+        desc: "A development agent that drafts small software tasks and fixes, tests them and hands them to human review.",
+      },
+      brand: {
+        title: "Brand Advisor Agent",
+        desc: "An advisor agent that prepares positioning, brand voice and competitor-comparison proposals for management.",
+      },
+      rnd: {
+        title: "R&D Agent",
+        desc: "A research agent that studies market, competitors and customer needs and produces sourced idea and feasibility notes.",
+      },
+      erp: {
+        title: "ERP and Operations Panel",
+        desc: "An operations panel that gathers orders, stock and tasks in one place and takes commands in plain language.",
+      },
+      team: {
+        title: "Agent Team",
+        desc: "A team where sales, content and research agents work together under one coordinator agent.",
       },
       web: {
         title: "Website Development",

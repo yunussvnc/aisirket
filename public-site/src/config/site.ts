@@ -36,6 +36,14 @@ export const serviceStatus: Record<string, ServiceStatus> = {
   social: "demo",
   process: "demo",
   agents: "demo",
+  leadfinder: "demo",
+  ads: "demo",
+  content: "demo",
+  devagent: "demo",
+  brand: "demo",
+  rnd: "demo",
+  erp: "demo",
+  team: "demo",
 };
 
 export const navRoutes = [

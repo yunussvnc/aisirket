@@ -25,6 +25,14 @@ export const SERVICE_DEMO_SLUGS = [
   "ai-ajanlar",
   "cagri-merkezi",
   "fabrika-b2b",
+  "musteri-bulma",
+  "reklam-yonetimi",
+  "icerik-uretimi",
+  "yazilim-ajani",
+  "marka-danismani",
+  "ar-ge",
+  "erp-panel",
+  "ajan-ekibi",
 ] as const;
 
 export type ServiceDemoSlug = (typeof SERVICE_DEMO_SLUGS)[number];
@@ -150,7 +158,15 @@ export interface ServiceDemoScenario {
     | "social"
     | "process"
     | "agents"
-    | "callcenter";
+    | "callcenter"
+    | "leadfinder"
+    | "ads"
+    | "content"
+    | "devagent"
+    | "brand"
+    | "rnd"
+    | "erp"
+    | "team";
   pattern: ServiceDemoPattern;
   brandName: string;
   brandSector: LocalizedText;
