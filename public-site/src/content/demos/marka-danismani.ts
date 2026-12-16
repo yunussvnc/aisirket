@@ -1,393 +1,288 @@
-// STUB: geliştirici ajan bu dosyayı özgün senaryo ile değiştirecek.
 import type { ServiceDemoScenario } from "./types";
 
 export const markaDanismaniDemo: ServiceDemoScenario = {
   slug: "marka-danismani",
   serviceKey: "brand",
   pattern: "steps",
-  brandName: "Çizgi & Taş",
-  brandSector: { tr: "Mimarlık ofisi", en: "Architecture studio" },
+  brandName: "Kıvrım Çikolata",
+  brandSector: { tr: "Butik çikolata atölyesi", en: "Boutique chocolate workshop" },
   title: {
     tr: "Marka Danışmanı Ajanı",
     en: "Brand Advisor Agent",
   },
   shortDescription: {
-    tr: "Web formundan gelen keşif talebini ayrıştırıp proje tablosuna işleyen, görevi mimara atayan ve ön bilgilendirme e-posta taslağı hazırlayan akış simülasyonu.",
-    en: "A workflow simulation that parses a web discovery inquiry, logs it in the project sheet, assigns the architect task, and drafts the client intro e-mail.",
+    tr: "Bir işletmenin konumlandırma notunu okuyan, kendi verdiğiniz rakip notlarıyla karşılaştıran ve kaynağı belli bir marka dili önerisi çıkaran adım adım simülasyon. Kurgusal bir marka ile gösterilir.",
+    en: "A step-by-step simulation that reads a business positioning brief, compares it with competitor notes you supply, and drafts a brand voice proposal where every claim names its source. Shown with a fictional brand.",
   },
   benefits: [
     {
-      tr: "Formdan tabloya elle kopyalama ve veri kaybını ortadan kaldırır.",
-      en: "Removes manual copy-pasting between web forms and project sheets.",
+      tr: "Dağınık marka notlarını tek bir konumlandırma özetinde toplar; ne söylediğinizi ve ne söylemediğinizi görünür kılar.",
+      en: "Gathers scattered brand notes into a single positioning summary that shows what you say and what you leave unsaid.",
     },
     {
-      tr: "Gelen talebi proje türüne göre doğru ekip üyesine anında görev olarak atar.",
-      en: "Routes each inquiry to the right team member based on project scope.",
+      tr: "Rakip karşılaştırmasını yalnızca sizin verdiğiniz notlara dayandırır; her çıkarımın yanında kaynağı yazar.",
+      en: "Bases the competitor comparison only on notes you provide and writes the source next to every inference.",
     },
     {
-      tr: "Müşteriye gönderilecek ön bilgilendirme e-postasını eksiksiz taslak olarak hazırlar.",
-      en: "Prepares a complete client intro e-mail draft ready for quick review.",
+      tr: "Ton, kelime listesi ve kaçınılacak ifadelerden oluşan marka dili önerisini sahibinin onayına hazır bırakır.",
+      en: "Leaves a brand voice proposal of tone, word list and phrases to avoid, ready for the owner's approval.",
     },
   ],
   initialLead: {
     title: {
-      tr: "Yeni keşif talebi",
-      en: "New discovery inquiry",
+      tr: "Marka Çalışması · Kıvrım Çikolata",
+      en: "Brand Study · Kıvrım Çikolata",
     },
-    status: {
-      tr: "Form alındı",
-      en: "Form received",
-    },
-    channel: {
-      tr: "Web sitesi keşif formu · Çizgi & Taş",
-      en: "Website inquiry form · Çizgi & Taş",
-    },
+    status: { tr: "Ajan bekliyor", en: "Awaiting agent" },
+    channel: { tr: "Marka brifi (kurgusal)", en: "Brand brief (fictional)" },
     fields: [
       {
-        label: { tr: "Başvuran", en: "Applicant" },
-        value: { tr: "Mert", en: "Mert" },
+        label: { tr: "İşletme", en: "Business" },
+        value: { tr: "Kıvrım Çikolata · tek atölye, tek mağaza", en: "Kıvrım Çikolata · one workshop, one shop" },
       },
       {
-        label: { tr: "Telefon", en: "Phone" },
-        value: { tr: "05xx xxx xx xx", en: "05xx xxx xx xx" },
+        label: { tr: "Hedef kitle notu", en: "Audience note" },
+        value: { tr: "Hediye alanlar ve yerel tatlı meraklıları", en: "Gift buyers and local dessert fans" },
       },
       {
-        label: { tr: "Durum", en: "State" },
-        value: { tr: "Ayrıştırılmayı bekliyor", en: "Waiting to be parsed" },
+        label: { tr: "Sahibin ana isteği", en: "Owner's main ask" },
+        value: { tr: "Daha tutarlı ve sıcak bir marka dili", en: "A more consistent, warmer brand voice" },
+      },
+      {
+        label: { tr: "Girdi kaynağı", en: "Input source" },
+        value: { tr: "Marka brifi ve sahibin rakip notları", en: "Brand brief and owner's competitor notes" },
       },
     ],
     note: {
-      tr: "Akışı çalıştırdığınızda formun tabloya, görev listesine ve e-posta taslağına aktarımı adım adım görünür.",
-      en: "Run the workflow to watch the form move into the sheet, task board, and e-mail draft step by step.",
+      tr: "Bu bir simülasyondur: marka, notlar ve çıktılar kurgusaldır, gerçek bir işletmeyi temsil etmez.",
+      en: "This is a simulation: the brand, notes and outputs are fictional and do not represent a real business.",
     },
   },
   initialSummary: {
-    eyebrow: { tr: "Süreç durumu", en: "Workflow status" },
+    eyebrow: { tr: "Ajan durumu", en: "Agent status" },
     title: {
-      tr: "Keşif talebi işlenmeye hazır",
-      en: "Discovery inquiry ready to process",
+      tr: "Marka danışmanı hazır (simülasyon)",
+      en: "Brand advisor ready (simulation)",
     },
     body: {
-      tr: "Web formundan gelen ham mesaj ayrıştırılacak, proje tablosuna eklenecek, ilgili mimara atanacak ve ön bilgilendirme taslağı hazırlanacak.",
-      en: "The raw web submission will be parsed, logged in the project sheet, assigned to an architect, and turned into an intro e-mail draft.",
+      tr: "Çalıştırdığınızda ajan önce konumlandırmayı özetler, ardından rakip notlarıyla karşılaştırır ve marka dili önerisini burada günceller.",
+      en: "When you run it, the agent first summarizes positioning, then compares it with competitor notes and updates the brand voice proposal here.",
     },
     tags: [
-      { tr: "Web formu", en: "Web form" },
-      { tr: "Proje tablosu", en: "Project sheet" },
-      { tr: "Görev + E-posta", en: "Task + E-mail" },
+      { tr: "Kaynaklı çıkarım", en: "Sourced inference" },
+      { tr: "Simülasyon", en: "Simulation" },
+      { tr: "Sahip onaylı", en: "Owner-approved" },
     ],
+    nextAction: {
+      tr: "Başlatmak için 'Marka çalışmasını başlat' düğmesine tıklayın.",
+      en: "Click 'Start brand study' to begin.",
+    },
   },
   steps: {
-    runLabel: { tr: "Akışı çalıştır", en: "Run workflow" },
-    resetLabel: { tr: "Başa sar", en: "Reset" },
+    runLabel: { tr: "Marka çalışmasını başlat", en: "Start brand study" },
+    resetLabel: { tr: "Akışı sıfırla", en: "Reset run" },
     contextTitle: {
-      tr: "Çizgi & Taş ofis akış kuralları",
-      en: "Çizgi & Taş studio workflow rules",
+      tr: "Çalışma Kuralları · Marka Danışmanı",
+      en: "Working Rules · Brand Advisor",
     },
     contextItems: [
       {
-        tr: "Her yeni web formu standart alanlara ayrıştırılır ve mükerrer kayıt kontrolünden geçer.",
-        en: "Every web form is parsed into structured fields and checked for duplicates.",
+        tr: "Her çıkarımın yanında kaynağı yazılır: marka brifi, sahibin rakip notu ya da ajanın yorumu olarak ayrılır.",
+        en: "Every inference carries its source: brand brief, owner's competitor note, or the agent's own interpretation.",
       },
       {
-        tr: "Konut yenileme talepleri doğrudan ilgili proje mimarının görev listesine atanır.",
-        en: "Residential renovation inquiries are assigned directly to the residential lead architect.",
+        tr: "Pazar payı, müşteri sayısı veya büyüme gibi doğrulanamayan rakamlar yazılmaz.",
+        en: "Unverifiable figures such as market share, customer counts or growth are never written.",
       },
       {
-        tr: "Müşteriye gidecek ön bilgilendirme e-postası gönderim öncesi onay taslağı olarak hazırlanır.",
-        en: "Client intro e-mails are prepared as reviewable drafts before sending.",
+        tr: "Rakipler adıyla anılmaz; sahibin tarif ettiği tipler üzerinden kıyaslanır.",
+        en: "Competitors are not named; the comparison uses the types the owner described.",
+      },
+      {
+        tr: "Öneri yalnızca taslaktır; marka sahibinin onayı olmadan yayına alınmaz.",
+        en: "The proposal is only a draft and is not published without the brand owner's approval.",
       },
     ],
     steps: [
       {
-        id: "is-step-1",
+        id: "marka-step-1",
         title: {
-          tr: "Web formu ayrıştırıldı",
-          en: "Web form parsed",
+          tr: "Konumlandırma notunu oku",
+          en: "Read the positioning brief",
         },
         detail: {
-          tr: "Mert'in serbest metin olarak yazdığı keşif talebinden proje türü, konum, kapsam ve hedef dönem çıkarılır.",
-          en: "Extracts project type, location, scope, and target season from Mert's written inquiry.",
+          tr: "Brifteki hikaye, ürün çizgisi, mağaza deneyimi ve sahibin anlattığı kimliği ayrı başlıklara böler.",
+          en: "Splits the brief's story, product line, shop experience and the owner's described identity into separate headings.",
         },
-        outputLabel: { tr: "Ayrıştırılan alanlar", en: "Parsed fields" },
+        outputLabel: { tr: "Konumlandırma özeti", en: "Positioning summary" },
         output: {
-          tr: "Başvuran: Mert · Telefon: 05xx xxx xx xx\nProje türü: Konut yenileme · Konum: Kadıköy\nKapsam: Mutfak ve salon düzenlemesi, zemin yenileme\nHedef dönem: Sonbahar başlangıcı",
-          en: "Applicant: Mert · Phone: 05xx xxx xx xx\nProject type: Residential renovation · Location: Kadıköy\nScope: Kitchen and living room layout, flooring renewal\nTarget period: Early autumn",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Form ayrıştırıldı", en: "Form parsed" },
-          channel: {
-            tr: "Web sitesi keşif formu · Kadıköy",
-            en: "Website inquiry form · Kadıköy",
-          },
-          fields: [
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert", en: "Mert" },
-            },
-            {
-              label: { tr: "Telefon", en: "Phone" },
-              value: { tr: "05xx xxx xx xx", en: "05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Kapsam", en: "Scope" },
-              value: {
-                tr: "Mutfak ve salon düzenlemesi",
-                en: "Kitchen & living room renewal",
-              },
-            },
-            {
-              label: { tr: "Hedef dönem", en: "Target season" },
-              value: { tr: "Sonbahar başlangıcı", en: "Early autumn" },
-            },
-          ],
+          tr: "Söylenenler: küçük partide, elde işlenen çikolata; hediye odaklı kutular; mahalle atölyesi sıcaklığı. Eksik kalanlar: üretimin hangi adımının elde yapıldığı ve kutuların hangi alıcıya hitap ettiği net yazılmamış. Kaynak: marka brifi.",
+          en: "Stated: small-batch, hand-finished chocolate; gift-focused boxes; neighbourhood workshop warmth. Missing: which production step is handmade and which buyer the boxes target are not clearly written. Source: brand brief.",
         },
         summaryUpdate: {
-          eyebrow: { tr: "Adım 1 · Ayrıştırma", en: "Step 1 · Parsing" },
+          eyebrow: { tr: "Adım 1 · Konumlandırma", en: "Step 1 · Positioning" },
           title: {
-            tr: "Ham form verisi yapılandırıldı",
-            en: "Raw form text structured",
+            tr: "Kimlik özeti çıkarıldı",
+            en: "Identity summary extracted",
           },
           body: {
-            tr: "Zorunlu alanların tamamı yakalandı; proje türü konut yenileme olarak etiketlendi.",
-            en: "All required fields were captured and tagged as a residential renovation project.",
+            tr: "Üç güçlü tema ve iki açık nokta belirlendi. Eksikler tahminle doldurulmadı, sahibe sorulacak sorulara ayrıldı.",
+            en: "Three strong themes and two open points were identified. Gaps were not guessed; they were set aside as questions for the owner.",
           },
           tags: [
-            { tr: "Konut yenileme", en: "Residential" },
-            { tr: "Kadıköy", en: "Kadıköy" },
+            { tr: "Kaynak: brif", en: "Source: brief" },
+            { tr: "2 açık soru", en: "2 open questions" },
           ],
         },
       },
       {
-        id: "is-step-2",
+        id: "marka-step-2",
         title: {
-          tr: "Proje tablosuna satır yazıldı",
-          en: "Row logged in project sheet",
+          tr: "Mevcut dili tara",
+          en: "Audit the current voice",
         },
         detail: {
-          tr: "Mevcut kayıtlarla çakışma kontrolü yapılır ve Çizgi & Taş proje takip tablosunda yeni satır açılır.",
-          en: "Checks for duplicate entries and appends a new tracked row to the Çizgi & Taş project sheet.",
+          tr: "Sahibin yapıştırdığı paket metni, hesap tanıtımı ve mağaza tabelası örneklerini ton ve kelime açısından karşılaştırır.",
+          en: "Compares the pack copy, profile bio and shop sign samples the owner pasted for tone and vocabulary.",
         },
-        outputLabel: { tr: "Tablo kaydı", en: "Spreadsheet record" },
+        outputLabel: { tr: "Dil tutarlılığı notu", en: "Voice consistency note" },
         output: {
-          tr: "Kayıt kodu: CT-204 · Mükerrer kontrolü: Temiz\nSekme: 2026 Keşif Talepleri · Aşama: Ön inceleme\nÖzet sütunu: Mert | Kadıköy | Mutfak ve salon yenileme | Sonbahar",
-          en: "Record ID: CT-204 · Duplicate check: Clear\nSheet: 2026 Discovery Inquiries · Stage: Initial review\nSummary row: Mert | Kadıköy | Kitchen & living room | Early autumn",
+          tr: "Paket metni resmi ve ölçülü, hesap tanıtımı şakacı, tabela yalnızca ürün adı. Üç yüzeyde üç farklı ses var. Kaynak: sahibin yapıştırdığı üç örnek.",
+          en: "Pack copy is formal and measured, the profile bio is playful, the sign is just a product name. Three surfaces carry three different voices. Source: the three samples the owner pasted.",
         },
         leadUpdate: {
           title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
+            tr: "Marka Çalışması · Kıvrım Çikolata",
+            en: "Brand Study · Kıvrım Çikolata",
           },
-          status: { tr: "Tabloya işlendi", en: "Logged in sheet" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Kadıköy",
-            en: "Record ID: CT-204 · Kadıköy",
-          },
+          status: { tr: "Dil taraması tamamlandı", en: "Voice audit done" },
+          channel: { tr: "Marka brifi (kurgusal)", en: "Brand brief (fictional)" },
           fields: [
             {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
+              label: { tr: "İncelenen yüzey", en: "Surfaces reviewed" },
+              value: { tr: "Paket, hesap tanıtımı, tabela", en: "Pack, profile bio, shop sign" },
             },
             {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
+              label: { tr: "Bulgu", en: "Finding" },
+              value: { tr: "Üç yüzeyde üç ayrı ton", en: "Three tones across three surfaces" },
             },
             {
-              label: { tr: "Kapsam", en: "Scope" },
-              value: {
-                tr: "Mutfak ve salon düzenlemesi",
-                en: "Kitchen & living room renewal",
-              },
-            },
-            {
-              label: { tr: "Tablo aşaması", en: "Sheet stage" },
-              value: { tr: "Ön inceleme", en: "Initial review" },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 2 · Tablo kaydı", en: "Step 2 · Sheet entry" },
-          title: {
-            tr: "CT-204 koduyla proje satırı açıldı",
-            en: "Project row CT-204 created",
-          },
-          body: {
-            tr: "Mevcut başvurularda eşleşen kayıt bulunmadı; tüm form bilgileri standart sütunlara yazıldı.",
-            en: "No duplicate entry was found; all structured details were written into standard columns.",
-          },
-          tags: [
-            { tr: "CT-204", en: "CT-204" },
-            { tr: "Mükerrer yok", en: "No duplicate" },
-          ],
-        },
-      },
-      {
-        id: "is-step-3",
-        title: {
-          tr: "Ekip görev listesine atandı",
-          en: "Assigned to team task list",
-        },
-        detail: {
-          tr: "Konut yenileme kuralına göre proje mimarı Ece'ye keşif ön hazırlık görevi oluşturulur.",
-          en: "Creates a discovery prep task for residential project architect Ece based on studio routing rules.",
-        },
-        outputLabel: { tr: "Oluşturulan görev", en: "Created task" },
-        output: {
-          tr: "Sorumlu: Ece (Proje mimarı) · Pano: Konut Projeleri\nGörev: CT-204 Kadıköy keşif ön incelemesi ve randevu aralığı belirleme\nEklenenler: Ayrıştırılmış form özeti ve tablo satır bağlantısı",
-          en: "Assignee: Ece (Project architect) · Board: Residential Projects\nTask: Review CT-204 Kadıköy discovery scope and propose visit slots\nAttached: Parsed form summary and project sheet row link",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Görev atandı", en: "Task assigned" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Sorumlu: Ece",
-            en: "Record ID: CT-204 · Assignee: Ece",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Sorumlu mimar", en: "Assigned architect" },
-              value: { tr: "Ece", en: "Ece" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Görev durumu", en: "Task status" },
-              value: {
-                tr: "Keşif ön incelemesi açık",
-                en: "Discovery prep open",
-              },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 3 · Görev atama", en: "Step 3 · Task routing" },
-          title: {
-            tr: "Ece için keşif hazırlık kartı açıldı",
-            en: "Discovery prep card opened for Ece",
-          },
-          body: {
-            tr: "Konut yenileme filtresiyle doğru mimar seçildi; görev kartına tablo kaydı ve kapsam özeti bağlandı.",
-            en: "Matched to the residential lead automatically with the sheet link and scope summary attached.",
-          },
-          tags: [
-            { tr: "Sorumlu: Ece", en: "Assignee: Ece" },
-            { tr: "Konut Projeleri", en: "Residential board" },
-          ],
-        },
-      },
-      {
-        id: "is-step-4",
-        title: {
-          tr: "Ön bilgilendirme e-posta taslağı hazırlandı",
-          en: "Client intro e-mail draft prepared",
-        },
-        detail: {
-          tr: "Mert'e talebin ulaştığını bildiren ve ilk görüşme öncesi yararlı belgeleri soran nazik bir e-posta taslağı yazılır.",
-          en: "Drafts a polite confirmation e-mail to Mert asking for helpful prep materials ahead of the first visit.",
-        },
-        outputLabel: { tr: "E-posta taslağı", en: "E-mail draft" },
-        output: {
-          tr: "Konu: Çizgi & Taş — Kadıköy konut yenileme keşif talebiniz (CT-204)\nMetin: Merhaba Mert, mutfak ve salon yenileme talebiniz bize ulaştı. Proje mimarımız Ece dosyanızı inceliyor; varsa mevcut kat planını veya mekanın birkaç fotoğrafını bu e-postaya yanıt olarak iletebilirsiniz. Uygun keşif günü için kısa sürede dönüş yapacağız.",
-          en: "Subject: Çizgi & Taş — Your Kadıköy renovation inquiry (CT-204)\nBody: Hi Mert, we have received your kitchen and living room renovation inquiry. Our project architect Ece is reviewing your notes; if you have an existing floor plan or a few photos of the space, you can reply with them here. We will follow up shortly with available visit dates.",
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 4 · E-posta taslağı", en: "Step 4 · E-mail draft" },
-          title: {
-            tr: "Müşteri e-posta taslağı onaya hazır",
-            en: "Client e-mail draft ready for review",
-          },
-          body: {
-            tr: "Kayıt kodu, proje kapsamı ve sorumlu mimar adı metne otomatik yerleştirildi; gönderim öncesi düzenlenebilir.",
-            en: "Record ID, scope, and architect name were filled in automatically; ready to edit or approve.",
-          },
-          tags: [
-            { tr: "Taslak hazır", en: "Draft ready" },
-            { tr: "Gönderim onaylı", en: "Approval before send" },
-          ],
-        },
-      },
-      {
-        id: "is-step-5",
-        title: {
-          tr: "Ofis özeti paylaşıldı ve akış tamamlandı",
-          en: "Studio summary shared and workflow completed",
-        },
-        detail: {
-          tr: "Koordinatör Kaan'a tablo kaydı, açık görev ve hazır e-posta taslağını içeren tek satırlık ofis bildirimi iletilir.",
-          en: "Sends coordinator Kaan a concise studio digest with the sheet row, open task, and ready e-mail draft.",
-        },
-        outputLabel: { tr: "Ofis bildirimi", en: "Studio digest" },
-        output: {
-          tr: "Alıcı: Kaan (Ofis koordinatörü)\nÖzet: CT-204 oluşturuldu · Ece'ye görev atandı · Mert için ön bilgilendirme e-posta taslağı onay bekliyor.",
-          en: "Recipient: Kaan (Studio coordinator)\nDigest: CT-204 logged · Task assigned to Ece · Intro e-mail draft for Mert awaiting approval.",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Keşif sürecine hazır", en: "Ready for discovery" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Sorumlu: Ece",
-            en: "Record ID: CT-204 · Assignee: Ece",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Sorumlu mimar", en: "Assigned architect" },
-              value: { tr: "Ece (Konut Projeleri)", en: "Ece (Residential)" },
-            },
-            {
-              label: { tr: "E-posta taslağı", en: "E-mail draft" },
-              value: {
-                tr: "Hazır · Kaan onayında",
-                en: "Ready · Pending Kaan's approval",
-              },
+              label: { tr: "Güven notu", en: "Confidence note" },
+              value: { tr: "Yalnızca üç örneğe dayanıyor", en: "Based on three samples only" },
             },
           ],
           note: {
-            tr: "Tüm aktarımlar tek akışta tamamlandı; e-posta yalnızca ekip onayından sonra gönderilir.",
-            en: "All handoffs completed in one flow; the e-mail goes out only after team sign-off.",
+            tr: "Örnek sayısı az olduğu için bulgu kesin hüküm değil, sahibin teyidine açık bir gözlemdir.",
+            en: "With so few samples the finding is an observation open to the owner's confirmation, not a verdict.",
           },
         },
+      },
+      {
+        id: "marka-step-3",
+        title: {
+          tr: "Rakip tipleriyle karşılaştır",
+          en: "Compare with competitor types",
+        },
+        detail: {
+          tr: "Sahibin tarif ettiği üç rakip tipini (süpermarket rafı, büyük zincir mağaza, bölgesel butik) ses ve vaat açısından yan yana koyar.",
+          en: "Places the three competitor types the owner described (supermarket shelf, large chain store, regional boutique) side by side on voice and promise.",
+        },
+        outputLabel: { tr: "Karşılaştırma tablosu (örnek çıktı)", en: "Comparison table (sample output)" },
+        output: {
+          tr: "Raf ürünü: fiyat ve erişim vurgusu. Zincir mağaza: tutarlı, kurumsal ton. Bölgesel butik: hikaye ve el emeği. Boşluk: el emeğini anlatırken sıcak ama sade kalan bir dil bu notlarda görünmüyor. Kaynak: sahibin rakip notları; ajan yorumu ayrıca işaretlendi.",
+          en: "Shelf product: stresses price and access. Chain store: consistent, corporate tone. Regional boutique: story and craft. Gap: a warm yet plain way to talk about craft does not appear in these notes. Source: owner's competitor notes; the agent's interpretation is flagged separately.",
+        },
         summaryUpdate: {
-          eyebrow: { tr: "Akış tamamlandı", en: "Workflow complete" },
+          eyebrow: { tr: "Adım 3 · Rakip karşılaştırması", en: "Step 3 · Competitor comparison" },
           title: {
-            tr: "Formdan göreve ve e-postaya tüm adımlar hazır",
-            en: "Form, sheet, task, and e-mail draft all linked",
+            tr: "Konumlandırma boşluğu işaretlendi",
+            en: "Positioning gap flagged",
           },
           body: {
-            tr: "Mert'in keşif talebi CT-204 koduyla kaydedildi, Ece'nin görev listesine düştü ve ön bilgilendirme taslağı oluşturuldu.",
-            en: "Mert's inquiry is logged as CT-204, assigned to Ece, and paired with a reviewable intro e-mail draft.",
+            tr: "Karşılaştırma yalnızca verdiğiniz notlara dayanır. Boşluk bir olasılık olarak sunuldu; pazar araştırması yerine geçmez.",
+            en: "The comparison rests only on notes you supplied. The gap is offered as a possibility and does not replace market research.",
           },
           tags: [
-            { tr: "CT-204", en: "CT-204" },
-            { tr: "Görev: Ece", en: "Task: Ece" },
-            { tr: "E-posta taslağı", en: "E-mail draft" },
+            { tr: "Rakip adı yok", en: "No competitor names" },
+            { tr: "Ajan yorumu işaretli", en: "Agent view flagged" },
+          ],
+        },
+      },
+      {
+        id: "marka-step-4",
+        title: {
+          tr: "Marka dili önerisini yaz",
+          en: "Draft the brand voice proposal",
+        },
+        detail: {
+          tr: "Ton sıfatlarını, kullanılacak ve kaçınılacak kelimeleri, üç yüzey için kısa örnek cümleleri taslak olarak hazırlar.",
+          en: "Prepares tone adjectives, words to use and avoid, and short sample lines for the three surfaces as a draft.",
+        },
+        outputLabel: { tr: "Marka dili taslağı", en: "Brand voice draft" },
+        output: {
+          tr: "Ton: sıcak, sade, el emeğine saygılı. Kullan: atölye, küçük parti, elde. Kaçın: en iyi, eşsiz, mucize gibi kanıtlanamayan üstünlük sözleri. Örnek paket cümlesi: 'Atölyemizde küçük partiler halinde hazırlanır.' Bu bir öneridir, sahibin düzeltmesine açıktır.",
+          en: "Tone: warm, plain, respectful of craft. Use: workshop, small batch, by hand. Avoid: best, unique, miracle and other unprovable superlatives. Sample pack line: 'Made in small batches in our workshop.' This is a proposal, open to the owner's edits.",
+        },
+        leadUpdate: {
+          title: {
+            tr: "Marka Çalışması · Kıvrım Çikolata",
+            en: "Brand Study · Kıvrım Çikolata",
+          },
+          status: { tr: "Öneri taslağı hazır", en: "Proposal draft ready" },
+          channel: { tr: "Marka brifi (kurgusal)", en: "Brand brief (fictional)" },
+          fields: [
+            {
+              label: { tr: "Ton", en: "Tone" },
+              value: { tr: "Sıcak, sade, el emeğine saygılı", en: "Warm, plain, respectful of craft" },
+            },
+            {
+              label: { tr: "Kaçınılacak", en: "Avoid" },
+              value: { tr: "Kanıtlanamayan üstünlük sözleri", en: "Unprovable superlative claims" },
+            },
+            {
+              label: { tr: "Kapsanan yüzey", en: "Surfaces covered" },
+              value: { tr: "Paket, hesap tanıtımı, tabela", en: "Pack, profile bio, shop sign" },
+            },
+          ],
+          note: {
+            tr: "Taslak yalnızca öneridir; yayına alınması sahibin kararına bağlıdır.",
+            en: "The draft is only a proposal; publishing it is the owner's decision.",
+          },
+        },
+      },
+      {
+        id: "marka-step-5",
+        title: {
+          tr: "Sahip onayına gönder",
+          en: "Send to owner approval",
+        },
+        detail: {
+          tr: "Özet, karşılaştırma ve dil taslağını kaynak etiketleriyle tek pakette sahibin inceleme kuyruğuna bırakır.",
+          en: "Places the summary, comparison and voice draft with source tags in the owner's review queue as one package.",
+        },
+        outputLabel: { tr: "Onay paketi", en: "Approval package" },
+        output: {
+          tr: "Paket onay kuyruğunda. Hiçbir metin otomatik yayımlanmadı, hiçbir yere gönderilmedi. Sahibe sorulacak: hangi üretim adımı gerçekten elde yapılıyor, hediye kutuları kime hitap ediyor.",
+          en: "Package is in the approval queue. Nothing was published or sent anywhere automatically. Questions for the owner: which production step is truly handmade, and who the gift boxes are for.",
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Sonuç", en: "Result" },
+          title: {
+            tr: "Marka dili önerisi onay bekliyor",
+            en: "Brand voice proposal awaiting approval",
+          },
+          body: {
+            tr: "Konumlandırma, rakip karşılaştırması ve dil taslağı kaynak etiketleriyle birlikte sahibin onayına hazır. Simülasyon sona erdi.",
+            en: "Positioning, competitor comparison and voice draft are ready for the owner's approval with source tags. The simulation has ended.",
+          },
+          tags: [
+            { tr: "Onay kapısı", en: "Approval gate" },
+            { tr: "Kaynaklı", en: "Sourced" },
+            { tr: "Kurgusal marka", en: "Fictional brand" },
           ],
           nextAction: {
-            tr: "Sonraki adım: Kaan e-posta taslağını onayladığında Mert'e iletilir ve Ece keşif randevusunu planlar.",
-            en: "Next step: Once Kaan approves the draft, it is sent to Mert and Ece schedules the site visit.",
+            tr: "Sonraki adım: Sahip iki açık soruyu yanıtlar, taslak gözden geçirilir.",
+            en: "Next step: The owner answers the two open questions and the draft is revised.",
           },
         },
       },

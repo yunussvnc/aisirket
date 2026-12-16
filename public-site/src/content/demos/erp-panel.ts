@@ -1,396 +1,712 @@
-// STUB: geliştirici ajan bu dosyayı özgün senaryo ile değiştirecek.
 import type { ServiceDemoScenario } from "./types";
 
 export const erpPanelDemo: ServiceDemoScenario = {
   slug: "erp-panel",
   serviceKey: "erp",
-  pattern: "steps",
-  brandName: "Çizgi & Taş",
-  brandSector: { tr: "Mimarlık ofisi", en: "Architecture studio" },
+  pattern: "chat",
+  brandName: "Ege Profil Atölyesi",
+  brandSector: { tr: "Metal işleme atölyesi", en: "Metalworking shop" },
   title: {
     tr: "ERP ve Operasyon Paneli",
     en: "ERP and Operations Panel",
   },
   shortDescription: {
-    tr: "Web formundan gelen keşif talebini ayrıştırıp proje tablosuna işleyen, görevi mimara atayan ve ön bilgilendirme e-posta taslağı hazırlayan akış simülasyonu.",
-    en: "A workflow simulation that parses a web discovery inquiry, logs it in the project sheet, assigns the architect task, and drafts the client intro e-mail.",
+    tr: "Atölye yöneticisinin yazarak komut verdiği, siparişleri, stoğu ve iş emirlerini tek panelden gösteren ve görevleri ilgili kişilere dağıtan komut paneli simülasyonu. Veriler kurgusaldır.",
+    en: "A command-panel simulation where a shop manager types instructions and sees orders, stock and work orders in one place while tasks are routed to the right people. All data is fictional.",
   },
   benefits: [
     {
-      tr: "Formdan tabloya elle kopyalama ve veri kaybını ortadan kaldırır.",
-      en: "Removes manual copy-pasting between web forms and project sheets.",
+      tr: "Sipariş, stok ve iş emri sorularını farklı tablolara girmeden, düz cümleyle sorarak yanıtlar.",
+      en: "Answers order, stock and work-order questions in plain sentences without opening separate sheets.",
     },
     {
-      tr: "Gelen talebi proje türüne göre doğru ekip üyesine anında görev olarak atar.",
-      en: "Routes each inquiry to the right team member based on project scope.",
+      tr: "Verilen komutu görevlere böler ve ilgili ekip üyesine dağıtır; yan panelde kim neyi yapıyor görünür.",
+      en: "Splits a command into tasks and routes them to the right team member, with a live view of who does what.",
     },
     {
-      tr: "Müşteriye gönderilecek ön bilgilendirme e-postasını eksiksiz taslak olarak hazırlar.",
-      en: "Prepares a complete client intro e-mail draft ready for quick review.",
+      tr: "Satın alma ve sevkiyat gibi geri dönüşü zor adımları taslak olarak hazırlar, yönetici onayı olmadan işlemez.",
+      en: "Prepares hard-to-undo steps such as purchasing and shipping as drafts and never acts without manager approval.",
     },
   ],
   initialLead: {
-    title: {
-      tr: "Yeni keşif talebi",
-      en: "New discovery inquiry",
-    },
-    status: {
-      tr: "Form alındı",
-      en: "Form received",
-    },
-    channel: {
-      tr: "Web sitesi keşif formu · Çizgi & Taş",
-      en: "Website inquiry form · Çizgi & Taş",
-    },
+    title: { tr: "Görev Panosu · Bugün", en: "Task Board · Today" },
+    status: { tr: "Komut bekleniyor", en: "Awaiting command" },
+    channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
     fields: [
       {
-        label: { tr: "Başvuran", en: "Applicant" },
-        value: { tr: "Mert", en: "Mert" },
+        label: { tr: "Açık sipariş", en: "Open orders" },
+        value: { tr: "Henüz sorgulanmadı", en: "Not queried yet" },
       },
       {
-        label: { tr: "Telefon", en: "Phone" },
-        value: { tr: "05xx xxx xx xx", en: "05xx xxx xx xx" },
+        label: { tr: "Kritik stok", en: "Critical stock" },
+        value: { tr: "Henüz sorgulanmadı", en: "Not queried yet" },
       },
       {
-        label: { tr: "Durum", en: "State" },
-        value: { tr: "Ayrıştırılmayı bekliyor", en: "Waiting to be parsed" },
+        label: { tr: "Dağıtılan görev", en: "Tasks routed" },
+        value: { tr: "Yok", en: "None" },
       },
     ],
     note: {
-      tr: "Akışı çalıştırdığınızda formun tabloya, görev listesine ve e-posta taslağına aktarımı adım adım görünür.",
-      en: "Run the workflow to watch the form move into the sheet, task board, and e-mail draft step by step.",
+      tr: "Bir komut yazdığınızda ya da hazır komutlardan birini seçtiğinizde bu pano canlı güncellenir.",
+      en: "This board updates live when you type a command or pick one of the ready-made commands.",
     },
   },
   initialSummary: {
-    eyebrow: { tr: "Süreç durumu", en: "Workflow status" },
-    title: {
-      tr: "Keşif talebi işlenmeye hazır",
-      en: "Discovery inquiry ready to process",
-    },
+    eyebrow: { tr: "Panel durumu", en: "Panel status" },
+    title: { tr: "Komut paneli hazır (simülasyon)", en: "Command panel ready (simulation)" },
     body: {
-      tr: "Web formundan gelen ham mesaj ayrıştırılacak, proje tablosuna eklenecek, ilgili mimara atanacak ve ön bilgilendirme taslağı hazırlanacak.",
-      en: "The raw web submission will be parsed, logged in the project sheet, assigned to an architect, and turned into an intro e-mail draft.",
+      tr: "Sipariş, stok, iş emri, bakım, sevkiyat ve haftalık özet gibi komutlar anlaşılır. Geri dönüşü zor işlemler taslak olarak yönetici onayına düşer.",
+      en: "Commands such as orders, stock, work orders, maintenance, shipping and weekly summary are understood. Hard-to-undo actions land as drafts for manager approval.",
     },
     tags: [
-      { tr: "Web formu", en: "Web form" },
-      { tr: "Proje tablosu", en: "Project sheet" },
-      { tr: "Görev + E-posta", en: "Task + E-mail" },
+      { tr: "Doğal dil komutu", en: "Natural-language commands" },
+      { tr: "Görev dağıtımı", en: "Task routing" },
+      { tr: "Onay kapılı", en: "Approval-gated" },
     ],
   },
-  steps: {
-    runLabel: { tr: "Akışı çalıştır", en: "Run workflow" },
-    resetLabel: { tr: "Başa sar", en: "Reset" },
-    contextTitle: {
-      tr: "Çizgi & Taş ofis akış kuralları",
-      en: "Çizgi & Taş studio workflow rules",
+  chat: {
+    channelLabel: { tr: "Operasyon Paneli Simülasyonu", en: "Operations Panel Simulation" },
+    assistantName: { tr: "Operasyon Asistanı", en: "Operations Assistant" },
+    inputPlaceholder: {
+      tr: "Örn: bugünkü siparişleri göster, kritik stok var mı…",
+      en: "E.g. show today's orders, is any stock critical…",
     },
-    contextItems: [
+    initialMessages: [
       {
-        tr: "Her yeni web formu standart alanlara ayrıştırılır ve mükerrer kayıt kontrolünden geçer.",
-        en: "Every web form is parsed into structured fields and checked for duplicates.",
-      },
-      {
-        tr: "Konut yenileme talepleri doğrudan ilgili proje mimarının görev listesine atanır.",
-        en: "Residential renovation inquiries are assigned directly to the residential lead architect.",
-      },
-      {
-        tr: "Müşteriye gidecek ön bilgilendirme e-postası gönderim öncesi onay taslağı olarak hazırlanır.",
-        en: "Client intro e-mails are prepared as reviewable drafts before sending.",
+        id: "erp-init-1",
+        sender: "assistant",
+        text: {
+          tr: "Günaydın. Ege Profil Atölyesi operasyon paneline hoş geldiniz. Sipariş, stok, iş emri, bakım ya da sevkiyat hakkında düz bir cümleyle komut verebilirsiniz. Buradaki tüm veriler kurgusaldır.",
+          en: "Good morning. Welcome to the Ege Profil Atölyesi operations panel. You can give a plain-sentence command about orders, stock, work orders, maintenance or shipping. All data here is fictional.",
+        },
+        time: "08:00",
       },
     ],
-    steps: [
+    presets: [
       {
-        id: "is-step-1",
-        title: {
-          tr: "Web formu ayrıştırıldı",
-          en: "Web form parsed",
+        id: "erp-orders",
+        label: { tr: "Bugünkü siparişler", en: "Today's orders" },
+        userText: {
+          tr: "Bugün teslim edilmesi gereken siparişleri göster.",
+          en: "Show the orders that are due today.",
         },
-        detail: {
-          tr: "Mert'in serbest metin olarak yazdığı keşif talebinden proje türü, konum, kapsam ve hedef dönem çıkarılır.",
-          en: "Extracts project type, location, scope, and target season from Mert's written inquiry.",
-        },
-        outputLabel: { tr: "Ayrıştırılan alanlar", en: "Parsed fields" },
-        output: {
-          tr: "Başvuran: Mert · Telefon: 05xx xxx xx xx\nProje türü: Konut yenileme · Konum: Kadıköy\nKapsam: Mutfak ve salon düzenlemesi, zemin yenileme\nHedef dönem: Sonbahar başlangıcı",
-          en: "Applicant: Mert · Phone: 05xx xxx xx xx\nProject type: Residential renovation · Location: Kadıköy\nScope: Kitchen and living room layout, flooring renewal\nTarget period: Early autumn",
-        },
+        replies: [
+          {
+            id: "erp-rep-orders-1",
+            sender: "assistant",
+            text: {
+              tr: "Bugün teslim tarihi olan üç sipariş var: SP-2041 (profil kesim, sevkiyata hazır), SP-2043 (kaynak işi, son kontrolde), SP-2047 (boyama, kurutma bekliyor). SP-2047 için kurutma süresi teslim saatini zorluyor.",
+              en: "Three orders are due today: SP-2041 (profile cutting, ready to ship), SP-2043 (welding job, in final inspection), SP-2047 (painting, waiting to dry). Drying time is tight against the delivery time for SP-2047.",
+            },
+            time: "08:02",
+          },
+          {
+            id: "erp-rep-orders-2",
+            sender: "system",
+            text: {
+              tr: "Öneri: SP-2047 için müşteriye teslim saati teyidi taslağı hazırlayayım mı? Gönderim yönetici onayına bağlıdır.",
+              en: "Suggestion: shall I draft a delivery time confirmation to the customer for SP-2047? Sending requires manager approval.",
+            },
+            time: "08:02",
+          },
+        ],
         leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Form ayrıştırıldı", en: "Form parsed" },
-          channel: {
-            tr: "Web sitesi keşif formu · Kadıköy",
-            en: "Website inquiry form · Kadıköy",
-          },
+          title: { tr: "Görev Panosu · Bugün", en: "Task Board · Today" },
+          status: { tr: "Sipariş durumu gösterildi", en: "Order status shown" },
+          channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
           fields: [
             {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert", en: "Mert" },
+              label: { tr: "Bugün teslim", en: "Due today" },
+              value: { tr: "3 sipariş · 1'i riskli", en: "3 orders · 1 at risk" },
             },
             {
-              label: { tr: "Telefon", en: "Phone" },
-              value: { tr: "05xx xxx xx xx", en: "05xx xxx xx xx" },
+              label: { tr: "Riskli sipariş", en: "At-risk order" },
+              value: { tr: "SP-2047 · boyama kuruması", en: "SP-2047 · paint drying" },
             },
             {
-              label: { tr: "Kapsam", en: "Scope" },
-              value: {
-                tr: "Mutfak ve salon düzenlemesi",
-                en: "Kitchen & living room renewal",
-              },
-            },
-            {
-              label: { tr: "Hedef dönem", en: "Target season" },
-              value: { tr: "Sonbahar başlangıcı", en: "Early autumn" },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 1 · Ayrıştırma", en: "Step 1 · Parsing" },
-          title: {
-            tr: "Ham form verisi yapılandırıldı",
-            en: "Raw form text structured",
-          },
-          body: {
-            tr: "Zorunlu alanların tamamı yakalandı; proje türü konut yenileme olarak etiketlendi.",
-            en: "All required fields were captured and tagged as a residential renovation project.",
-          },
-          tags: [
-            { tr: "Konut yenileme", en: "Residential" },
-            { tr: "Kadıköy", en: "Kadıköy" },
-          ],
-        },
-      },
-      {
-        id: "is-step-2",
-        title: {
-          tr: "Proje tablosuna satır yazıldı",
-          en: "Row logged in project sheet",
-        },
-        detail: {
-          tr: "Mevcut kayıtlarla çakışma kontrolü yapılır ve Çizgi & Taş proje takip tablosunda yeni satır açılır.",
-          en: "Checks for duplicate entries and appends a new tracked row to the Çizgi & Taş project sheet.",
-        },
-        outputLabel: { tr: "Tablo kaydı", en: "Spreadsheet record" },
-        output: {
-          tr: "Kayıt kodu: CT-204 · Mükerrer kontrolü: Temiz\nSekme: 2026 Keşif Talepleri · Aşama: Ön inceleme\nÖzet sütunu: Mert | Kadıköy | Mutfak ve salon yenileme | Sonbahar",
-          en: "Record ID: CT-204 · Duplicate check: Clear\nSheet: 2026 Discovery Inquiries · Stage: Initial review\nSummary row: Mert | Kadıköy | Kitchen & living room | Early autumn",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Tabloya işlendi", en: "Logged in sheet" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Kadıköy",
-            en: "Record ID: CT-204 · Kadıköy",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Kapsam", en: "Scope" },
-              value: {
-                tr: "Mutfak ve salon düzenlemesi",
-                en: "Kitchen & living room renewal",
-              },
-            },
-            {
-              label: { tr: "Tablo aşaması", en: "Sheet stage" },
-              value: { tr: "Ön inceleme", en: "Initial review" },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 2 · Tablo kaydı", en: "Step 2 · Sheet entry" },
-          title: {
-            tr: "CT-204 koduyla proje satırı açıldı",
-            en: "Project row CT-204 created",
-          },
-          body: {
-            tr: "Mevcut başvurularda eşleşen kayıt bulunmadı; tüm form bilgileri standart sütunlara yazıldı.",
-            en: "No duplicate entry was found; all structured details were written into standard columns.",
-          },
-          tags: [
-            { tr: "CT-204", en: "CT-204" },
-            { tr: "Mükerrer yok", en: "No duplicate" },
-          ],
-        },
-      },
-      {
-        id: "is-step-3",
-        title: {
-          tr: "Ekip görev listesine atandı",
-          en: "Assigned to team task list",
-        },
-        detail: {
-          tr: "Konut yenileme kuralına göre proje mimarı Ece'ye keşif ön hazırlık görevi oluşturulur.",
-          en: "Creates a discovery prep task for residential project architect Ece based on studio routing rules.",
-        },
-        outputLabel: { tr: "Oluşturulan görev", en: "Created task" },
-        output: {
-          tr: "Sorumlu: Ece (Proje mimarı) · Pano: Konut Projeleri\nGörev: CT-204 Kadıköy keşif ön incelemesi ve randevu aralığı belirleme\nEklenenler: Ayrıştırılmış form özeti ve tablo satır bağlantısı",
-          en: "Assignee: Ece (Project architect) · Board: Residential Projects\nTask: Review CT-204 Kadıköy discovery scope and propose visit slots\nAttached: Parsed form summary and project sheet row link",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Görev atandı", en: "Task assigned" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Sorumlu: Ece",
-            en: "Record ID: CT-204 · Assignee: Ece",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Sorumlu mimar", en: "Assigned architect" },
-              value: { tr: "Ece", en: "Ece" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Görev durumu", en: "Task status" },
-              value: {
-                tr: "Keşif ön incelemesi açık",
-                en: "Discovery prep open",
-              },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 3 · Görev atama", en: "Step 3 · Task routing" },
-          title: {
-            tr: "Ece için keşif hazırlık kartı açıldı",
-            en: "Discovery prep card opened for Ece",
-          },
-          body: {
-            tr: "Konut yenileme filtresiyle doğru mimar seçildi; görev kartına tablo kaydı ve kapsam özeti bağlandı.",
-            en: "Matched to the residential lead automatically with the sheet link and scope summary attached.",
-          },
-          tags: [
-            { tr: "Sorumlu: Ece", en: "Assignee: Ece" },
-            { tr: "Konut Projeleri", en: "Residential board" },
-          ],
-        },
-      },
-      {
-        id: "is-step-4",
-        title: {
-          tr: "Ön bilgilendirme e-posta taslağı hazırlandı",
-          en: "Client intro e-mail draft prepared",
-        },
-        detail: {
-          tr: "Mert'e talebin ulaştığını bildiren ve ilk görüşme öncesi yararlı belgeleri soran nazik bir e-posta taslağı yazılır.",
-          en: "Drafts a polite confirmation e-mail to Mert asking for helpful prep materials ahead of the first visit.",
-        },
-        outputLabel: { tr: "E-posta taslağı", en: "E-mail draft" },
-        output: {
-          tr: "Konu: Çizgi & Taş — Kadıköy konut yenileme keşif talebiniz (CT-204)\nMetin: Merhaba Mert, mutfak ve salon yenileme talebiniz bize ulaştı. Proje mimarımız Ece dosyanızı inceliyor; varsa mevcut kat planını veya mekanın birkaç fotoğrafını bu e-postaya yanıt olarak iletebilirsiniz. Uygun keşif günü için kısa sürede dönüş yapacağız.",
-          en: "Subject: Çizgi & Taş — Your Kadıköy renovation inquiry (CT-204)\nBody: Hi Mert, we have received your kitchen and living room renovation inquiry. Our project architect Ece is reviewing your notes; if you have an existing floor plan or a few photos of the space, you can reply with them here. We will follow up shortly with available visit dates.",
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 4 · E-posta taslağı", en: "Step 4 · E-mail draft" },
-          title: {
-            tr: "Müşteri e-posta taslağı onaya hazır",
-            en: "Client e-mail draft ready for review",
-          },
-          body: {
-            tr: "Kayıt kodu, proje kapsamı ve sorumlu mimar adı metne otomatik yerleştirildi; gönderim öncesi düzenlenebilir.",
-            en: "Record ID, scope, and architect name were filled in automatically; ready to edit or approve.",
-          },
-          tags: [
-            { tr: "Taslak hazır", en: "Draft ready" },
-            { tr: "Gönderim onaylı", en: "Approval before send" },
-          ],
-        },
-      },
-      {
-        id: "is-step-5",
-        title: {
-          tr: "Ofis özeti paylaşıldı ve akış tamamlandı",
-          en: "Studio summary shared and workflow completed",
-        },
-        detail: {
-          tr: "Koordinatör Kaan'a tablo kaydı, açık görev ve hazır e-posta taslağını içeren tek satırlık ofis bildirimi iletilir.",
-          en: "Sends coordinator Kaan a concise studio digest with the sheet row, open task, and ready e-mail draft.",
-        },
-        outputLabel: { tr: "Ofis bildirimi", en: "Studio digest" },
-        output: {
-          tr: "Alıcı: Kaan (Ofis koordinatörü)\nÖzet: CT-204 oluşturuldu · Ece'ye görev atandı · Mert için ön bilgilendirme e-posta taslağı onay bekliyor.",
-          en: "Recipient: Kaan (Studio coordinator)\nDigest: CT-204 logged · Task assigned to Ece · Intro e-mail draft for Mert awaiting approval.",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Keşif sürecine hazır", en: "Ready for discovery" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Sorumlu: Ece",
-            en: "Record ID: CT-204 · Assignee: Ece",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Sorumlu mimar", en: "Assigned architect" },
-              value: { tr: "Ece (Konut Projeleri)", en: "Ece (Residential)" },
-            },
-            {
-              label: { tr: "E-posta taslağı", en: "E-mail draft" },
-              value: {
-                tr: "Hazır · Kaan onayında",
-                en: "Ready · Pending Kaan's approval",
-              },
+              label: { tr: "Bekleyen taslak", en: "Pending draft" },
+              value: { tr: "Teslim saati teyidi (onay bekliyor)", en: "Delivery time confirmation (awaiting approval)" },
             },
           ],
           note: {
-            tr: "Tüm aktarımlar tek akışta tamamlandı; e-posta yalnızca ekip onayından sonra gönderilir.",
-            en: "All handoffs completed in one flow; the e-mail goes out only after team sign-off.",
+            tr: "Müşteriye hiçbir mesaj gönderilmedi; taslak yönetici onayını bekliyor.",
+            en: "No message was sent to the customer; the draft awaits manager approval.",
           },
         },
         summaryUpdate: {
-          eyebrow: { tr: "Akış tamamlandı", en: "Workflow complete" },
-          title: {
-            tr: "Formdan göreve ve e-postaya tüm adımlar hazır",
-            en: "Form, sheet, task, and e-mail draft all linked",
-          },
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Sipariş özeti çıkarıldı", en: "Order summary produced" },
           body: {
-            tr: "Mert'in keşif talebi CT-204 koduyla kaydedildi, Ece'nin görev listesine düştü ve ön bilgilendirme taslağı oluşturuldu.",
-            en: "Mert's inquiry is logged as CT-204, assigned to Ece, and paired with a reviewable intro e-mail draft.",
+            tr: "Üç teslimden biri zaman açısından riskli olarak işaretlendi ve bir müşteri teyit taslağı önerildi.",
+            en: "One of three deliveries was flagged as time-risky and a customer confirmation draft was suggested.",
           },
           tags: [
-            { tr: "CT-204", en: "CT-204" },
-            { tr: "Görev: Ece", en: "Task: Ece" },
-            { tr: "E-posta taslağı", en: "E-mail draft" },
+            { tr: "Sipariş", en: "Orders" },
+            { tr: "Risk işareti", en: "Risk flag" },
           ],
           nextAction: {
-            tr: "Sonraki adım: Kaan e-posta taslağını onayladığında Mert'e iletilir ve Ece keşif randevusunu planlar.",
-            en: "Next step: Once Kaan approves the draft, it is sent to Mert and Ece schedules the site visit.",
+            tr: "Sonraki adım: Yönetici teyit taslağını onaylar ya da düzeltir.",
+            en: "Next step: The manager approves or edits the confirmation draft.",
+          },
+        },
+      },
+      {
+        id: "erp-stock",
+        label: { tr: "Kritik stok ve satın alma", en: "Critical stock & purchasing" },
+        userText: {
+          tr: "Stokta azalan malzeme var mı? Gerekirse satın alma hazırla.",
+          en: "Is any material running low? Prepare a purchase if needed.",
+        },
+        replies: [
+          {
+            id: "erp-rep-stock-1",
+            sender: "assistant",
+            text: {
+              tr: "İki kalem asgari düzeyin altında: 40x40 kutu profil ve kaynak teli. Açık siparişlerin tüketim planına göre kutu profil bu hafta içinde yetmeyebilir.",
+              en: "Two items are below their minimum level: 40x40 box profile and welding wire. Based on the open orders' consumption plan, box profile may run short this week.",
+            },
+            time: "08:05",
+          },
+          {
+            id: "erp-rep-stock-2",
+            sender: "assistant",
+            text: {
+              tr: "Satın alma taslağını hazırladım ve satın alma sorumlusuna onay görevi olarak ilettim. Tedarikçiye hiçbir sipariş gönderilmedi.",
+              en: "I prepared the purchase draft and routed it to the purchasing lead as an approval task. No order was sent to any supplier.",
+            },
+            time: "08:05",
+            handoff: {
+              title: { tr: "Satın alma taslağı onaya gönderildi", en: "Purchase draft sent for approval" },
+              department: { tr: "Satın Alma", en: "Purchasing" },
+              reason: {
+                tr: "Tedarikçiye sipariş vermek geri dönüşü zor bir adımdır ve yönetici onayı gerektirir.",
+                en: "Placing a supplier order is hard to undo and requires manager approval.",
+              },
+              summary: {
+                tr: "Kutu profil ve kaynak teli asgari düzeyin altında; miktar ve tedarikçi seçimi sorumlunun kararına bırakıldı.",
+                en: "Box profile and welding wire are below minimum; quantity and supplier choice are left to the lead.",
+              },
+            },
+          },
+        ],
+        leadUpdate: {
+          title: { tr: "Stok Uyarısı · 2 Kalem", en: "Stock Alert · 2 Items" },
+          status: { tr: "Satın alma onayı bekliyor", en: "Awaiting purchase approval" },
+          channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
+          fields: [
+            {
+              label: { tr: "Kalem", en: "Items" },
+              value: { tr: "Kutu profil, kaynak teli", en: "Box profile, welding wire" },
+            },
+            {
+              label: { tr: "Sorumlu", en: "Owner" },
+              value: { tr: "Satın alma sorumlusu", en: "Purchasing lead" },
+            },
+            {
+              label: { tr: "Taslak durumu", en: "Draft state" },
+              value: { tr: "Onay bekliyor · gönderilmedi", en: "Awaiting approval · not sent" },
+            },
+          ],
+          note: {
+            tr: "Miktar ve tedarikçi kararı insanda; asistan yalnızca taslağı hazırladı.",
+            en: "Quantity and supplier decisions stay with people; the assistant only prepared the draft.",
+          },
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Satın alma taslağı onayda", en: "Purchase draft in approval" },
+          body: {
+            tr: "Asgari düzeyin altındaki iki kalem için taslak hazırlandı. Tedarikçiyle hiçbir iletişim kurulmadı.",
+            en: "A draft was prepared for the two items below minimum. No contact was made with any supplier.",
+          },
+          tags: [
+            { tr: "Stok", en: "Stock" },
+            { tr: "Onay kapısı", en: "Approval gate" },
+          ],
+          nextAction: {
+            tr: "Sonraki adım: Satın alma sorumlusu miktarı ve tedarikçiyi belirler.",
+            en: "Next step: The purchasing lead sets quantity and supplier.",
+          },
+        },
+      },
+      {
+        id: "erp-assign",
+        label: { tr: "İş emri dağıt", en: "Distribute work orders" },
+        userText: {
+          tr: "Yarınki kesim ve kaynak işlerini ekibe dağıt.",
+          en: "Distribute tomorrow's cutting and welding jobs to the team.",
+        },
+        replies: [
+          {
+            id: "erp-rep-assign-1",
+            sender: "assistant",
+            text: {
+              tr: "Komutu üç göreve böldüm: kesim hazırlığı (kesim operatörü), kaynak işleri (kaynakçı ekibi), kalite kontrol (kalite sorumlusu). Görevler operatörlerin ekranına sıra ve öncelikle düştü.",
+              en: "I split the command into three tasks: cutting prep (cutting operator), welding jobs (welding team), quality check (quality lead). Tasks reached each operator's screen with order and priority.",
+            },
+            time: "08:09",
+          },
+          {
+            id: "erp-rep-assign-2",
+            sender: "system",
+            text: {
+              tr: "Not: Kaynakçı ekibinde izinli personel görünüyor; iş yükü dağılımı yönetici tarafından gözden geçirilmeli.",
+              en: "Note: A welding team member appears to be on leave; the manager should review the workload split.",
+            },
+            time: "08:09",
+          },
+        ],
+        leadUpdate: {
+          title: { tr: "Yarının İş Emirleri", en: "Tomorrow's Work Orders" },
+          status: { tr: "3 görev dağıtıldı", en: "3 tasks routed" },
+          channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
+          fields: [
+            {
+              label: { tr: "Kesim hazırlığı", en: "Cutting prep" },
+              value: { tr: "Kesim operatörü · 1. öncelik", en: "Cutting operator · priority 1" },
+            },
+            {
+              label: { tr: "Kaynak işleri", en: "Welding jobs" },
+              value: { tr: "Kaynakçı ekibi · 2. öncelik", en: "Welding team · priority 2" },
+            },
+            {
+              label: { tr: "Kalite kontrol", en: "Quality check" },
+              value: { tr: "Kalite sorumlusu · 3. öncelik", en: "Quality lead · priority 3" },
+            },
+          ],
+          note: {
+            tr: "İzinli personel uyarısı nedeniyle yönetici gözden geçirmesi önerildi.",
+            en: "A manager review was suggested because of the staff-on-leave warning.",
+          },
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Görev dağıtımı tamamlandı", en: "Task routing complete" },
+          body: {
+            tr: "Tek komut üç göreve bölündü ve ilgili ekran sahiplerine sıralı öncelikle iletildi.",
+            en: "A single command was split into three tasks and routed to the relevant screen owners in priority order.",
+          },
+          tags: [
+            { tr: "Görev dağıtımı", en: "Task routing" },
+            { tr: "İş yükü uyarısı", en: "Workload warning" },
+          ],
+          nextAction: {
+            tr: "Sonraki adım: Yönetici izin durumuna göre dağılımı gözden geçirir.",
+            en: "Next step: The manager reviews the split against leave status.",
+          },
+        },
+      },
+      {
+        id: "erp-weekly",
+        label: { tr: "Haftalık özet", en: "Weekly summary" },
+        userText: {
+          tr: "Bu haftanın operasyon özetini hazırla.",
+          en: "Prepare this week's operations summary.",
+        },
+        replies: [
+          {
+            id: "erp-rep-weekly-1",
+            sender: "assistant",
+            text: {
+              tr: "Haftalık özet taslağı hazır: tamamlanan iş emirleri, geciken siparişler, bakım kayıtları ve açık satın alma onayları ayrı başlıklarda. Rakamlar bu demoda gösterilmez; canlı sistemde panelin gerçek kayıtlarından derlenir.",
+              en: "The weekly summary draft is ready: completed work orders, delayed orders, maintenance records and open purchase approvals under separate headings. No figures are shown in this demo; in a live system they are compiled from the panel's real records.",
+            },
+            time: "08:12",
+          },
+        ],
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Haftalık özet taslağı", en: "Weekly summary draft" },
+          body: {
+            tr: "Dört başlıklı bir özet iskeleti kuruldu. İçerik gerçek kayıtlardan derlenir, bu demoda örnek rakam yoktur.",
+            en: "A four-heading summary skeleton was built. Content is compiled from real records; this demo shows no sample figures.",
+          },
+          tags: [
+            { tr: "Özet", en: "Summary" },
+            { tr: "Rakam yok", en: "No figures" },
+          ],
+          nextAction: {
+            tr: "Sonraki adım: Yönetici taslağı inceler ve ekiple paylaşır.",
+            en: "Next step: The manager reviews the draft and shares it with the team.",
           },
         },
       },
     ],
+    keywordRules: [
+      {
+        id: "kw-erp-purchase",
+        keywords: [
+          "satın al",
+          "satin al",
+          "tedarik",
+          "sipariş ver",
+          "siparis ver",
+          "purchase",
+          "supplier",
+          "reorder",
+        ],
+        replies: [
+          {
+            id: "kw-erp-rep-purchase",
+            sender: "assistant",
+            text: {
+              tr: "Satın alma isteğinizi taslak olarak hazırlıyorum. Tedarikçiye sipariş vermek geri dönüşü zor bir adım olduğu için taslak satın alma sorumlusunun onayına düşer, kendiliğinden gönderilmez.",
+              en: "I am preparing your purchase request as a draft. Because placing a supplier order is hard to undo, the draft goes to the purchasing lead for approval and is never sent on its own.",
+            },
+            time: "08:15",
+            handoff: {
+              title: { tr: "Satın alma isteği onaya gönderildi", en: "Purchase request sent for approval" },
+              department: { tr: "Satın Alma", en: "Purchasing" },
+              reason: {
+                tr: "Dış tedarikçiye sipariş vermek yönetici onayı gerektirir.",
+                en: "Ordering from an outside supplier requires manager approval.",
+              },
+              summary: {
+                tr: "Kullanıcı panelden satın alma istedi; kalem ve miktar sorumlu tarafından netleştirilecek.",
+                en: "The user requested a purchase from the panel; item and quantity will be finalised by the lead.",
+              },
+            },
+          },
+        ],
+        leadUpdate: {
+          title: { tr: "Satın Alma İsteği", en: "Purchase Request" },
+          status: { tr: "Onay bekliyor", en: "Awaiting approval" },
+          channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
+          fields: [
+            {
+              label: { tr: "Durum", en: "State" },
+              value: { tr: "Taslak · gönderilmedi", en: "Draft · not sent" },
+            },
+            {
+              label: { tr: "Onaylayan", en: "Approver" },
+              value: { tr: "Satın alma sorumlusu", en: "Purchasing lead" },
+            },
+          ],
+          note: {
+            tr: "Kalem ve miktar belirtilmediği için sorumludan netleştirme istendi.",
+            en: "Item and quantity were not specified, so clarification was requested from the lead.",
+          },
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Satın alma taslağı açıldı", en: "Purchase draft opened" },
+          body: {
+            tr: "İstek taslak olarak kaydedildi ve onay kuyruğuna alındı.",
+            en: "The request was saved as a draft and placed in the approval queue.",
+          },
+          tags: [{ tr: "Onay kapısı", en: "Approval gate" }],
+        },
+      },
+      {
+        id: "kw-erp-shipping",
+        keywords: [
+          "sevkiyat",
+          "kargo",
+          "irsaliye",
+          "teslimat",
+          "gönder",
+          "shipping",
+          "shipment",
+          "delivery",
+          "dispatch",
+        ],
+        replies: [
+          {
+            id: "kw-erp-rep-shipping",
+            sender: "assistant",
+            text: {
+              tr: "Sevkiyata hazır siparişleri listeledim ve irsaliye taslağını oluşturdum. Araç ve çıkış saati lojistik sorumlusunun onayına bırakıldı; müşteriye henüz bildirim gitmedi.",
+              en: "I listed orders ready to ship and created the delivery note draft. Vehicle and departure time are left to the logistics lead's approval; no customer notification has gone out yet.",
+            },
+            time: "08:16",
+          },
+        ],
+        leadUpdate: {
+          title: { tr: "Sevkiyat Hazırlığı", en: "Shipping Preparation" },
+          status: { tr: "İrsaliye taslağı hazır", en: "Delivery note drafted" },
+          channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
+          fields: [
+            {
+              label: { tr: "Hazır sipariş", en: "Ready order" },
+              value: { tr: "SP-2041", en: "SP-2041" },
+            },
+            {
+              label: { tr: "Onaylayan", en: "Approver" },
+              value: { tr: "Lojistik sorumlusu", en: "Logistics lead" },
+            },
+            {
+              label: { tr: "Müşteri bildirimi", en: "Customer notice" },
+              value: { tr: "Gönderilmedi", en: "Not sent" },
+            },
+          ],
+          note: {
+            tr: "Araç ve çıkış saati onaylanmadan sevkiyat başlamaz.",
+            en: "Shipping does not start until vehicle and departure time are approved.",
+          },
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Sevkiyat taslağı hazır", en: "Shipping draft ready" },
+          body: {
+            tr: "Sevkiyata hazır sipariş için irsaliye taslağı çıkarıldı ve lojistik onayına bırakıldı.",
+            en: "A delivery note draft was produced for the order ready to ship and left for logistics approval.",
+          },
+          tags: [
+            { tr: "Sevkiyat", en: "Shipping" },
+            { tr: "Onay kapısı", en: "Approval gate" },
+          ],
+        },
+      },
+      {
+        id: "kw-erp-stock",
+        keywords: [
+          "stok",
+          "malzeme",
+          "depo",
+          "envanter",
+          "azaldı",
+          "stock",
+          "inventory",
+          "material",
+          "warehouse",
+        ],
+        replies: [
+          {
+            id: "kw-erp-rep-stock",
+            sender: "assistant",
+            text: {
+              tr: "Stok durumuna baktım: kutu profil ve kaynak teli asgari düzeyin altında görünüyor, diğer kalemler yeterli. İsterseniz 'satın alma hazırla' yazarak onaya gidecek bir taslak açabilirim.",
+              en: "I checked stock: box profile and welding wire look below minimum, other items are sufficient. If you like, write 'prepare purchase' and I will open a draft that goes for approval.",
+            },
+            time: "08:17",
+          },
+        ],
+        leadUpdate: {
+          title: { tr: "Stok Kontrolü", en: "Stock Check" },
+          status: { tr: "2 kalem asgari altı", en: "2 items below minimum" },
+          channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
+          fields: [
+            {
+              label: { tr: "Asgari altı", en: "Below minimum" },
+              value: { tr: "Kutu profil, kaynak teli", en: "Box profile, welding wire" },
+            },
+            {
+              label: { tr: "Diğer kalemler", en: "Other items" },
+              value: { tr: "Yeterli", en: "Sufficient" },
+            },
+          ],
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Stok durumu gösterildi", en: "Stock status shown" },
+          body: {
+            tr: "İki kalem asgari altı olarak işaretlendi; satın alma taslağı kullanıcı isterse açılır.",
+            en: "Two items were flagged as below minimum; a purchase draft opens if the user asks.",
+          },
+          tags: [{ tr: "Stok", en: "Stock" }],
+        },
+      },
+      {
+        id: "kw-erp-maintenance",
+        keywords: [
+          "bakım",
+          "bakim",
+          "arıza",
+          "ariza",
+          "makine",
+          "tezgah",
+          "durdu",
+          "maintenance",
+          "machine",
+          "breakdown",
+          "repair",
+        ],
+        replies: [
+          {
+            id: "kw-erp-rep-maintenance",
+            sender: "assistant",
+            text: {
+              tr: "Makine sorununu bakım görevi olarak kaydettim ve bakım sorumlusuna ilettim. Etkilenen iş emirleri 'bekliyor' olarak işaretlendi. Güvenlik gerektiren bir durum varsa makineyi durdurmak operatörün ve sorumlunun kararıdır.",
+              en: "I logged the machine problem as a maintenance task and routed it to the maintenance lead. Affected work orders were marked 'on hold'. If a safety issue exists, stopping the machine is the operator's and lead's call.",
+            },
+            time: "08:18",
+          },
+        ],
+        leadUpdate: {
+          title: { tr: "Bakım Görevi", en: "Maintenance Task" },
+          status: { tr: "Bakım sorumlusuna iletildi", en: "Routed to maintenance lead" },
+          channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
+          fields: [
+            {
+              label: { tr: "Durum", en: "State" },
+              value: { tr: "Açık · inceleme bekliyor", en: "Open · awaiting inspection" },
+            },
+            {
+              label: { tr: "Etkilenen işler", en: "Affected jobs" },
+              value: { tr: "Bekliyor olarak işaretlendi", en: "Marked on hold" },
+            },
+          ],
+          note: {
+            tr: "Asistan neden belirlemez; arızanın nedenini bakım sorumlusu belirler.",
+            en: "The assistant does not determine causes; the maintenance lead does.",
+          },
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Bakım görevi açıldı", en: "Maintenance task opened" },
+          body: {
+            tr: "Makine bildirimi göreve çevrildi, etkilenen iş emirleri beklemeye alındı.",
+            en: "The machine report became a task and affected work orders were put on hold.",
+          },
+          tags: [
+            { tr: "Bakım", en: "Maintenance" },
+            { tr: "İnsan kararı", en: "Human decision" },
+          ],
+        },
+      },
+      {
+        id: "kw-erp-assign",
+        keywords: [
+          "görev",
+          "gorev",
+          "dağıt",
+          "dagit",
+          "görev ata",
+          "iş emri",
+          "is emri",
+          "vardiya",
+          "ekip",
+          "assign",
+          "task",
+          "work order",
+          "shift",
+          "team",
+        ],
+        replies: [
+          {
+            id: "kw-erp-rep-assign",
+            sender: "assistant",
+            text: {
+              tr: "Komutu görevlere böldüm ve ilgili kişilere sıralı öncelikle ilettim. Kimin hangi işte olduğunu sağ paneldeki panodan izleyebilirsiniz. Tamamlanan görevler panoya otomatik düşer.",
+              en: "I split the command into tasks and routed them to the relevant people in priority order. You can follow who is on which job in the board on the right. Completed tasks drop onto the board automatically.",
+            },
+            time: "08:19",
+          },
+        ],
+        leadUpdate: {
+          title: { tr: "Görev Dağıtımı", en: "Task Routing" },
+          status: { tr: "Görevler iletildi", en: "Tasks routed" },
+          channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
+          fields: [
+            {
+              label: { tr: "Bölünen komut", en: "Split command" },
+              value: { tr: "Hazırlık, uygulama, kontrol", en: "Preparation, execution, check" },
+            },
+            {
+              label: { tr: "İzleme", en: "Tracking" },
+              value: { tr: "Görev panosu", en: "Task board" },
+            },
+          ],
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Görevler dağıtıldı", en: "Tasks distributed" },
+          body: {
+            tr: "Komut hazırlık, uygulama ve kontrol görevlerine bölündü.",
+            en: "The command was split into preparation, execution and check tasks.",
+          },
+          tags: [{ tr: "Görev dağıtımı", en: "Task routing" }],
+        },
+      },
+      {
+        id: "kw-erp-orders",
+        keywords: [
+          "sipariş",
+          "siparis",
+          "teslim",
+          "müşteri",
+          "musteri",
+          "geciken",
+          "order",
+          "orders",
+          "late",
+          "customer",
+        ],
+        replies: [
+          {
+            id: "kw-erp-rep-orders",
+            sender: "assistant",
+            text: {
+              tr: "Açık siparişlere baktım: bugün teslim edilecek üç sipariş var, biri (SP-2047) kurutma süresi nedeniyle zaman açısından riskli. Detay için 'bugünkü siparişler' hazır komutunu seçebilirsiniz.",
+              en: "I checked open orders: three are due today and one (SP-2047) is time-risky because of drying time. For detail, pick the 'Today's orders' ready-made command.",
+            },
+            time: "08:20",
+          },
+        ],
+        leadUpdate: {
+          title: { tr: "Sipariş Sorgusu", en: "Order Query" },
+          status: { tr: "Özet gösterildi", en: "Summary shown" },
+          channel: { tr: "Operasyon paneli (kurgusal)", en: "Operations panel (fictional)" },
+          fields: [
+            {
+              label: { tr: "Bugün teslim", en: "Due today" },
+              value: { tr: "3 sipariş", en: "3 orders" },
+            },
+            {
+              label: { tr: "Riskli", en: "At risk" },
+              value: { tr: "SP-2047", en: "SP-2047" },
+            },
+          ],
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Sipariş özeti", en: "Order summary" },
+          body: {
+            tr: "Bugünkü teslimlerden biri riskli olarak işaretlendi.",
+            en: "One of today's deliveries was flagged as at risk.",
+          },
+          tags: [{ tr: "Sipariş", en: "Orders" }],
+        },
+      },
+      {
+        id: "kw-erp-report",
+        keywords: [
+          "rapor",
+          "özet",
+          "ozet",
+          "haftalık",
+          "haftalik",
+          "durum",
+          "report",
+          "summary",
+          "weekly",
+          "status",
+        ],
+        replies: [
+          {
+            id: "kw-erp-rep-report",
+            sender: "assistant",
+            text: {
+              tr: "Özet taslağını dört başlıkta kurdum: tamamlanan işler, geciken siparişler, bakım kayıtları, açık onaylar. Bu demoda rakam gösterilmez; canlı sistemde başlıklar gerçek kayıtlarla dolar.",
+              en: "I built the summary draft under four headings: completed jobs, delayed orders, maintenance records, open approvals. This demo shows no figures; in a live system the headings fill with real records.",
+            },
+            time: "08:21",
+          },
+        ],
+        summaryUpdate: {
+          eyebrow: { tr: "Komut sonucu", en: "Command result" },
+          title: { tr: "Özet taslağı", en: "Summary draft" },
+          body: {
+            tr: "Dört başlıklı özet iskeleti hazırlandı.",
+            en: "A four-heading summary skeleton was prepared.",
+          },
+          tags: [{ tr: "Özet", en: "Summary" }],
+        },
+      },
+    ],
+    fallbackReply: {
+      tr: "Bu komutu tam anlayamadım. Şunları deneyebilirsiniz: 'bugünkü siparişler', 'stok durumu', 'yarınki işleri ekibe dağıt', 'makine bakım kaydı aç', 'sevkiyat hazırla' ya da 'haftalık özet'. Panel şu an kurgusal verilerle çalışıyor.",
+      en: "I did not fully understand that command. You can try: 'today's orders', 'stock status', 'distribute tomorrow's jobs to the team', 'open a machine maintenance record', 'prepare shipping' or 'weekly summary'. The panel is running on fictional data.",
+    },
   },
 };

@@ -1,393 +1,287 @@
-// STUB: geliştirici ajan bu dosyayı özgün senaryo ile değiştirecek.
 import type { ServiceDemoScenario } from "./types";
 
 export const arGeDemo: ServiceDemoScenario = {
   slug: "ar-ge",
   serviceKey: "rnd",
   pattern: "steps",
-  brandName: "Çizgi & Taş",
-  brandSector: { tr: "Mimarlık ofisi", en: "Architecture studio" },
+  brandName: "Yeşil Katman Ambalaj",
+  brandSector: { tr: "Ambalaj üreticisi", en: "Packaging manufacturer" },
   title: {
     tr: "Ar-Ge Ajanı",
     en: "R&D Agent",
   },
   shortDescription: {
-    tr: "Web formundan gelen keşif talebini ayrıştırıp proje tablosuna işleyen, görevi mimara atayan ve ön bilgilendirme e-posta taslağı hazırlayan akış simülasyonu.",
-    en: "A workflow simulation that parses a web discovery inquiry, logs it in the project sheet, assigns the architect task, and drafts the client intro e-mail.",
+    tr: "Bir teknik soruyu netleştiren, kaynak taraması planı kuran ve belirsizlikleri açıkça işaretleyen bir fizibilite notu hazırlayan simülasyon. Tüm çıktılar örnek çıktıdır; gerçek kaynak veya ölçüm içermez.",
+    en: "A simulation that sharpens a technical question, plans a source search, and prepares a feasibility note that flags uncertainty openly. All outputs are samples; they contain no real sources or measurements.",
   },
   benefits: [
     {
-      tr: "Formdan tabloya elle kopyalama ve veri kaybını ortadan kaldırır.",
-      en: "Removes manual copy-pasting between web forms and project sheets.",
+      tr: "Dağınık bir merakı, cevaplanabilir bir araştırma sorusuna ve kapsam sınırına dönüştürür.",
+      en: "Turns a vague curiosity into an answerable research question with a clear scope boundary.",
     },
     {
-      tr: "Gelen talebi proje türüne göre doğru ekip üyesine anında görev olarak atar.",
-      en: "Routes each inquiry to the right team member based on project scope.",
+      tr: "Hangi tür kaynağa bakılacağını önceden planlar; bulunmayan kaynağı varmış gibi göstermez.",
+      en: "Plans in advance which kinds of sources to check and never presents a missing source as if it existed.",
     },
     {
-      tr: "Müşteriye gönderilecek ön bilgilendirme e-postasını eksiksiz taslak olarak hazırlar.",
-      en: "Prepares a complete client intro e-mail draft ready for quick review.",
+      tr: "Fizibilite notunda bilinenleri, bilinmeyenleri ve pilot test önerisini ayrı ayrı yazar.",
+      en: "Writes what is known, what is unknown and a pilot test suggestion separately in the feasibility note.",
     },
   ],
   initialLead: {
     title: {
-      tr: "Yeni keşif talebi",
-      en: "New discovery inquiry",
+      tr: "Ar-Ge Sorusu · Yeşil Katman Ambalaj",
+      en: "R&D Question · Yeşil Katman Ambalaj",
     },
-    status: {
-      tr: "Form alındı",
-      en: "Form received",
-    },
-    channel: {
-      tr: "Web sitesi keşif formu · Çizgi & Taş",
-      en: "Website inquiry form · Çizgi & Taş",
-    },
+    status: { tr: "Ajan bekliyor", en: "Awaiting agent" },
+    channel: { tr: "Dahili soru formu (kurgusal)", en: "Internal question form (fictional)" },
     fields: [
       {
-        label: { tr: "Başvuran", en: "Applicant" },
-        value: { tr: "Mert", en: "Mert" },
+        label: { tr: "Soru", en: "Question" },
+        value: {
+          tr: "Kuru gıda paketinde kâğıt bazlı bir kaplama plastik katmanın yerini tutabilir mi?",
+          en: "Could a paper-based coating replace the plastic layer in a dry food pack?",
+        },
       },
       {
-        label: { tr: "Telefon", en: "Phone" },
-        value: { tr: "05xx xxx xx xx", en: "05xx xxx xx xx" },
+        label: { tr: "Soran", en: "Asked by" },
+        value: { tr: "Ürün geliştirme sorumlusu", en: "Product development lead" },
       },
       {
-        label: { tr: "Durum", en: "State" },
-        value: { tr: "Ayrıştırılmayı bekliyor", en: "Waiting to be parsed" },
+        label: { tr: "Beklenen çıktı", en: "Expected output" },
+        value: { tr: "Karar için kısa fizibilite notu", en: "Short feasibility note for a decision" },
       },
     ],
     note: {
-      tr: "Akışı çalıştırdığınızda formun tabloya, görev listesine ve e-posta taslağına aktarımı adım adım görünür.",
-      en: "Run the workflow to watch the form move into the sheet, task board, and e-mail draft step by step.",
+      tr: "Bu bir simülasyondur: soru ve tüm çıktılar kurgusal örnektir, bilimsel veya ticari bir bulgu değildir.",
+      en: "This is a simulation: the question and all outputs are fictional samples, not a scientific or commercial finding.",
     },
   },
   initialSummary: {
-    eyebrow: { tr: "Süreç durumu", en: "Workflow status" },
+    eyebrow: { tr: "Ajan durumu", en: "Agent status" },
     title: {
-      tr: "Keşif talebi işlenmeye hazır",
-      en: "Discovery inquiry ready to process",
+      tr: "Ar-Ge ajanı hazır (simülasyon)",
+      en: "R&D agent ready (simulation)",
     },
     body: {
-      tr: "Web formundan gelen ham mesaj ayrıştırılacak, proje tablosuna eklenecek, ilgili mimara atanacak ve ön bilgilendirme taslağı hazırlanacak.",
-      en: "The raw web submission will be parsed, logged in the project sheet, assigned to an architect, and turned into an intro e-mail draft.",
+      tr: "Çalıştırdığınızda ajan soruyu netleştirir, kaynak planını kurar ve örnek bir fizibilite notunu burada günceller.",
+      en: "When you run it, the agent sharpens the question, builds the source plan and updates a sample feasibility note here.",
     },
     tags: [
-      { tr: "Web formu", en: "Web form" },
-      { tr: "Proje tablosu", en: "Project sheet" },
-      { tr: "Görev + E-posta", en: "Task + E-mail" },
+      { tr: "Örnek çıktı", en: "Sample output" },
+      { tr: "Kaynak uydurmaz", en: "No invented sources" },
+      { tr: "Belirsizlik işaretli", en: "Uncertainty flagged" },
     ],
+    nextAction: {
+      tr: "Başlatmak için 'Ar-Ge çalışmasını başlat' düğmesine tıklayın.",
+      en: "Click 'Start R&D study' to begin.",
+    },
   },
   steps: {
-    runLabel: { tr: "Akışı çalıştır", en: "Run workflow" },
-    resetLabel: { tr: "Başa sar", en: "Reset" },
+    runLabel: { tr: "Ar-Ge çalışmasını başlat", en: "Start R&D study" },
+    resetLabel: { tr: "Akışı sıfırla", en: "Reset run" },
     contextTitle: {
-      tr: "Çizgi & Taş ofis akış kuralları",
-      en: "Çizgi & Taş studio workflow rules",
+      tr: "Çalışma Kuralları · Ar-Ge Ajanı",
+      en: "Working Rules · R&D Agent",
     },
     contextItems: [
       {
-        tr: "Her yeni web formu standart alanlara ayrıştırılır ve mükerrer kayıt kontrolünden geçer.",
-        en: "Every web form is parsed into structured fields and checked for duplicates.",
+        tr: "Bu demoda hiçbir gerçek makale, standart veya istatistik yoktur; kaynak satırları yer tutucudur ve 'örnek çıktı' diye etiketlenir.",
+        en: "This demo contains no real article, standard or statistic; source lines are placeholders labelled 'sample output'.",
       },
       {
-        tr: "Konut yenileme talepleri doğrudan ilgili proje mimarının görev listesine atanır.",
-        en: "Residential renovation inquiries are assigned directly to the residential lead architect.",
+        tr: "Canlı kullanımda her bulgunun yanında doğrulanabilir bağlantı veya belge adı bulunur; bulunamayan şey 'bulunamadı' diye yazılır.",
+        en: "In live use, every finding sits next to a verifiable link or document name; whatever is not found is written as 'not found'.",
       },
       {
-        tr: "Müşteriye gidecek ön bilgilendirme e-postası gönderim öncesi onay taslağı olarak hazırlanır.",
-        en: "Client intro e-mails are prepared as reviewable drafts before sending.",
+        tr: "Ajan test yapmaz ve sonuç vaat etmez; yalnızca bilinenle bilinmeyeni ayırır.",
+        en: "The agent runs no tests and promises no outcome; it only separates what is known from what is not.",
+      },
+      {
+        tr: "Not bir karar önerisi değil, karar verecek kişi için hazırlık materyalidir.",
+        en: "The note is preparation material for the decision-maker, not a decision.",
       },
     ],
     steps: [
       {
-        id: "is-step-1",
+        id: "arge-step-1",
         title: {
-          tr: "Web formu ayrıştırıldı",
-          en: "Web form parsed",
+          tr: "Soruyu netleştir",
+          en: "Sharpen the question",
         },
         detail: {
-          tr: "Mert'in serbest metin olarak yazdığı keşif talebinden proje türü, konum, kapsam ve hedef dönem çıkarılır.",
-          en: "Extracts project type, location, scope, and target season from Mert's written inquiry.",
+          tr: "Geniş soruyu ölçülebilir parçalara ayırır: neyin yerine geçecek, hangi koşulda, hangi başarı ölçütüyle.",
+          en: "Breaks the broad question into measurable parts: what it would replace, under what conditions, against which success criterion.",
         },
-        outputLabel: { tr: "Ayrıştırılan alanlar", en: "Parsed fields" },
+        outputLabel: { tr: "Netleştirilmiş soru", en: "Sharpened question" },
         output: {
-          tr: "Başvuran: Mert · Telefon: 05xx xxx xx xx\nProje türü: Konut yenileme · Konum: Kadıköy\nKapsam: Mutfak ve salon düzenlemesi, zemin yenileme\nHedef dönem: Sonbahar başlangıcı",
-          en: "Applicant: Mert · Phone: 05xx xxx xx xx\nProject type: Residential renovation · Location: Kadıköy\nScope: Kitchen and living room layout, flooring renewal\nTarget period: Early autumn",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Form ayrıştırıldı", en: "Form parsed" },
-          channel: {
-            tr: "Web sitesi keşif formu · Kadıköy",
-            en: "Website inquiry form · Kadıköy",
-          },
-          fields: [
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert", en: "Mert" },
-            },
-            {
-              label: { tr: "Telefon", en: "Phone" },
-              value: { tr: "05xx xxx xx xx", en: "05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Kapsam", en: "Scope" },
-              value: {
-                tr: "Mutfak ve salon düzenlemesi",
-                en: "Kitchen & living room renewal",
-              },
-            },
-            {
-              label: { tr: "Hedef dönem", en: "Target season" },
-              value: { tr: "Sonbahar başlangıcı", en: "Early autumn" },
-            },
-          ],
+          tr: "Alt sorular: (1) Kuru ürün için nem ve yağ geçirgenliği hangi düzeyde gerekli? (2) Kâğıt bazlı kaplama bu düzeyi hangi koşulda sağlayabilir? (3) Mevcut hat bu malzemeyi işleyebilir mi? Kapsam dışı: sıvı ürün ve dondurulmuş ürün.",
+          en: "Sub-questions: (1) What moisture and grease barrier level does a dry product need? (2) Under what conditions can a paper-based coating meet it? (3) Can the current line process this material? Out of scope: liquid and frozen products.",
         },
         summaryUpdate: {
-          eyebrow: { tr: "Adım 1 · Ayrıştırma", en: "Step 1 · Parsing" },
+          eyebrow: { tr: "Adım 1 · Soru", en: "Step 1 · Question" },
           title: {
-            tr: "Ham form verisi yapılandırıldı",
-            en: "Raw form text structured",
+            tr: "Soru üç alt soruya bölündü",
+            en: "Question split into three sub-questions",
           },
           body: {
-            tr: "Zorunlu alanların tamamı yakalandı; proje türü konut yenileme olarak etiketlendi.",
-            en: "All required fields were captured and tagged as a residential renovation project.",
+            tr: "Kapsam sınırı yazıldı. Sıvı ve dondurulmuş ürünler bu çalışmanın dışında bırakıldı.",
+            en: "A scope boundary was written. Liquid and frozen products were left outside this study.",
           },
           tags: [
-            { tr: "Konut yenileme", en: "Residential" },
-            { tr: "Kadıköy", en: "Kadıköy" },
+            { tr: "3 alt soru", en: "3 sub-questions" },
+            { tr: "Örnek çıktı", en: "Sample output" },
           ],
         },
       },
       {
-        id: "is-step-2",
+        id: "arge-step-2",
         title: {
-          tr: "Proje tablosuna satır yazıldı",
-          en: "Row logged in project sheet",
+          tr: "Kaynak taraması planla",
+          en: "Plan the source search",
         },
         detail: {
-          tr: "Mevcut kayıtlarla çakışma kontrolü yapılır ve Çizgi & Taş proje takip tablosunda yeni satır açılır.",
-          en: "Checks for duplicate entries and appends a new tracked row to the Çizgi & Taş project sheet.",
+          tr: "Her alt soru için hangi kaynak türüne bakılacağını ve hangi arama ifadelerinin deneneceğini listeler.",
+          en: "Lists, for each sub-question, which kinds of sources to consult and which search phrases to try.",
         },
-        outputLabel: { tr: "Tablo kaydı", en: "Spreadsheet record" },
+        outputLabel: { tr: "Tarama planı (örnek çıktı)", en: "Search plan (sample output)" },
         output: {
-          tr: "Kayıt kodu: CT-204 · Mükerrer kontrolü: Temiz\nSekme: 2026 Keşif Talepleri · Aşama: Ön inceleme\nÖzet sütunu: Mert | Kadıköy | Mutfak ve salon yenileme | Sonbahar",
-          en: "Record ID: CT-204 · Duplicate check: Clear\nSheet: 2026 Discovery Inquiries · Stage: Initial review\nSummary row: Mert | Kadıköy | Kitchen & living room | Early autumn",
+          tr: "Soru 1: gıda temas malzemesi mevzuatı ve ambalaj standartları. Soru 2: hakemli makaleler ve tedarikçi teknik föyleri. Soru 3: makine üreticisi uyumluluk belgeleri. Arama ifadeleri: 'paper barrier coating dry food', 'kâğıt bazlı bariyer'. Not: Bu liste bir plandır; henüz hiçbir kaynak bulunmuş sayılmaz.",
+          en: "Question 1: food-contact material regulations and packaging standards. Question 2: peer-reviewed articles and supplier technical sheets. Question 3: machine maker compatibility documents. Search phrases: 'paper barrier coating dry food', 'paper-based barrier'. Note: this list is a plan; no source counts as found yet.",
         },
         leadUpdate: {
           title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
+            tr: "Ar-Ge Sorusu · Yeşil Katman Ambalaj",
+            en: "R&D Question · Yeşil Katman Ambalaj",
           },
-          status: { tr: "Tabloya işlendi", en: "Logged in sheet" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Kadıköy",
-            en: "Record ID: CT-204 · Kadıköy",
-          },
+          status: { tr: "Tarama planı hazır", en: "Search plan ready" },
+          channel: { tr: "Dahili soru formu (kurgusal)", en: "Internal question form (fictional)" },
           fields: [
             {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
+              label: { tr: "Kaynak türleri", en: "Source types" },
+              value: { tr: "Mevzuat, standart, makale, teknik föy", en: "Regulation, standard, article, technical sheet" },
             },
             {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
+              label: { tr: "Bulunan kaynak", en: "Sources found" },
+              value: { tr: "Henüz yok (plan aşaması)", en: "None yet (planning stage)" },
             },
             {
-              label: { tr: "Kapsam", en: "Scope" },
-              value: {
-                tr: "Mutfak ve salon düzenlemesi",
-                en: "Kitchen & living room renewal",
-              },
-            },
-            {
-              label: { tr: "Tablo aşaması", en: "Sheet stage" },
-              value: { tr: "Ön inceleme", en: "Initial review" },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 2 · Tablo kaydı", en: "Step 2 · Sheet entry" },
-          title: {
-            tr: "CT-204 koduyla proje satırı açıldı",
-            en: "Project row CT-204 created",
-          },
-          body: {
-            tr: "Mevcut başvurularda eşleşen kayıt bulunmadı; tüm form bilgileri standart sütunlara yazıldı.",
-            en: "No duplicate entry was found; all structured details were written into standard columns.",
-          },
-          tags: [
-            { tr: "CT-204", en: "CT-204" },
-            { tr: "Mükerrer yok", en: "No duplicate" },
-          ],
-        },
-      },
-      {
-        id: "is-step-3",
-        title: {
-          tr: "Ekip görev listesine atandı",
-          en: "Assigned to team task list",
-        },
-        detail: {
-          tr: "Konut yenileme kuralına göre proje mimarı Ece'ye keşif ön hazırlık görevi oluşturulur.",
-          en: "Creates a discovery prep task for residential project architect Ece based on studio routing rules.",
-        },
-        outputLabel: { tr: "Oluşturulan görev", en: "Created task" },
-        output: {
-          tr: "Sorumlu: Ece (Proje mimarı) · Pano: Konut Projeleri\nGörev: CT-204 Kadıköy keşif ön incelemesi ve randevu aralığı belirleme\nEklenenler: Ayrıştırılmış form özeti ve tablo satır bağlantısı",
-          en: "Assignee: Ece (Project architect) · Board: Residential Projects\nTask: Review CT-204 Kadıköy discovery scope and propose visit slots\nAttached: Parsed form summary and project sheet row link",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Görev atandı", en: "Task assigned" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Sorumlu: Ece",
-            en: "Record ID: CT-204 · Assignee: Ece",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Sorumlu mimar", en: "Assigned architect" },
-              value: { tr: "Ece", en: "Ece" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Görev durumu", en: "Task status" },
-              value: {
-                tr: "Keşif ön incelemesi açık",
-                en: "Discovery prep open",
-              },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 3 · Görev atama", en: "Step 3 · Task routing" },
-          title: {
-            tr: "Ece için keşif hazırlık kartı açıldı",
-            en: "Discovery prep card opened for Ece",
-          },
-          body: {
-            tr: "Konut yenileme filtresiyle doğru mimar seçildi; görev kartına tablo kaydı ve kapsam özeti bağlandı.",
-            en: "Matched to the residential lead automatically with the sheet link and scope summary attached.",
-          },
-          tags: [
-            { tr: "Sorumlu: Ece", en: "Assignee: Ece" },
-            { tr: "Konut Projeleri", en: "Residential board" },
-          ],
-        },
-      },
-      {
-        id: "is-step-4",
-        title: {
-          tr: "Ön bilgilendirme e-posta taslağı hazırlandı",
-          en: "Client intro e-mail draft prepared",
-        },
-        detail: {
-          tr: "Mert'e talebin ulaştığını bildiren ve ilk görüşme öncesi yararlı belgeleri soran nazik bir e-posta taslağı yazılır.",
-          en: "Drafts a polite confirmation e-mail to Mert asking for helpful prep materials ahead of the first visit.",
-        },
-        outputLabel: { tr: "E-posta taslağı", en: "E-mail draft" },
-        output: {
-          tr: "Konu: Çizgi & Taş — Kadıköy konut yenileme keşif talebiniz (CT-204)\nMetin: Merhaba Mert, mutfak ve salon yenileme talebiniz bize ulaştı. Proje mimarımız Ece dosyanızı inceliyor; varsa mevcut kat planını veya mekanın birkaç fotoğrafını bu e-postaya yanıt olarak iletebilirsiniz. Uygun keşif günü için kısa sürede dönüş yapacağız.",
-          en: "Subject: Çizgi & Taş — Your Kadıköy renovation inquiry (CT-204)\nBody: Hi Mert, we have received your kitchen and living room renovation inquiry. Our project architect Ece is reviewing your notes; if you have an existing floor plan or a few photos of the space, you can reply with them here. We will follow up shortly with available visit dates.",
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 4 · E-posta taslağı", en: "Step 4 · E-mail draft" },
-          title: {
-            tr: "Müşteri e-posta taslağı onaya hazır",
-            en: "Client e-mail draft ready for review",
-          },
-          body: {
-            tr: "Kayıt kodu, proje kapsamı ve sorumlu mimar adı metne otomatik yerleştirildi; gönderim öncesi düzenlenebilir.",
-            en: "Record ID, scope, and architect name were filled in automatically; ready to edit or approve.",
-          },
-          tags: [
-            { tr: "Taslak hazır", en: "Draft ready" },
-            { tr: "Gönderim onaylı", en: "Approval before send" },
-          ],
-        },
-      },
-      {
-        id: "is-step-5",
-        title: {
-          tr: "Ofis özeti paylaşıldı ve akış tamamlandı",
-          en: "Studio summary shared and workflow completed",
-        },
-        detail: {
-          tr: "Koordinatör Kaan'a tablo kaydı, açık görev ve hazır e-posta taslağını içeren tek satırlık ofis bildirimi iletilir.",
-          en: "Sends coordinator Kaan a concise studio digest with the sheet row, open task, and ready e-mail draft.",
-        },
-        outputLabel: { tr: "Ofis bildirimi", en: "Studio digest" },
-        output: {
-          tr: "Alıcı: Kaan (Ofis koordinatörü)\nÖzet: CT-204 oluşturuldu · Ece'ye görev atandı · Mert için ön bilgilendirme e-posta taslağı onay bekliyor.",
-          en: "Recipient: Kaan (Studio coordinator)\nDigest: CT-204 logged · Task assigned to Ece · Intro e-mail draft for Mert awaiting approval.",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Keşif sürecine hazır", en: "Ready for discovery" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Sorumlu: Ece",
-            en: "Record ID: CT-204 · Assignee: Ece",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Sorumlu mimar", en: "Assigned architect" },
-              value: { tr: "Ece (Konut Projeleri)", en: "Ece (Residential)" },
-            },
-            {
-              label: { tr: "E-posta taslağı", en: "E-mail draft" },
-              value: {
-                tr: "Hazır · Kaan onayında",
-                en: "Ready · Pending Kaan's approval",
-              },
+              label: { tr: "Arama dili", en: "Search language" },
+              value: { tr: "Türkçe ve İngilizce", en: "Turkish and English" },
             },
           ],
           note: {
-            tr: "Tüm aktarımlar tek akışta tamamlandı; e-posta yalnızca ekip onayından sonra gönderilir.",
-            en: "All handoffs completed in one flow; the e-mail goes out only after team sign-off.",
+            tr: "Plan aşamasında hiçbir kaynak bulunmuş gibi gösterilmez.",
+            en: "No source is presented as found at the planning stage.",
           },
         },
+      },
+      {
+        id: "arge-step-3",
+        title: {
+          tr: "Kaynakları tara ve not et",
+          en: "Scan sources and take notes",
+        },
+        detail: {
+          tr: "Planlanan kaynak türlerinden gelen bulguları kaynak kimliğiyle birlikte kısa notlara çevirir. Bu demoda notlar yer tutucudur.",
+          en: "Turns findings from the planned source types into short notes with source identity. In this demo the notes are placeholders.",
+        },
+        outputLabel: { tr: "Kaynak notları (örnek çıktı)", en: "Source notes (sample output)" },
+        output: {
+          tr: "[Kaynak A: tedarikçi teknik föyü, canlı sistemde bağlantı eklenir] bariyer düzeyi için ölçüm yöntemini tarif eder. [Kaynak B: hakemli makale, canlı sistemde künye eklenir] geri dönüşüm uyumunu tartışır. [Kaynak C: mevzuat metni, canlı sistemde madde numarası eklenir] temas malzemesi şartlarını sayar. Bu üç satır örnektir, gerçek bir belgeye işaret etmez.",
+          en: "[Source A: supplier technical sheet, link added in live system] describes the barrier measurement method. [Source B: peer-reviewed article, citation added in live system] discusses recycling compatibility. [Source C: regulation text, article number added in live system] lists contact material conditions. These three lines are samples and point to no real document.",
+        },
         summaryUpdate: {
-          eyebrow: { tr: "Akış tamamlandı", en: "Workflow complete" },
+          eyebrow: { tr: "Adım 3 · Kaynak notları", en: "Step 3 · Source notes" },
           title: {
-            tr: "Formdan göreve ve e-postaya tüm adımlar hazır",
-            en: "Form, sheet, task, and e-mail draft all linked",
+            tr: "Kaynak notları yer tutucu olarak yazıldı",
+            en: "Source notes written as placeholders",
           },
           body: {
-            tr: "Mert'in keşif talebi CT-204 koduyla kaydedildi, Ece'nin görev listesine düştü ve ön bilgilendirme taslağı oluşturuldu.",
-            en: "Mert's inquiry is logged as CT-204, assigned to Ece, and paired with a reviewable intro e-mail draft.",
+            tr: "Canlı sistemde her not bir bağlantı ya da belge künyesiyle eşleşir. Eşleşmeyen not çıktıya alınmaz.",
+            en: "In a live system each note matches a link or document citation. A note without a match is left out of the output.",
           },
           tags: [
-            { tr: "CT-204", en: "CT-204" },
-            { tr: "Görev: Ece", en: "Task: Ece" },
-            { tr: "E-posta taslağı", en: "E-mail draft" },
+            { tr: "Örnek çıktı", en: "Sample output" },
+            { tr: "Gerçek kaynak yok", en: "No real sources" },
+          ],
+        },
+      },
+      {
+        id: "arge-step-4",
+        title: {
+          tr: "Fizibilite notunu yaz",
+          en: "Write the feasibility note",
+        },
+        detail: {
+          tr: "Bilinenleri, bilinmeyenleri, riskleri ve önerilen pilot test çerçevesini üç ayrı bölüm halinde yazar.",
+          en: "Writes what is known, what is unknown, risks and a suggested pilot test frame in three separate sections.",
+        },
+        outputLabel: { tr: "Fizibilite notu (örnek çıktı)", en: "Feasibility note (sample output)" },
+        output: {
+          tr: "Bilinen: soru üç alt soruya ayrıldı, kaynak türleri belirlendi. Bilinmeyen: hat uyumluluğu ve gerçek bariyer değerleri henüz ölçülmedi. Risk: tedarikçi beyanı ile gerçek hat koşulları farklı çıkabilir. Öneri: karar vermeden önce küçük ölçekli bir pilot deneme planlanması. Bu not bir sonuç değil, karar için hazırlıktır.",
+          en: "Known: the question was split into three sub-questions and source types were set. Unknown: line compatibility and actual barrier values are not yet measured. Risk: supplier claims and real line conditions may differ. Suggestion: plan a small-scale pilot trial before deciding. This note is preparation for a decision, not a result.",
+        },
+        leadUpdate: {
+          title: {
+            tr: "Ar-Ge Sorusu · Yeşil Katman Ambalaj",
+            en: "R&D Question · Yeşil Katman Ambalaj",
+          },
+          status: { tr: "Fizibilite notu taslak", en: "Feasibility note drafted" },
+          channel: { tr: "Dahili soru formu (kurgusal)", en: "Internal question form (fictional)" },
+          fields: [
+            {
+              label: { tr: "Bilinmeyen", en: "Unknown" },
+              value: { tr: "Hat uyumu ve gerçek bariyer değerleri", en: "Line fit and actual barrier values" },
+            },
+            {
+              label: { tr: "Öneri", en: "Suggestion" },
+              value: { tr: "Küçük ölçekli pilot deneme planla", en: "Plan a small-scale pilot trial" },
+            },
+            {
+              label: { tr: "Çıktı etiketi", en: "Output label" },
+              value: { tr: "Örnek çıktı", en: "Sample output" },
+            },
+          ],
+          note: {
+            tr: "Not, karar verecek kişi için hazırlıktır; ajan sonuç vaat etmez.",
+            en: "The note is preparation for the decision-maker; the agent promises no outcome.",
+          },
+        },
+      },
+      {
+        id: "arge-step-5",
+        title: {
+          tr: "Sorumlu uzmana ilet",
+          en: "Hand to the responsible expert",
+        },
+        detail: {
+          tr: "Notu ve açık soruları ürün geliştirme sorumlusunun inceleme kuyruğuna bırakır; kimseye otomatik dağıtmaz.",
+          en: "Places the note and open questions in the product development lead's review queue; nothing is distributed automatically.",
+        },
+        outputLabel: { tr: "Devir kaydı", en: "Handover record" },
+        output: {
+          tr: "Not inceleme kuyruğunda. Açık sorular: gerçek ölçüm verisi kimden istenecek, pilot deneme için hangi hat zamanı ayrılabilir. Tedarikçilere veya dış kişilere hiçbir mesaj gönderilmedi.",
+          en: "Note is in the review queue. Open questions: who will supply real measurement data, and which line time can be set aside for a pilot. No message was sent to suppliers or outside parties.",
+        },
+        summaryUpdate: {
+          eyebrow: { tr: "Sonuç", en: "Result" },
+          title: {
+            tr: "Fizibilite notu inceleme bekliyor",
+            en: "Feasibility note awaiting review",
+          },
+          body: {
+            tr: "Soru, kaynak planı ve not hazır; bilinmeyenler açıkça işaretli. Simülasyon sona erdi, çıktılar örnektir.",
+            en: "The question, source plan and note are ready, with unknowns clearly flagged. The simulation has ended and the outputs are samples.",
+          },
+          tags: [
+            { tr: "Örnek çıktı", en: "Sample output" },
+            { tr: "İnceleme kapısı", en: "Review gate" },
+            { tr: "Kurgusal marka", en: "Fictional brand" },
           ],
           nextAction: {
-            tr: "Sonraki adım: Kaan e-posta taslağını onayladığında Mert'e iletilir ve Ece keşif randevusunu planlar.",
-            en: "Next step: Once Kaan approves the draft, it is sent to Mert and Ece schedules the site visit.",
+            tr: "Sonraki adım: Uzman gerçek kaynakları ekler ve pilot deneme kararını verir.",
+            en: "Next step: The expert adds real sources and decides on the pilot trial.",
           },
         },
       },
