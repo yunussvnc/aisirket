@@ -1,396 +1,212 @@
-// STUB: geliştirici ajan bu dosyayı özgün senaryo ile değiştirecek.
-import type { ServiceDemoScenario } from "./types";
+import type {
+  LeadCardData,
+  LocalizedText,
+  ServiceDemoScenario,
+  SummaryCardData,
+  WorkflowStep,
+} from "./types";
+
+const t = (tr: string, en: string): LocalizedText => ({ tr, en });
+
+const BRAND = "Pınar Fidan";
+
+function lead(status: LocalizedText, rows: [LocalizedText, LocalizedText][], note?: LocalizedText): LeadCardData {
+  return {
+    title: t("Haftalık reklam incelemesi", "Weekly ad review"),
+    status,
+    channel: t(`${BRAND} · kurgusal örnek veri`, `${BRAND} · fictional sample data`),
+    fields: rows.map(([label, value]) => ({ label, value })),
+    note,
+  };
+}
+
+function summary(
+  eyebrow: LocalizedText,
+  title: LocalizedText,
+  body: LocalizedText,
+  tags: LocalizedText[],
+  nextAction?: LocalizedText,
+): SummaryCardData {
+  return { eyebrow, title, body, tags, nextAction };
+}
+
+const steps: WorkflowStep[] = [
+  {
+    id: "ads-step-1",
+    title: t("Günlük analiz çalıştı", "Daily analysis ran"),
+    detail: t(
+      "Ajan, kurgusal hesaptaki üç reklam grubunun dünkü gösterim, tıklama ve satın alma sayılarını okur ve bir önceki günle karşılaştırır.",
+      "The agent reads yesterday's impressions, clicks and purchases for three ad groups in the fictional account and compares them with the day before.",
+    ),
+    outputLabel: t("Analiz notu (örnek veri)", "Analysis note (sample data)"),
+    output: t(
+      "Grup A · Bahar fidanları: 4 satın alma, 120 tıklama\nGrup B · Bahçe aletleri: 1 satın alma, 95 tıklama\nGrup C · Hediye saksı: 0 satın alma, 60 tıklama\nNot: Tüm sayılar örnek amaçlı uydurulmuştur, gerçek bir müşteri sonucu değildir.",
+      "Group A · Spring saplings: 4 purchases, 120 clicks\nGroup B · Garden tools: 1 purchase, 95 clicks\nGroup C · Gift planters: 0 purchases, 60 clicks\nNote: All numbers are made up for illustration and are not a real customer result.",
+    ),
+    leadUpdate: lead(t("Veri okundu", "Data read"), [
+      [t("Hesap", "Account"), t("Kurgusal örnek hesap", "Fictional sample account")],
+      [t("Okunan grup", "Groups read"), t("3 reklam grubu", "3 ad groups")],
+      [t("Dönem", "Period"), t("Dün", "Yesterday")],
+    ]),
+    summaryUpdate: summary(
+      t("Adım 1 · Analiz", "Step 1 · Analysis"),
+      t("Dünün verisi okundu", "Yesterday's data was read"),
+      t(
+        "Üç grubun sayıları yan yana getirildi. Henüz hiçbir ayar değiştirilmedi; ajan yalnızca okuyor.",
+        "The numbers of three groups were lined up side by side. Nothing has been changed yet; the agent only reads.",
+      ),
+      [t("Simülasyon", "Simulation"), t("Salt okunur", "Read-only")],
+    ),
+  },
+  {
+    id: "ads-step-2",
+    title: t("Dikkat çeken noktalar işaretlendi", "Points of attention flagged"),
+    detail: t(
+      "Gruplar arasındaki fark ve tıklama başına sonuç yorumlanır; veri azsa bunun belirsizlik yarattığı açıkça yazılır.",
+      "Differences between groups and results per click are interpreted; when data is thin, that uncertainty is stated openly.",
+    ),
+    outputLabel: t("Gözlemler", "Observations"),
+    output: t(
+      "1) Grup A bu örnekte en iyi dönüşen grup görünüyor.\n2) Grup C tıklama alıyor ama satın alma yok; ürün sayfası ya da hedef kitle sorusu olabilir.\n3) Birkaç günlük veri kesin hüküm için yeterli değildir; ajan bunu not düşer.",
+      "1) Group A looks like the best converting group in this example.\n2) Group C gets clicks but no purchases; it could be the product page or the audience.\n3) A few days of data is not enough for firm conclusions; the agent notes this.",
+    ),
+    leadUpdate: lead(t("Gözlemler çıkarıldı", "Observations drafted"), [
+      [t("En güçlü grup", "Strongest group"), t("Grup A · Bahar fidanları", "Group A · Spring saplings")],
+      [t("Dikkat gerektiren", "Needs attention"), t("Grup C · Hediye saksı", "Group C · Gift planters")],
+      [t("Veri durumu", "Data status"), t("Az veri, temkinli yorum", "Thin data, cautious reading")],
+    ]),
+    summaryUpdate: summary(
+      t("Adım 2 · Yorum", "Step 2 · Interpretation"),
+      t("Üç gözlem, bir uyarı", "Three observations, one caution"),
+      t(
+        "Ajan kesinlik iddia etmez; az veriyle neyin söylenebileceğini ve neyin söylenemeyeceğini ayırır.",
+        "The agent does not claim certainty; it separates what can and cannot be said from thin data.",
+      ),
+      [t("Temkinli yorum", "Cautious reading")],
+    ),
+  },
+  {
+    id: "ads-step-3",
+    title: t("Öneri listesi hazırlandı", "Recommendation list drafted"),
+    detail: t(
+      "Gözlemlerden uygulanabilir, küçük ve geri alınabilir öneriler çıkarılır. Her öneri bir gerekçe ve bir geri alma yolu taşır.",
+      "Small, reversible recommendations are drawn from the observations. Each one carries a reason and a way to undo it.",
+    ),
+    outputLabel: t("Öneriler", "Recommendations"),
+    output: t(
+      "Öneri 1: Grup A'nın günlük bütçesini bir kademe artır. Gerekçe: örnekte en iyi dönüşen grup. Geri alma: eski bütçe değeri kayıtlı.\nÖneri 2: Grup C'yi duraklat ve ürün sayfasını gözden geçir. Geri alma: tek tıkla yeniden başlatılabilir.\nÖneri 3: Grup B için ikinci bir görsel dene.",
+      "Recommendation 1: Raise Group A's daily budget by one step. Reason: best converting group in the example. Undo: the previous budget value is stored.\nRecommendation 2: Pause Group C and review its product page. Undo: can be restarted in one click.\nRecommendation 3: Try a second creative for Group B.",
+    ),
+    leadUpdate: lead(t("Öneriler hazır", "Recommendations ready"), [
+      [t("Öneri sayısı", "Recommendations"), t("3", "3")],
+      [t("Değişiklik yapıldı mı", "Changes applied"), t("Hayır, henüz onay yok", "No, not approved yet")],
+      [t("Geri alma", "Undo"), t("Her öneri için tanımlı", "Defined for every item")],
+    ]),
+    summaryUpdate: summary(
+      t("Adım 3 · Öneri", "Step 3 · Recommendation"),
+      t("Önerilerin hiçbiri uygulanmadı", "None of the recommendations is applied"),
+      t(
+        "Öneriler yalnızca liste halinde. Reklam hesabında hiçbir bütçe ya da durum değişikliği yapılmadı.",
+        "Recommendations exist as a list only. No budget or status change has been made in the ad account.",
+      ),
+      [t("Uygulanmadı", "Not applied"), t("Geri alınabilir", "Reversible")],
+    ),
+  },
+  {
+    id: "ads-step-4",
+    title: t("Onay isteği hazırlandı", "Approval request prepared"),
+    detail: t(
+      "Öneriler tek ekranlık bir onay kartına dönüştürülür. İnsan her maddeyi ayrı ayrı onaylayabilir ya da reddedebilir.",
+      "Recommendations become a one-screen approval card. A person can approve or reject each item separately.",
+    ),
+    outputLabel: t("Onay kartı", "Approval card"),
+    output: t(
+      "[ ] Öneri 1: Grup A bütçesi bir kademe artsın\n[ ] Öneri 2: Grup C duraklatılsın\n[ ] Öneri 3: Grup B için ikinci görsel denensin\nDurum: Onay bekleniyor. Onay gelmeden hesapta değişiklik yapılmaz.",
+      "[ ] Recommendation 1: raise Group A budget by one step\n[ ] Recommendation 2: pause Group C\n[ ] Recommendation 3: try a second creative for Group B\nStatus: waiting for approval. Nothing changes in the account until it arrives.",
+    ),
+    leadUpdate: lead(
+      t("Onay bekliyor", "Awaiting approval"),
+      [
+        [t("Onaylayan", "Approver"), t("Reklam sorumlusu (insan)", "Ad owner (a person)")],
+        [t("Onaylanan madde", "Approved items"), t("0 / 3", "0 / 3")],
+        [t("Hesap durumu", "Account state"), t("Değiştirilmedi", "Unchanged")],
+      ],
+      t(
+        "Gerçek bir kurulumda onay sonrası bile değişiklikler kayıt altına alınır.",
+        "In a real setup, even approved changes are logged.",
+      ),
+    ),
+    summaryUpdate: summary(
+      t("Adım 4 · Onay", "Step 4 · Approval"),
+      t("İnsan onayı olmadan hiçbir şey değişmez", "Nothing changes without human approval"),
+      t(
+        "Bu bir simülasyondur; kurgusal hesapta onay bekleyen üç madde var. Sayılar uydurulmuştur ve gerçek bir müşteri sonucu değildir.",
+        "This is a simulation; three items wait for approval in a fictional account. The numbers are made up and are not a real customer result.",
+      ),
+      [t("Simülasyon", "Simulation"), t("Onay bekliyor", "Awaiting approval")],
+      t(
+        "Gerçek akışta onaylanan maddeler uygulanır, ertesi gün sonuçlar yeniden raporlanır.",
+        "In a real flow, approved items are applied and results are reported again the next day.",
+      ),
+    ),
+  },
+];
 
 export const reklamYonetimiDemo: ServiceDemoScenario = {
   slug: "reklam-yonetimi",
   serviceKey: "ads",
   pattern: "steps",
-  brandName: "Çizgi & Taş",
-  brandSector: { tr: "Mimarlık ofisi", en: "Architecture studio" },
-  title: {
-    tr: "Reklam Yönetimi Ajanı",
-    en: "Ad Management Agent",
+  brandName: BRAND,
+  brandSector: {
+    tr: "Kurgusal çevrim içi fidan ve bahçe mağazası",
+    en: "Fictional online sapling and garden store",
   },
+  title: { tr: "Reklam Yönetimi", en: "Ad Management" },
   shortDescription: {
-    tr: "Web formundan gelen keşif talebini ayrıştırıp proje tablosuna işleyen, görevi mimara atayan ve ön bilgilendirme e-posta taslağı hazırlayan akış simülasyonu.",
-    en: "A workflow simulation that parses a web discovery inquiry, logs it in the project sheet, assigns the architect task, and drafts the client intro e-mail.",
+    tr: "Her gün reklam verisini okuyan, öneri çıkaran ve uygulamadan önce insan onayı isteyen bir akışın simülasyonu. Tüm sayılar kurgusal örnektir.",
+    en: "A simulation of a flow that reads ad data every day, drafts recommendations and asks for human approval before acting. All numbers are fictional examples.",
   },
   benefits: [
     {
-      tr: "Formdan tabloya elle kopyalama ve veri kaybını ortadan kaldırır.",
-      en: "Removes manual copy-pasting between web forms and project sheets.",
+      tr: "Günlük veriyi okuma ve karşılaştırma yükünü ajana devreder.",
+      en: "Hands the daily reading and comparing of data over to the agent.",
     },
     {
-      tr: "Gelen talebi proje türüne göre doğru ekip üyesine anında görev olarak atar.",
-      en: "Routes each inquiry to the right team member based on project scope.",
+      tr: "Her öneri gerekçe ve geri alma yoluyla gelir; belirsizlik gizlenmez.",
+      en: "Every recommendation comes with a reason and an undo path; uncertainty is not hidden.",
     },
     {
-      tr: "Müşteriye gönderilecek ön bilgilendirme e-postasını eksiksiz taslak olarak hazırlar.",
-      en: "Prepares a complete client intro e-mail draft ready for quick review.",
+      tr: "Bütçe ve durum değişiklikleri yalnızca sizin onayınızla yapılır.",
+      en: "Budget and status changes happen only with your approval.",
     },
   ],
-  initialLead: {
-    title: {
-      tr: "Yeni keşif talebi",
-      en: "New discovery inquiry",
-    },
-    status: {
-      tr: "Form alındı",
-      en: "Form received",
-    },
-    channel: {
-      tr: "Web sitesi keşif formu · Çizgi & Taş",
-      en: "Website inquiry form · Çizgi & Taş",
-    },
-    fields: [
-      {
-        label: { tr: "Başvuran", en: "Applicant" },
-        value: { tr: "Mert", en: "Mert" },
-      },
-      {
-        label: { tr: "Telefon", en: "Phone" },
-        value: { tr: "05xx xxx xx xx", en: "05xx xxx xx xx" },
-      },
-      {
-        label: { tr: "Durum", en: "State" },
-        value: { tr: "Ayrıştırılmayı bekliyor", en: "Waiting to be parsed" },
-      },
+  initialLead: lead(
+    t("Analiz bekliyor", "Waiting for analysis"),
+    [
+      [t("Hesap", "Account"), t("Kurgusal örnek hesap", "Fictional sample account")],
+      [t("Reklam grubu", "Ad groups"), t("3", "3")],
+      [t("Durum", "State"), t("Henüz çalıştırılmadı", "Not run yet")],
     ],
-    note: {
-      tr: "Akışı çalıştırdığınızda formun tabloya, görev listesine ve e-posta taslağına aktarımı adım adım görünür.",
-      en: "Run the workflow to watch the form move into the sheet, task board, and e-mail draft step by step.",
-    },
-  },
-  initialSummary: {
-    eyebrow: { tr: "Süreç durumu", en: "Workflow status" },
-    title: {
-      tr: "Keşif talebi işlenmeye hazır",
-      en: "Discovery inquiry ready to process",
-    },
-    body: {
-      tr: "Web formundan gelen ham mesaj ayrıştırılacak, proje tablosuna eklenecek, ilgili mimara atanacak ve ön bilgilendirme taslağı hazırlanacak.",
-      en: "The raw web submission will be parsed, logged in the project sheet, assigned to an architect, and turned into an intro e-mail draft.",
-    },
-    tags: [
-      { tr: "Web formu", en: "Web form" },
-      { tr: "Proje tablosu", en: "Project sheet" },
-      { tr: "Görev + E-posta", en: "Task + E-mail" },
-    ],
-  },
+    t("Akışı çalıştırarak analiz, öneri ve onay adımlarını izleyin.", "Run the flow to watch analysis, recommendation and approval."),
+  ),
+  initialSummary: summary(
+    t("Simülasyon · Pınar Fidan", "Simulation · Pınar Fidan"),
+    t("Günlük reklam incelemesi hazır", "Daily ad review is ready"),
+    t(
+      "Ajan veriyi okuyacak, gözlem ve öneri çıkaracak, ardından onayınızı bekleyecek. Gösterilen sayılar gerçek bir müşteriye ait değildir.",
+      "The agent will read the data, draft observations and recommendations, then wait for your approval. The numbers shown do not belong to any real customer.",
+    ),
+    [t("Simülasyon", "Simulation"), t("Kurgusal veri", "Fictional data"), t("Onaylı akış", "Approval flow")],
+  ),
   steps: {
-    runLabel: { tr: "Akışı çalıştır", en: "Run workflow" },
-    resetLabel: { tr: "Başa sar", en: "Reset" },
-    contextTitle: {
-      tr: "Çizgi & Taş ofis akış kuralları",
-      en: "Çizgi & Taş studio workflow rules",
-    },
+    runLabel: t("Günlük analizi çalıştır", "Run daily analysis"),
+    resetLabel: t("Başa sar", "Reset"),
+    contextTitle: t("Reklam ajanı kuralları", "Ad agent rules"),
     contextItems: [
-      {
-        tr: "Her yeni web formu standart alanlara ayrıştırılır ve mükerrer kayıt kontrolünden geçer.",
-        en: "Every web form is parsed into structured fields and checked for duplicates.",
-      },
-      {
-        tr: "Konut yenileme talepleri doğrudan ilgili proje mimarının görev listesine atanır.",
-        en: "Residential renovation inquiries are assigned directly to the residential lead architect.",
-      },
-      {
-        tr: "Müşteriye gidecek ön bilgilendirme e-postası gönderim öncesi onay taslağı olarak hazırlanır.",
-        en: "Client intro e-mails are prepared as reviewable drafts before sending.",
-      },
+      t("Ajan reklam hesabında kendi başına bütçe ya da durum değiştirmez.", "The agent never changes budgets or status in the ad account on its own."),
+      t("Az veriyle kesin sonuç iddia edilmez, belirsizlik yazılır.", "Firm claims are not made from thin data; uncertainty is written down."),
+      t("Her öneri geri alınabilir şekilde kaydedilir.", "Every recommendation is stored in a reversible form."),
     ],
-    steps: [
-      {
-        id: "is-step-1",
-        title: {
-          tr: "Web formu ayrıştırıldı",
-          en: "Web form parsed",
-        },
-        detail: {
-          tr: "Mert'in serbest metin olarak yazdığı keşif talebinden proje türü, konum, kapsam ve hedef dönem çıkarılır.",
-          en: "Extracts project type, location, scope, and target season from Mert's written inquiry.",
-        },
-        outputLabel: { tr: "Ayrıştırılan alanlar", en: "Parsed fields" },
-        output: {
-          tr: "Başvuran: Mert · Telefon: 05xx xxx xx xx\nProje türü: Konut yenileme · Konum: Kadıköy\nKapsam: Mutfak ve salon düzenlemesi, zemin yenileme\nHedef dönem: Sonbahar başlangıcı",
-          en: "Applicant: Mert · Phone: 05xx xxx xx xx\nProject type: Residential renovation · Location: Kadıköy\nScope: Kitchen and living room layout, flooring renewal\nTarget period: Early autumn",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Form ayrıştırıldı", en: "Form parsed" },
-          channel: {
-            tr: "Web sitesi keşif formu · Kadıköy",
-            en: "Website inquiry form · Kadıköy",
-          },
-          fields: [
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert", en: "Mert" },
-            },
-            {
-              label: { tr: "Telefon", en: "Phone" },
-              value: { tr: "05xx xxx xx xx", en: "05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Kapsam", en: "Scope" },
-              value: {
-                tr: "Mutfak ve salon düzenlemesi",
-                en: "Kitchen & living room renewal",
-              },
-            },
-            {
-              label: { tr: "Hedef dönem", en: "Target season" },
-              value: { tr: "Sonbahar başlangıcı", en: "Early autumn" },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 1 · Ayrıştırma", en: "Step 1 · Parsing" },
-          title: {
-            tr: "Ham form verisi yapılandırıldı",
-            en: "Raw form text structured",
-          },
-          body: {
-            tr: "Zorunlu alanların tamamı yakalandı; proje türü konut yenileme olarak etiketlendi.",
-            en: "All required fields were captured and tagged as a residential renovation project.",
-          },
-          tags: [
-            { tr: "Konut yenileme", en: "Residential" },
-            { tr: "Kadıköy", en: "Kadıköy" },
-          ],
-        },
-      },
-      {
-        id: "is-step-2",
-        title: {
-          tr: "Proje tablosuna satır yazıldı",
-          en: "Row logged in project sheet",
-        },
-        detail: {
-          tr: "Mevcut kayıtlarla çakışma kontrolü yapılır ve Çizgi & Taş proje takip tablosunda yeni satır açılır.",
-          en: "Checks for duplicate entries and appends a new tracked row to the Çizgi & Taş project sheet.",
-        },
-        outputLabel: { tr: "Tablo kaydı", en: "Spreadsheet record" },
-        output: {
-          tr: "Kayıt kodu: CT-204 · Mükerrer kontrolü: Temiz\nSekme: 2026 Keşif Talepleri · Aşama: Ön inceleme\nÖzet sütunu: Mert | Kadıköy | Mutfak ve salon yenileme | Sonbahar",
-          en: "Record ID: CT-204 · Duplicate check: Clear\nSheet: 2026 Discovery Inquiries · Stage: Initial review\nSummary row: Mert | Kadıköy | Kitchen & living room | Early autumn",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Tabloya işlendi", en: "Logged in sheet" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Kadıköy",
-            en: "Record ID: CT-204 · Kadıköy",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Kapsam", en: "Scope" },
-              value: {
-                tr: "Mutfak ve salon düzenlemesi",
-                en: "Kitchen & living room renewal",
-              },
-            },
-            {
-              label: { tr: "Tablo aşaması", en: "Sheet stage" },
-              value: { tr: "Ön inceleme", en: "Initial review" },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 2 · Tablo kaydı", en: "Step 2 · Sheet entry" },
-          title: {
-            tr: "CT-204 koduyla proje satırı açıldı",
-            en: "Project row CT-204 created",
-          },
-          body: {
-            tr: "Mevcut başvurularda eşleşen kayıt bulunmadı; tüm form bilgileri standart sütunlara yazıldı.",
-            en: "No duplicate entry was found; all structured details were written into standard columns.",
-          },
-          tags: [
-            { tr: "CT-204", en: "CT-204" },
-            { tr: "Mükerrer yok", en: "No duplicate" },
-          ],
-        },
-      },
-      {
-        id: "is-step-3",
-        title: {
-          tr: "Ekip görev listesine atandı",
-          en: "Assigned to team task list",
-        },
-        detail: {
-          tr: "Konut yenileme kuralına göre proje mimarı Ece'ye keşif ön hazırlık görevi oluşturulur.",
-          en: "Creates a discovery prep task for residential project architect Ece based on studio routing rules.",
-        },
-        outputLabel: { tr: "Oluşturulan görev", en: "Created task" },
-        output: {
-          tr: "Sorumlu: Ece (Proje mimarı) · Pano: Konut Projeleri\nGörev: CT-204 Kadıköy keşif ön incelemesi ve randevu aralığı belirleme\nEklenenler: Ayrıştırılmış form özeti ve tablo satır bağlantısı",
-          en: "Assignee: Ece (Project architect) · Board: Residential Projects\nTask: Review CT-204 Kadıköy discovery scope and propose visit slots\nAttached: Parsed form summary and project sheet row link",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Görev atandı", en: "Task assigned" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Sorumlu: Ece",
-            en: "Record ID: CT-204 · Assignee: Ece",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Sorumlu mimar", en: "Assigned architect" },
-              value: { tr: "Ece", en: "Ece" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Görev durumu", en: "Task status" },
-              value: {
-                tr: "Keşif ön incelemesi açık",
-                en: "Discovery prep open",
-              },
-            },
-          ],
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 3 · Görev atama", en: "Step 3 · Task routing" },
-          title: {
-            tr: "Ece için keşif hazırlık kartı açıldı",
-            en: "Discovery prep card opened for Ece",
-          },
-          body: {
-            tr: "Konut yenileme filtresiyle doğru mimar seçildi; görev kartına tablo kaydı ve kapsam özeti bağlandı.",
-            en: "Matched to the residential lead automatically with the sheet link and scope summary attached.",
-          },
-          tags: [
-            { tr: "Sorumlu: Ece", en: "Assignee: Ece" },
-            { tr: "Konut Projeleri", en: "Residential board" },
-          ],
-        },
-      },
-      {
-        id: "is-step-4",
-        title: {
-          tr: "Ön bilgilendirme e-posta taslağı hazırlandı",
-          en: "Client intro e-mail draft prepared",
-        },
-        detail: {
-          tr: "Mert'e talebin ulaştığını bildiren ve ilk görüşme öncesi yararlı belgeleri soran nazik bir e-posta taslağı yazılır.",
-          en: "Drafts a polite confirmation e-mail to Mert asking for helpful prep materials ahead of the first visit.",
-        },
-        outputLabel: { tr: "E-posta taslağı", en: "E-mail draft" },
-        output: {
-          tr: "Konu: Çizgi & Taş — Kadıköy konut yenileme keşif talebiniz (CT-204)\nMetin: Merhaba Mert, mutfak ve salon yenileme talebiniz bize ulaştı. Proje mimarımız Ece dosyanızı inceliyor; varsa mevcut kat planını veya mekanın birkaç fotoğrafını bu e-postaya yanıt olarak iletebilirsiniz. Uygun keşif günü için kısa sürede dönüş yapacağız.",
-          en: "Subject: Çizgi & Taş — Your Kadıköy renovation inquiry (CT-204)\nBody: Hi Mert, we have received your kitchen and living room renovation inquiry. Our project architect Ece is reviewing your notes; if you have an existing floor plan or a few photos of the space, you can reply with them here. We will follow up shortly with available visit dates.",
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Adım 4 · E-posta taslağı", en: "Step 4 · E-mail draft" },
-          title: {
-            tr: "Müşteri e-posta taslağı onaya hazır",
-            en: "Client e-mail draft ready for review",
-          },
-          body: {
-            tr: "Kayıt kodu, proje kapsamı ve sorumlu mimar adı metne otomatik yerleştirildi; gönderim öncesi düzenlenebilir.",
-            en: "Record ID, scope, and architect name were filled in automatically; ready to edit or approve.",
-          },
-          tags: [
-            { tr: "Taslak hazır", en: "Draft ready" },
-            { tr: "Gönderim onaylı", en: "Approval before send" },
-          ],
-        },
-      },
-      {
-        id: "is-step-5",
-        title: {
-          tr: "Ofis özeti paylaşıldı ve akış tamamlandı",
-          en: "Studio summary shared and workflow completed",
-        },
-        detail: {
-          tr: "Koordinatör Kaan'a tablo kaydı, açık görev ve hazır e-posta taslağını içeren tek satırlık ofis bildirimi iletilir.",
-          en: "Sends coordinator Kaan a concise studio digest with the sheet row, open task, and ready e-mail draft.",
-        },
-        outputLabel: { tr: "Ofis bildirimi", en: "Studio digest" },
-        output: {
-          tr: "Alıcı: Kaan (Ofis koordinatörü)\nÖzet: CT-204 oluşturuldu · Ece'ye görev atandı · Mert için ön bilgilendirme e-posta taslağı onay bekliyor.",
-          en: "Recipient: Kaan (Studio coordinator)\nDigest: CT-204 logged · Task assigned to Ece · Intro e-mail draft for Mert awaiting approval.",
-        },
-        leadUpdate: {
-          title: {
-            tr: "Mert · Konut yenileme",
-            en: "Mert · Residential renovation",
-          },
-          status: { tr: "Keşif sürecine hazır", en: "Ready for discovery" },
-          channel: {
-            tr: "Kayıt kodu: CT-204 · Sorumlu: Ece",
-            en: "Record ID: CT-204 · Assignee: Ece",
-          },
-          fields: [
-            {
-              label: { tr: "Kayıt kodu", en: "Record ID" },
-              value: { tr: "CT-204", en: "CT-204" },
-            },
-            {
-              label: { tr: "Başvuran", en: "Applicant" },
-              value: { tr: "Mert · 05xx xxx xx xx", en: "Mert · 05xx xxx xx xx" },
-            },
-            {
-              label: { tr: "Sorumlu mimar", en: "Assigned architect" },
-              value: { tr: "Ece (Konut Projeleri)", en: "Ece (Residential)" },
-            },
-            {
-              label: { tr: "E-posta taslağı", en: "E-mail draft" },
-              value: {
-                tr: "Hazır · Kaan onayında",
-                en: "Ready · Pending Kaan's approval",
-              },
-            },
-          ],
-          note: {
-            tr: "Tüm aktarımlar tek akışta tamamlandı; e-posta yalnızca ekip onayından sonra gönderilir.",
-            en: "All handoffs completed in one flow; the e-mail goes out only after team sign-off.",
-          },
-        },
-        summaryUpdate: {
-          eyebrow: { tr: "Akış tamamlandı", en: "Workflow complete" },
-          title: {
-            tr: "Formdan göreve ve e-postaya tüm adımlar hazır",
-            en: "Form, sheet, task, and e-mail draft all linked",
-          },
-          body: {
-            tr: "Mert'in keşif talebi CT-204 koduyla kaydedildi, Ece'nin görev listesine düştü ve ön bilgilendirme taslağı oluşturuldu.",
-            en: "Mert's inquiry is logged as CT-204, assigned to Ece, and paired with a reviewable intro e-mail draft.",
-          },
-          tags: [
-            { tr: "CT-204", en: "CT-204" },
-            { tr: "Görev: Ece", en: "Task: Ece" },
-            { tr: "E-posta taslağı", en: "E-mail draft" },
-          ],
-          nextAction: {
-            tr: "Sonraki adım: Kaan e-posta taslağını onayladığında Mert'e iletilir ve Ece keşif randevusunu planlar.",
-            en: "Next step: Once Kaan approves the draft, it is sent to Mert and Ece schedules the site visit.",
-          },
-        },
-      },
-    ],
+    steps,
   },
 };
