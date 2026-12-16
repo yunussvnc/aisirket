@@ -6,6 +6,7 @@ import type { ChatPreset } from "@/content/demos/types";
 
 interface ScenarioPickerProps {
   presets: ChatPreset[];
+  usedPresetIds?: string[];
   locale: "tr" | "en";
   placeholder: string;
   sendLabel: string;
@@ -17,6 +18,7 @@ interface ScenarioPickerProps {
 
 export function ScenarioPicker({
   presets,
+  usedPresetIds = [],
   locale,
   placeholder,
   sendLabel,
@@ -43,17 +45,25 @@ export function ScenarioPicker({
             {presetsLabel}
           </p>
           <div className="flex flex-wrap gap-2">
-            {presets.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                disabled={disabled}
-                onClick={() => onSelectPreset(preset)}
-                className="min-h-9 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-left text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]/60 hover:bg-[var(--accent)]/10 disabled:opacity-50"
-              >
-                {preset.label[locale]}
-              </button>
-            ))}
+            {presets.map((preset) => {
+              const used = usedPresetIds.includes(preset.id);
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onSelectPreset(preset)}
+                  className={`min-h-9 rounded-full border px-3.5 py-1.5 text-left text-xs font-medium transition-colors hover:border-[var(--accent)]/60 hover:bg-[var(--accent)]/10 disabled:opacity-50 ${
+                    used
+                      ? "border-white/10 bg-transparent text-[var(--ink-faint)]"
+                      : "border-[var(--accent)]/40 bg-white/[0.04] text-[var(--ink)]"
+                  }`}
+                >
+                  {used ? "✓ " : ""}
+                  {preset.label[locale]}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

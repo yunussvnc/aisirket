@@ -34,6 +34,9 @@ const UI_COPY = {
     send: "Gönder",
     reset: "Sıfırla",
     typing: "Yanıt hazırlanıyor…",
+    fallbackIntro:
+      "Bu bir örnek simülasyon olduğu için yazdığınızı anlayamadım; canlı kurulumda asistan işletmenize özel bilgilerle cevap verir.",
+    fallbackTry: "Şunları deneyebilirsiniz:",
     handoffBadge: "Ekibe devredildi",
     ctaTitle: "Benzer bir akışı işletmenize kuralım.",
     ctaButton: "Bunu işletmenize kuralım",
@@ -49,6 +52,9 @@ const UI_COPY = {
     send: "Send",
     reset: "Reset",
     typing: "Preparing reply…",
+    fallbackIntro:
+      "This is a sample simulation, so I could not understand that; in a live setup the assistant answers with your business's own information.",
+    fallbackTry: "You can try:",
     handoffBadge: "Handed over to team",
     ctaTitle: "Let's set up a similar flow for your business.",
     ctaButton: "Build this for your business",
@@ -95,6 +101,7 @@ export function DemoShell({ scenario }: DemoShellProps) {
   const [summary, setSummary] = useState<SummaryCardData | undefined>(
     () => scenario.initialSummary
   );
+  const [usedPresetIds, setUsedPresetIds] = useState<string[]>([]);
   const seqRef = useRef(1);
   const timersRef = useRef<number[]>([]);
 
@@ -149,6 +156,7 @@ export function DemoShell({ scenario }: DemoShellProps) {
   }
 
   function handleSelectPreset(preset: ChatPreset) {
+    setUsedPresetIds((prev) => (prev.includes(preset.id) ? prev : [...prev, preset.id]));
     const userMsg: ChatMessage = {
       id: nextId("usr"),
       sender: "customer",
@@ -179,11 +187,25 @@ export function DemoShell({ scenario }: DemoShellProps) {
       return;
     }
 
+    // Kısa/genel yedek cevaplar yerine, demonun simülasyon olduğunu söyleyen ve
+    // henüz denenmemiş örnek adımlara yönlendiren yönlendirici bir cevap kullan.
+    const custom = scenario.chat.fallbackReply[locale];
+    const unused = scenario.chat.presets.filter((p) => !usedPresetIds.includes(p.id));
+    const picks = (unused.length > 0 ? unused : scenario.chat.presets)
+      .slice(0, 2)
+      .map((p) => `«${p.label[locale]}»`);
+    const hint =
+      picks.length > 0 ? `${ui.fallbackTry} ${picks.join(locale === "tr" ? " veya " : " or ")}.` : "";
+    const text =
+      custom.length > 60
+        ? custom
+        : `${ui.fallbackIntro} ${hint}`.trim();
+
     queueReplies(userMsg, [
       {
         id: nextId("fb"),
         sender: "assistant",
-        text: scenario.chat.fallbackReply,
+        text: { tr: text, en: text },
       },
     ]);
   }
@@ -192,6 +214,7 @@ export function DemoShell({ scenario }: DemoShellProps) {
     clearTimers();
     setIsTyping(false);
     setMessages(scenario.chat?.initialMessages ?? []);
+    setUsedPresetIds([]);
     setLead(scenario.initialLead);
     setSummary(scenario.initialSummary);
   }
@@ -245,6 +268,7 @@ export function DemoShell({ scenario }: DemoShellProps) {
               />
               <ScenarioPicker
                 presets={scenario.chat.presets}
+                usedPresetIds={usedPresetIds}
                 locale={locale}
                 placeholder={
                   scenario.chat.inputPlaceholder?.[locale] ?? ui.placeholder
