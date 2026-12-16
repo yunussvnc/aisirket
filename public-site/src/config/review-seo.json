@@ -1,0 +1,128 @@
+{
+  "sectors": [
+    {
+      "slug": "kafe",
+      "name": "Kafe",
+      "plural": "kafeler",
+      "sampleReview": "Kahveler güzeldi ama hafta sonu sabahı çok kalabalıktı, masayı bulmakta zorlandık ve sipariş biraz geç geldi.",
+      "sampleReply": "Geri bildiriminiz için teşekkür ederiz. Hafta sonu yoğunluğunda yaşadığınız bekleme ve masa bulma zorluğu için üzgünüz; bu geri bildirimi ekibimizle paylaşıp akışı daha rahat hale getirmek için çalışacağız. Kahvelerimizi beğenmenize çok sevindik. Bir sonraki gelişinizde sizi daha rahat bir deneyimle ağırlamak isteriz."
+    },
+    {
+      "slug": "restoran",
+      "name": "Restoran",
+      "plural": "restoranlar",
+      "sampleReview": "Yemekler lezzetliydi, porsiyonlar da iyiydi. Ancak rezervasyonumuza rağmen masaya biraz geç oturduk ve garson arkadaş oldukça yoğundu.",
+      "sampleReply": "Deneyiminizi bizimle paylaştığınız için teşekkür ederiz. Rezervasyon saatinizde masanıza hemen oturamamanız ve ekibimizin yoğunluğu nedeniyle sizi bekletmemiz için üzgünüz. Yemeklerimizi ve porsiyonlarımızı beğenmenize sevindik. Yoğun saatlerdeki akışımızı düzenlemek için ekibimizle değerlendirme yapacağız. Bir sonraki ziyaretinizde sizi daha özenli ağırlamak isteriz."
+    },
+    {
+      "slug": "kuafor-guzellik",
+      "name": "Kuaför & Güzellik Salonu",
+      "plural": "kuaför ve güzellik salonları",
+      "sampleReview": "Saç kesiminden memnun kaldım, ekip ilgiliydi. Yalnız randevu saatim 20 dakika gecikti ve bu konuda önceden bilgilendirilmedim.",
+      "sampleReply": "Yorumunuz için teşekkür ederiz. Randevu saatinizde sizi bekletmemiz ve bu konuda önceden bilgilendirmememiz için üzgünüz. Saç kesiminizden ve ekibimizin ilgisinden memnun kalmanıza çok sevindik. Randevu planlamamızı sizin için daha öngörülebilir hale getirmek üzere çalışacağız. Bir sonraki randevunuzda sizi zamanında ve aynı özenle ağırlamak isteriz."
+    },
+    {
+      "slug": "dis-klinigi",
+      "name": "Diş Kliniği",
+      "plural": "diş klinikleri",
+      "sampleReview": "Tedavi sürecinde hekim çok açıklayıcıydı. Ancak ikinci randevum için kliniği birkaç kez aramama rağmen geri dönüş almakta zorlandım.",
+      "sampleReply": "Geri bildiriminiz için teşekkür ederiz. Randevu talebinize zamanında dönüş yapamadığımız için üzgünüz; bu durumu hasta iletişimi sürecimizi gözden geçirmek için değerlendireceğiz. Hekimimizin açıklayıcı yaklaşımından memnun kalmanıza sevindik. Kliniğimizle iletişime geçmek istediğinizde size daha hızlı dönüş yapabilmek adına gerekli düzenlemeleri yapacağız. Bir sonraki randevunuzda sizi daha iyi bir deneyimle ağırlamak isteriz."
+    },
+    {
+      "slug": "genel-klinik",
+      "name": "Genel Klinik",
+      "plural": "klinikler",
+      "sampleReview": "Muayene çok özenliydi, bilgilendirme de yeterliydi. Fakat bekleme salonunda sıra numarası sistemi çalışmadığı için ne kadar bekleyeceğimizi bilemedik.",
+      "sampleReply": "Yorumunuz için teşekkür ederiz. Bekleme salonunda sıra bilgisinin net olmaması nedeniyle yaşadığınız belirsizlik için üzgünüz; bu konuyu hasta deneyimini iyileştirmek için ekibimizle paylaşacağız. Muayenenin özenli geçmesine ve bilgilendirmenin yeterli olmasına sevindik. Sıra takibini daha anlaşılır hale getirmek üzere çalışmalarımızı sürdüreceğiz. Bir sonraki gelişinizde sizi daha konforlu bir süreçle ağırlamak isteriz."
+    },
+    {
+      "slug": "veteriner-klinigi",
+      "name": "Veteriner Kliniği",
+      "plural": "veteriner klinikleri",
+      "sampleReview": "Kedimin muayenesinde hekim çok nazikti ve her şeyi sabırla anlattı. Ancak aşı takvimi için hatırlatma yapılacağı söylenmişti, bunu alamadım.",
+      "sampleReply": "Geri bildiriminiz için teşekkür ederiz. Aşı takvimi hatırlatmasının size ulaşmaması için üzgünüz; hatırlatma sistemimizi kontrol edip bu konuda gerekli düzenlemeyi yapacağız. Hekimimizin nazik yaklaşımından memnun kalmanıza çok sevindik. Evcil dostunuzun sağlığıyla ilgili her konuda bize yazmaktan çekinmeyin. Bir sonraki kontrolünüzde sizi ve dostunuzu aynı özenle ağırlamak isteriz."
+    },
+    {
+      "slug": "pilates-studyo",
+      "name": "Pilates Stüdyosu",
+      "plural": "pilates stüdyoları",
+      "sampleReview": "Eğitmen çok ilgiliydi ve ders akışı keyifliydi. Ama akşam derslerinde sınıf çok kalabalık olduğu için birebir düzeltme almakta zorlandım.",
+      "sampleReply": "Deneyiminizi paylaştığınız için teşekkür ederiz. Akşam derslerinde sınıf kalabalığı nedeniyle yeterince birebir düzeltme alamamanız için üzgünüz; ders kontenjanlarımızı gözden geçirip herkesin daha fazla geri bildirim alabileceği bir düzen kurmaya çalışacağız. Eğitmenimizi ve ders akışımızı beğenmenize sevindik. Bir sonraki dersinizde kendinizi daha rahat hissetmeniz için buradayız."
+    },
+    {
+      "slug": "butik-otel",
+      "name": "Butik Otel",
+      "plural": "butik oteller",
+      "sampleReview": "Odanın manzarası ve kahvaltı çok güzeldi. Ancak giriş sırasında resepsiyonda biraz bekledik ve odanın hazır olduğu bize geç haber verildi.",
+      "sampleReply": "Yorumunuz için teşekkür ederiz. Giriş sırasında resepsiyonda beklemeniz ve odanızın hazır olduğunun geç iletilmesi için üzgünüz; bu konuyu giriş sürecimizi iyileştirmek için değerlendireceğiz. Manzaramızı ve kahvaltımızı beğenmenize sevindik. Bir sonraki konaklamanızda sizi daha akıcı bir giriş deneyimiyle ağırlamak isteriz."
+    },
+    {
+      "slug": "mimarlik-ofisi",
+      "name": "Mimarlık Ofisi",
+      "plural": "mimarlık ofisleri",
+      "sampleReview": "Tasarım süreci ve iletişim genel olarak çok iyiydi. Yalnız uygulama aşamasında malzeme seçimleriyle ilgili bilgilendirme biraz geç geldi.",
+      "sampleReply": "Geri bildiriminiz için teşekkür ederiz. Uygulama aşamasında malzeme seçimleriyle ilgili bilgilendirmenin geç ulaşması için üzgünüz; süreç iletişimimizi daha düzenli hale getirmek üzere çalışacağız. Tasarım sürecinden ve iletişimimizden memnun kalmanıza sevindik. Bir sonraki projenizde de sizi aynı özenle ve daha şeffaf bir takvimle yönlendirmek isteriz."
+    },
+    {
+      "slug": "butik-magaza",
+      "name": "Butik Mağaza",
+      "plural": "online butik mağazalar",
+      "sampleReview": "Ürün tam fotoğraftaki gibi geldi ve kalitesi güzeldi. Ancak kargo beklediğimden iki gün geç ulaştı ve süreçle ilgili bilgilendirme yapılmadı.",
+      "sampleReply": "Yorumunuz için teşekkür ederiz. Kargonun beklediğinizden geç ulaşması ve süreçle ilgili yeterli bilgilendirme yapılmaması için üzgünüz; bu konuyu gönderi takibimizi iyileştirmek için değerlendireceğiz. Ürünün fotoğraftaki gibi gelmesine ve kalitesini beğenmenize çok sevindik. Bir sonraki siparişinizde süreci daha şeffaf yönetmek için buradayız."
+    }
+  ],
+  "templates": [
+    {
+      "slug": "google-yorumlari",
+      "name": "Google Yorumları",
+      "channel": "Google İşletme Profili",
+      "rating": "3",
+      "intro": "Google İşletme Profili yorumları, yeni müşterilerin sizi ilk aradığı yerdir. Profesyonel ve sakin bir dille yazılmış cevaplar, işletmenizin nasıl bir hizmet sunduğunu herkese gösterir.",
+      "replyTail": "Google işletme profilimiz üzerinden bize dilediğiniz zaman yazabilirsiniz.",
+      "tips": [
+        "Yorumun sahibine adıyla hitap edin; hangi konuya değindiğini tek cümleyle özetleyin.",
+        "Olumsuz yorumda savunmaya geçmeden teşekkür edin, özür dileyin ve çözüm için iletişim kanalı bırakın.",
+        "İade, indirim veya teslim tarihi sözü vermeyin; süreci ekibinize yönlendirin."
+      ]
+    },
+    {
+      "slug": "instagram-yorumlari",
+      "name": "Instagram Yorumları",
+      "channel": "Instagram gönderi ve reels yorumları",
+      "rating": "5",
+      "intro": "Instagram yorumları herkesin önünde yazılır. Kısa, sıcak ve markanızın sesine uygun cevaplar topluluk hissini güçlendirir; uzun savunmalar ise gerginlik yaratır.",
+      "replyTail": "Instagram DM kutumuzdan bize doğrudan yazabilirsiniz.",
+      "tips": [
+        "Kısa ve samimi başlayın; yorumda geçen güzel bir detaya mutlaka değinin.",
+        "Eleştiriyi herkesin önünde tartışmayın; çözüm için DM'ye davet edin.",
+        "Emoji kullanacaksanız marka sesinize uygun ölçüde tutun."
+      ]
+    },
+    {
+      "slug": "magaza-yorumlari",
+      "name": "Trendyol & Hepsiburada Mağaza Yorumları",
+      "channel": "pazar yeri mağaza değerlendirmeleri",
+      "rating": "2",
+      "intro": "Pazar yeri mağaza yorumları satın alma kararını doğrudan etkiler. Kargo, paketleme ve ürün beklentisiyle ilgili yorumlara verilen ölçülü cevaplar mağaza puanınızı ve güveni korur.",
+      "replyTail": "Mağazamız üzerinden bize ulaşabilir, siparişinizle ilgili süreci birlikte inceleyebiliriz.",
+      "tips": [
+        "Kargo veya iade süreciyle ilgili net söz vermeyin; siparişi inceleyeceğinizi belirtin.",
+        "Ürünün kalitesine dair yorumlarda teşekkür edin, beklentiyi karşılamayan noktayı kabul edin.",
+        "Müşteri hizmetleri kanalını net biçimde paylaşın; kişisel veri istemeyin."
+      ]
+    },
+    {
+      "slug": "whatsapp-geri-bildirimleri",
+      "name": "WhatsApp Geri Bildirimleri",
+      "channel": "WhatsApp üzerinden gelen geri bildirimler",
+      "rating": "4",
+      "intro": "WhatsApp'tan gelen geri bildirimler genellikle hızlı ve samimidir. Bu mesajlara gecikmeden, aynı sıcaklıkta ve net bir dille cevap vermek müşteriyle bağınızı güçlendirir.",
+      "replyTail": "WhatsApp hattımızdan bize yazdığınızda ekibimiz size dönüş yapacaktır.",
+      "tips": [
+        "Mesajı yanıtlamadan önce sakin bir teşekkür cümlesiyle başlayın.",
+        "Çözüm gerektiren konularda ekibinizin döneceğini belirtin, kesin süre sözü vermeyin.",
+        "Şikâyet içeren mesajlarda kişisel bilgi talep etmeyin; mevcut hattan devam edin."
+      ]
+    }
+  ]
+}

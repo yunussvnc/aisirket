@@ -18,7 +18,7 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    for route in ["/", "/services", "/about", "/contact", "/ai-company-os", "/privacy-policy", "/terms-of-service", "/data-deletion"]:
+    for route in ["/", "/services", "/about", "/contact", "/ai-company-os", "/yorum-asistani", "/privacy-policy", "/terms-of-service", "/data-deletion"]:
         response = page.goto(base + route, wait_until="networkidle")
         assert response.status == 200, route
         assert page.get_by_role("heading", level=1).count() == 1, route
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     page.goto(base, wait_until="networkidle")
     page.get_by_role("button", name="EN", exact=True).click()
     expect(page.locator("html")).to_have_attribute("lang", "en")
-    expect(page.get_by_role("heading", level=1)).to_contain_text("A website")
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Every business deserves")
     page.reload(wait_until="networkidle")
     expect(page.locator("html")).to_have_attribute("lang", "en")
     page.get_by_role("button", name="TR", exact=True).click()
@@ -41,7 +41,6 @@ with sync_playwright() as p:
     page.locator("#c-name").fill("Yerel Kabul Testi")
     page.locator("#c-email").fill("test@example.com")
     page.locator("#c-message").fill("Bu yalnızca yerel tarayıcı kabul testidir.")
-    page.get_by_role("checkbox").check()
     page.route("**/api/contact", lambda route: route.fulfill(status=503, json={"ok": False, "code": "NOT_CONFIGURED"}))
     page.locator('button[type="submit"]').click()
     expect(page.locator("form").get_by_role("alert")).to_contain_text("gönderilmedi")
@@ -83,4 +82,4 @@ with sync_playwright() as p:
         assert post({}, "rate").status == 400
     assert post({}, "rate").status == 429
     browser.close()
-print("PASS: 8 pages, TR/EN persistence, demo routing, form validation/failure/success UI, 12 responsive layouts, mobile menu, metadata, 8 API guards; no real email sent")
+print("PASS: 9 pages, TR/EN persistence, demo routing, form validation/failure/success UI, 12 responsive layouts, mobile menu, metadata, 8 API guards; no real email sent")

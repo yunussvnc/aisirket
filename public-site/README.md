@@ -64,3 +64,46 @@ Geri dönüş: önceki `SITE_RELEASE` ve aynı alana ait önceki build ile yaln�
 website servisini yeniden oluşturun; mevcut sertifika volume'lerini silmeyin.
 Genel erişimi kapatmak için yalnız bu Compose projesinin `edge` servisini durdurun.
 Alan adı satın alma ve otomatik yenileme somut fiyat onayından sonra yapılır.
+
+## Yorum Asistanı (`/yorum-asistani`)
+
+Küçük işletmeler için çoklu kaynak yorum kutusu + marka sesiyle cevap taslağı.
+Sayfa site içindedir; başlık ve alt bilgi site şablonunu kullanır, gövde koyu sıcak
+paletle (14px köşe, ince kenarlık, tek vurgu rengi) 900px ve 600px kırılımlarında çalışır.
+
+Uç noktalar (hepsi yalnız sunucu tarafında çalışır):
+
+- `GET /api/review/health` — aktif sağlayıcı, mod (`live`/`demo`), anahtarların var/yok durumu, modeller ve limitler.
+- `POST /api/review/demo` — ücretsiz örnek cevaplar; hiçbir API anahtarı kullanmaz (her zaman mock).
+- `POST /api/review/generate` — gerçek model veya mock; IP başına günlük 30 istek (varsayılan),
+  tüm site için günlük 300 istek üst sınırı, %80 kullanımda `X-RateLimit-Warning: true` ve uyarı.
+  Yanıt meta'sında tahmini maliyet (`estimated_cost_usd`), token sayısı ve kalan hak döner.
+- `POST /api/review/lead` — erken erişim formu; site talepleriyle aynı `data/leads.jsonl` dosyasına
+  yazılır ve worker tarafından CRM'e aktarılır (konu: `Yorum Asistanı — Erken Erişim`).
+
+AI katmanı (`src/lib/review-ai.ts`):
+
+- `REVIEW_AI_PROVIDER=auto|claude|gemini|mock` (varsayılan `auto`). Anahtar yoksa otomatik mock/demo moduna düşer
+  ve arayüzde "Demo modu" uyarısı görünür; anahtar eklenince aynı arayüz gerçek modele geçer.
+- Claude: `https://api.anthropic.com/v1/messages` (`anthropic-version` başlığı, `system` ayrı alan),
+  varsayılan model `claude-haiku-5-5` (`REVIEW_CLAUDE_MODEL`).
+- Gemini: `generativelanguage.googleapis.com/v1beta` `generateContent`, varsayılan model
+  `gemini-3.5-flash-lite` (`REVIEW_GEMINI_MODEL`). Birincil model 429/5xx veya zaman aşımı verirse
+  kısa beklemeyle bir kez daha denenir, sonra yedek modele geçilir: `gemini-3.1-flash-lite`
+  (`REVIEW_GEMINI_FALLBACK_MODEL`, `none` ile kapatılır). Toplam deneme bütçesi 32 sn; hepsi
+  başarısız olursa yanıt demo moduna düşer (`meta.fallback: "provider_error"`).
+- Anahtarlar yalnız sunucu ortamından okunur (`REVIEW_ANTHROPIC_API_KEY` / `REVIEW_GEMINI_API_KEY`);
+  istemciye, yanıta veya loga yazılmaz. Model yanıtındaki code fence ve fazla metin toleransla temizlenir.
+- Sistem istemi: iade/indirim/kargo/teslim tarihi sözü yok, müşteri suçlanmaz, yorumla aynı dil, 40–90 kelime,
+  cevaplar yorum sırasında, yalnız `{"replies":[...]}` JSON'u. Marka sesi metni kopyalanmaz.
+- Yorum metinleri saklanmaz, loglanmaz, analitiğe gönderilmez; sayaçlar yalnız gün + adet tutar
+  (bellek içi; süreç yeniden başlayınca sıfırlanır).
+
+SEO sayfaları: `scripts/generate-seo.js` (10 sektör × 4 şablon = 40 sayfa) `public/seo/yorum-asistani/`
+altına statik HTML üretir; `npm run build` önce bu betiği çalıştırır. Her sayfada benzersiz title, description,
+canonical, örnek yorum + cevap ve ana siteye CTA vardır; sitemap'e otomatik eklenir.
+**Bu sayfalar içerik iskeletidir; örnek yorum ve cevaplar kurgudur.** Yayında gerçek sektör içeriğiyle
+değiştirilmesi veya genişletilmesi gerekir. Yeni sayfa eklemek için `src/config/review-seo.json` düzenlenip
+`npm run seo:reviews` çalıştırılır.
+
+Yerel kabul: sunucu açıkken `node tests/review-browser.mjs` (Chrome gerekir).

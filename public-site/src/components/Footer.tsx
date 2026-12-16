@@ -82,6 +82,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/yorum-asistani" className="hover:text-white">
+                  {t.footer.reviewAssistant}
+                </Link>
+              </li>
+              <li>
                 <Link href="/ai-company-os" className="hover:text-white">
                   {t.nav.os}
                 </Link>

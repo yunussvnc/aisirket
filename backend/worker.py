@@ -122,6 +122,7 @@ def run_once(
         try:
             social_dm.enqueue(engine)
             social_auto.top_up_schedule(engine)
+            social_auto.top_up_stories(engine)
             social.publish_due(engine)
         except Exception as error:
             log_event("social_tick_failed", error_type=type(error).__name__)

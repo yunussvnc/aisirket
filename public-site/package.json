@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "seo:reviews": "node scripts/generate-seo.js",
+    "build": "node scripts/generate-seo.js && next build",
     "start": "next start",
     "lint": "eslint"
   },
