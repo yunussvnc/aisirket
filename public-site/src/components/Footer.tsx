@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AtSign, Mail, MapPin } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { EXTRA_NAV } from "@/content/pages/nav";
 import { useLanguage } from "@/i18n/language-context";
 import { hasWhatsApp, whatsappHref } from "@/lib/whatsapp";
 import { Logo } from "./Logo";
@@ -66,6 +67,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href={EXTRA_NAV.sektorler.href} className="hover:text-white">
+                  {EXTRA_NAV.sektorler.label[locale]}
+                </Link>
+              </li>
+              <li>
                 <Link href="/fiyatlar" className="hover:text-white">
                   {t.nav.pricing}
                 </Link>
@@ -86,6 +92,16 @@ export function Footer() {
               <li>
                 <Link href="/about" className="hover:text-white">
                   {t.nav.about}
+                </Link>
+              </li>
+              <li>
+                <Link href={EXTRA_NAV.surec.href} className="hover:text-white">
+                  {EXTRA_NAV.surec.label[locale]}
+                </Link>
+              </li>
+              <li>
+                <Link href={EXTRA_NAV.sss.href} className="hover:text-white">
+                  {EXTRA_NAV.sss.label[locale]}
                 </Link>
               </li>
               <li>
