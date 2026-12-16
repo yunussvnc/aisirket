@@ -122,7 +122,7 @@ const tr = {
     all: "Tüm hizmetleri görün",
     items: {
       factory: {
-        title: "Fabrika & Toptan 7/24 Satış Asistanı",
+        title: "Fabrika & Toptan 7/24 WhatsApp Satış Asistanı",
         desc: "Fabrika kapalıyken gelen Türkçe, İngilizce ve Arapça WhatsApp toptan taleplerini karşılar; sabah 08:30'da tek kişinin onayına hazır Proforma taslağı sunar.",
       },
       whatsapp: {
@@ -512,7 +512,7 @@ const en: Dictionary = {
     all: "View all services",
     items: {
       factory: {
-        title: "24/7 Factory & Wholesale Sales Assistant",
+        title: "24/7 Factory & Wholesale WhatsApp Sales Assistant",
         desc: "Answers after-hours wholesale WhatsApp enquiries in Turkish, English and Arabic, then queues ready-to-approve Proforma drafts for one morning reviewer.",
       },
       whatsapp: {
@@ -580,7 +580,7 @@ const en: Dictionary = {
         desc: "Automations that connect repetitive office work across forms, sheets and e-mail.",
       },
       agents: {
-        title: "Custom AI Agents",
+        title: "Custom Business AI Agents",
         desc: "Purpose-built AI agents that work with your own data and rules to own a specific task.",
       },
     },

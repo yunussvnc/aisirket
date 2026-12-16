@@ -57,6 +57,11 @@ export function Footer() {
             </h2>
             <ul className="mt-3 space-y-2 text-sm text-slate-400">
               <li>
+                <Link href="/bul" className="hover:text-white">
+                  {locale === "en" ? "Find my demo" : "Bana uygun demo"}
+                </Link>
+              </li>
+              <li>
                 <Link href="/ornekler" className="hover:text-white">
                   {t.nav.examples}
                 </Link>

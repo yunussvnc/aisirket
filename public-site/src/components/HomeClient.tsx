@@ -195,7 +195,7 @@ export function HomeClient() {
             <span className="shrink-0 rounded-full bg-[var(--accent)] px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--deep)] uppercase">
               {locale === "en" ? "New" : "Yeni"}
             </span>
-            <span className="truncate">
+            <span className="min-w-0 leading-snug">
               {locale === "en"
                 ? "24/7 Factory & Wholesale WhatsApp Sales Demo"
                 : "Fabrika & Toptan 7/24 WhatsApp Satış Demosunu Dene"}

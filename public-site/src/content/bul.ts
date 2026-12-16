@@ -38,7 +38,7 @@ export const BUL_QUESTIONS: BulQuestion[] = [
       {
         id: "content",
         label: { tr: "İçerik, reklam ve marka işi yetişmiyor", en: "Content, ads and brand work can't keep up" },
-        to: { "icerik-uretimi": 5, "sosyal-medya": 4, "reklam-yonetimi": 3, "marka-danismani": 3 },
+        to: { "icerik-uretimi": 5, "sosyal-medya": 4, "reklam-yonetimi": 4, "marka-danismani": 3 },
       },
       {
         id: "ops",
@@ -112,7 +112,7 @@ export const BUL_QUESTIONS: BulQuestion[] = [
       {
         id: "none",
         label: { tr: "Henüz düzenli bir kanal yok", en: "No steady channel yet" },
-        to: { "musteri-bulma": 3, "icerik-uretimi": 2, "reklam-yonetimi": 2 },
+        to: { "musteri-bulma": 3, "icerik-uretimi": 2, "reklam-yonetimi": 4 },
       },
     ],
   },
@@ -166,7 +166,12 @@ export const BUL_QUESTIONS: BulQuestion[] = [
       {
         id: "create",
         label: { tr: "Gönderi, görsel ve reklam hazırlamak", en: "Preparing posts, visuals and ads" },
-        to: { "icerik-uretimi": 3, "sosyal-medya": 3, "reklam-yonetimi": 2 },
+        to: { "icerik-uretimi": 3, "sosyal-medya": 3, "reklam-yonetimi": 3 },
+      },
+      {
+        id: "software",
+        label: { tr: "Küçük yazılım işleri ve düzeltmeler bekliyor", en: "Small software tasks and fixes keep waiting" },
+        to: { "yazilim-ajani": 5, "ai-ajanlar": 2, "is-surecleri": 1 },
       },
       {
         id: "research",

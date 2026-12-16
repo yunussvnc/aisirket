@@ -161,7 +161,7 @@ export const reklamYonetimiDemo: ServiceDemoScenario = {
     tr: "Kurgusal çevrim içi fidan ve bahçe mağazası",
     en: "Fictional online sapling and garden store",
   },
-  title: { tr: "Reklam Yönetimi", en: "Ad Management" },
+  title: { tr: "Reklam Yönetimi Ajanı", en: "Ad Management Agent" },
   shortDescription: {
     tr: "Her gün reklam verisini okuyan, öneri çıkaran ve uygulamadan önce insan onayı isteyen bir akışın simülasyonu. Tüm sayılar kurgusal örnektir.",
     en: "A simulation of a flow that reads ad data every day, drafts recommendations and asks for human approval before acting. All numbers are fictional examples.",

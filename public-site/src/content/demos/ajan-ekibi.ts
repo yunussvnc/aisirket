@@ -7,8 +7,8 @@ export const ajanEkibiDemo: ServiceDemoScenario = {
   brandName: "Çınar Seramik",
   brandSector: { tr: "El yapımı seramik stüdyosu", en: "Handmade ceramics studio" },
   title: {
-    tr: "AI Ajan Takımı",
-    en: "AI Agent Crew",
+    tr: "Ajan Takımı",
+    en: "Agent Crew",
   },
   shortDescription: {
     tr: "Bir koordinatör ajanın patronun hedefini alıp satış, içerik ve araştırma ajanlarına dağıttığı, dış dünyaya çıkan her adımda patron onayı beklediği çok ajanlı bir ekip simülasyonu. Marka kurgusaldır.",

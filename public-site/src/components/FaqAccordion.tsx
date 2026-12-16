@@ -21,11 +21,13 @@ export function FaqAccordion({ items }: { items?: FaqEntry[] }) {
         const isOpen = openIdx === idx;
         return (
           <div key={item.q}>
-            <h3>
+            <h2 className="m-0 text-base">
               <button
                 type="button"
                 onClick={() => setOpenIdx(isOpen ? null : idx)}
                 aria-expanded={isOpen}
+                aria-controls={`faq-panel-${idx}`}
+                id={`faq-head-${idx}`}
                 className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left text-base font-semibold text-slate-100 transition-colors hover:text-teal-200"
               >
                 <span>{item.q}</span>
@@ -36,9 +38,13 @@ export function FaqAccordion({ items }: { items?: FaqEntry[] }) {
                   aria-hidden="true"
                 />
               </button>
-            </h3>
+            </h2>
             {isOpen && (
-              <div className="px-6 pb-5 text-sm leading-relaxed text-slate-300">
+              <div
+                id={`faq-panel-${idx}`}
+                role="region"
+                aria-labelledby={`faq-head-${idx}`}
+                className="px-6 pb-5 text-sm leading-relaxed text-slate-300">
                 {item.a}
               </div>
             )}

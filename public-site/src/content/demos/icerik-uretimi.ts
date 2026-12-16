@@ -185,7 +185,7 @@ export const icerikUretimiDemo: ServiceDemoScenario = {
   pattern: "steps",
   brandName: BRAND,
   brandSector: { tr: "Kurgusal mahalle fırını", en: "Fictional neighbourhood bakery" },
-  title: { tr: "İçerik Üretimi", en: "Content Production" },
+  title: { tr: "İçerik Atölyesi", en: "Content Studio" },
   shortDescription: {
     tr: "Haftalık plan, kart ve video taslağı, onay ve planlama adımlarını gösteren simülasyon. Tüm içerik yapay zekâ ile üretilmiş kurgusal örnektir.",
     en: "A simulation of weekly planning, card and video drafts, approval and scheduling. All content is a fictional example produced with AI.",
