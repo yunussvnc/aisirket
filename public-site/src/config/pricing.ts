@@ -1,4 +1,12 @@
 /**
+ * Fiyatlar sitede herkese açık mı? Patron kararıyla geçici olarak kapalı (17 Aralık 2026).
+ * false iken: /fiyatlar 307 ile /contact'a gider; menü, altbilgi, sitemap ve diğer
+ * sayfalardaki fiyat rakamları ile paketler sayfası bağlantıları gizlenir.
+ * Geri açmak için true yapın; başka değişiklik gerekmez.
+ */
+export const PRICING_PUBLIC = false;
+
+/**
  * Fiyat ve paket tanımları — tek kaynak.
  *
  * Fiyatı, kapsamı veya metni değiştirmek için yalnızca bu dosyayı düzenleyin.

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { PLANS, pick } from "@/config/pricing";
+import { PLANS, PRICING_PUBLIC, pick } from "@/config/pricing";
 import { SECTOR_ENTRIES, SEKTORLER_PAGE as P, SERVICE_LABELS } from "@/content/pages/sektorler";
 import { useLanguage } from "@/i18n/language-context";
 import { Reveal } from "./Reveal";
@@ -77,7 +77,7 @@ export function SektorlerClient() {
                       <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs">
                         <span className="text-[var(--ink-faint)]">
                           {pick(P.planLabel, locale)}:{" "}
-                          <Link href="/fiyatlar" className="font-semibold text-[var(--accent)]">
+                          <Link href={PRICING_PUBLIC ? "/fiyatlar" : `/contact?plan=${s.plan}`} className="font-semibold text-[var(--accent)]">
                             {plan ? pick(plan.name, locale) : ""}
                           </Link>
                         </span>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { pick } from "@/config/pricing";
+import { PRICING_PUBLIC, pick } from "@/config/pricing";
 import { SSS_ITEMS, SSS_PAGE as P } from "@/content/pages/sss";
 import { useLanguage } from "@/i18n/language-context";
 import { FaqAccordion } from "./FaqAccordion";
@@ -22,10 +22,16 @@ export function SssClient() {
           {pick(P.title, locale)}
         </h1>
         <p className="mt-5 max-w-2xl text-base leading-relaxed text-[var(--ink-soft)] sm:text-lg">
-          {pick(P.lead, locale)}{" "}
-          <Link href="/fiyatlar" className="font-semibold text-[var(--accent)] underline underline-offset-4">
-            {pick(P.pricingLink, locale)}
-          </Link>
+          {PRICING_PUBLIC ? (
+            <>
+              {pick(P.lead, locale)}{" "}
+              <Link href="/fiyatlar" className="font-semibold text-[var(--accent)] underline underline-offset-4">
+                {pick(P.pricingLink, locale)}
+              </Link>
+            </>
+          ) : (
+            pick(P.leadNoPricing, locale)
+          )}
         </p>
       </Reveal>
 

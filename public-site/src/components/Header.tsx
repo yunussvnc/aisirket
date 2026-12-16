@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Globe, Menu, X } from "lucide-react";
+import { PRICING_PUBLIC } from "@/config/pricing";
 import { navRoutes } from "@/config/site";
 import { EXTRA_NAV } from "@/content/pages/nav";
 import { useLanguage } from "@/i18n/language-context";
@@ -20,7 +21,7 @@ export function Header() {
     ...navRoutes.slice(0, 4).map((r) => ({ href: r.href, label: t.nav[r.key] as string })),
     { href: EXTRA_NAV.surec.href, label: EXTRA_NAV.surec.label[locale] },
     ...navRoutes.slice(4).map((r) => ({ href: r.href, label: t.nav[r.key] as string })),
-  ];
+  ].filter((link) => PRICING_PUBLIC || link.href !== "/fiyatlar");
 
   // Transparent over the opening scene; a frosted bar once the page moves.
   useEffect(() => {

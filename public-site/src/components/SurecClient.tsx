@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
-import { pick } from "@/config/pricing";
+import { PRICING_PUBLIC, pick } from "@/config/pricing";
 import { SUREC_DELIVERY, SUREC_PAGE as P, SUREC_STEPS } from "@/content/pages/surec";
 import { useLanguage } from "@/i18n/language-context";
 import { Reveal } from "./Reveal";
@@ -84,11 +84,13 @@ export function SurecClient() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-sm">
-          <Link href="/fiyatlar" className="font-semibold text-[var(--accent)] underline underline-offset-4">
-            {pick(P.pricingLink, locale)}
-          </Link>
-        </p>
+        {PRICING_PUBLIC && (
+          <p className="mt-4 text-sm">
+            <Link href="/fiyatlar" className="font-semibold text-[var(--accent)] underline underline-offset-4">
+              {pick(P.pricingLink, locale)}
+            </Link>
+          </p>
+        )}
       </Reveal>
 
       <Reveal className="mt-14">

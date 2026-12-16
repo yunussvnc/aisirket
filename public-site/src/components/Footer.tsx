@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AtSign, Mail, MapPin } from "lucide-react";
+import { PRICING_PUBLIC } from "@/config/pricing";
 import { siteConfig } from "@/config/site";
 import { EXTRA_NAV } from "@/content/pages/nav";
 import { useLanguage } from "@/i18n/language-context";
@@ -76,11 +77,13 @@ export function Footer() {
                   {EXTRA_NAV.sektorler.label[locale]}
                 </Link>
               </li>
-              <li>
-                <Link href="/fiyatlar" className="hover:text-white">
-                  {t.nav.pricing}
-                </Link>
-              </li>
+              {PRICING_PUBLIC && (
+                <li>
+                  <Link href="/fiyatlar" className="hover:text-white">
+                    {t.nav.pricing}
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/yorum-asistani" className="hover:text-white">
                   {t.footer.reviewAssistant}

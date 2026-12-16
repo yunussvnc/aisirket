@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { PRICING_PUBLIC } from "@/config/pricing";
 import { EXAMPLES_SHOWCASE } from "@/config/scenes";
 import { siteConfig } from "@/config/site";
 import { SERVICE_DEMO_SLUGS } from "@/content/demos/types";
@@ -44,7 +45,7 @@ function reviewSeoEntries(): MetadataRoute.Sitemap {
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseEntries: MetadataRoute.Sitemap = ROUTES.map((route) => ({
+  const baseEntries: MetadataRoute.Sitemap = ROUTES.filter((route) => PRICING_PUBLIC || route !== "/fiyatlar").map((route) => ({
     url: `${siteConfig.url}${route}`,
     lastModified: siteConfig.legalLastUpdated,
     changeFrequency: route === "" ? "weekly" : "monthly",

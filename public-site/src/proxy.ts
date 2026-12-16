@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { PRICING_PUBLIC } from "@/config/pricing";
 import { SERVICE_DEMO_SLUGS } from "@/content/demos/types";
 
 const KNOWN_SLUGS = new Set<string>(SERVICE_DEMO_SLUGS);
@@ -10,6 +11,12 @@ const KNOWN_SLUGS = new Set<string>(SERVICE_DEMO_SLUGS);
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname === "/fiyatlar" || pathname === "/fiyatlar/") {
+    // Fiyatlar geçici olarak yayında değil: kalıcı sinyal vermemek için 307.
+    if (PRICING_PUBLIC) return NextResponse.next();
+    return NextResponse.redirect(new URL("/contact", request.url), 307);
+  }
 
   if (pathname === "/trafik" || pathname.startsWith("/trafik/")) {
     const expected = process.env.METRICS_KEY?.trim();
@@ -34,5 +41,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/hizmetler/:path*", "/trafik", "/trafik/:path*"],
+  matcher: ["/fiyatlar", "/hizmetler/:path*", "/trafik", "/trafik/:path*"],
 };

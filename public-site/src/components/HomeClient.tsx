@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Pause, Play, ShieldCheck } from "lucide-react";
 import { ALL_SCENES, CHAPTER_SCENES, SHOWCASE, type SectorKey } from "@/config/scenes";
 import credits from "@/config/scene-credits.json";
-import { AUDIT_OFFER, formatTry, pick as pickText } from "@/config/pricing";
+import { AUDIT_OFFER, PRICING_PUBLIC, formatTry, pick as pickText } from "@/config/pricing";
 import { FEATURED_KEYS, HOME_BUILD, HOME_CTA, HOME_PROOF, OS_ROLES } from "@/content/home-sections";
 import { KEY_TO_SLUG, type ServiceKey } from "@/content/service-catalog";
 import { useLanguage } from "@/i18n/language-context";
@@ -496,9 +496,11 @@ export function HomeClient() {
                 message={pickText(HOME_CTA.waMessage, locale)}
               />
             </div>
-            <p className="mt-4 text-xs text-[var(--ink-faint)]">
-              {pickText(HOME_CTA.auditNote, locale)}: {formatTry(AUDIT_OFFER.price, locale)} ₺ · {pickText(HOME_CTA.vat, locale)}
-            </p>
+            {PRICING_PUBLIC && (
+              <p className="mt-4 text-xs text-[var(--ink-faint)]">
+                {pickText(HOME_CTA.auditNote, locale)}: {formatTry(AUDIT_OFFER.price, locale)} ₺ · {pickText(HOME_CTA.vat, locale)}
+              </p>
+            )}
           </div>
         </section>
         <div className="mx-auto max-w-6xl px-5 pb-12 sm:px-10 lg:px-16">

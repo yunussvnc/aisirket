@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Lock } from "lucide-react";
-import { AUDIT_OFFER, formatTry, pick } from "@/config/pricing";
+import { AUDIT_OFFER, PRICING_PUBLIC, formatTry, pick } from "@/config/pricing";
 import { BUL_COPY as C, BUL_QUESTIONS, scoreAnswers } from "@/content/bul";
 import { SERVICE_DEMO_SLUGS } from "@/content/demos/types";
 import { SLUG_TO_KEY } from "@/content/service-catalog";
@@ -232,26 +232,32 @@ export function BulClient() {
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--ink-soft)]">
               {pick(AUDIT_OFFER.lead, locale)}
             </p>
-            <p className="mt-4 flex items-baseline gap-1.5">
-              <span className="text-4xl font-semibold tabular-nums text-[var(--ink)]">
-                {formatTry(AUDIT_OFFER.price, locale)}
-              </span>
-              <span className="text-lg text-[var(--ink-soft)]">₺</span>
-              <span className="ml-1 text-xs text-[var(--ink-faint)]">{pick(C.auditVat, locale)}</span>
-            </p>
-            <p className="mt-2 text-xs text-[var(--ink-faint)]">{pick(C.auditCredit, locale)}</p>
+            {PRICING_PUBLIC && (
+              <>
+                <p className="mt-4 flex items-baseline gap-1.5">
+                  <span className="text-4xl font-semibold tabular-nums text-[var(--ink)]">
+                    {formatTry(AUDIT_OFFER.price, locale)}
+                  </span>
+                  <span className="text-lg text-[var(--ink-soft)]">₺</span>
+                  <span className="ml-1 text-xs text-[var(--ink-faint)]">{pick(C.auditVat, locale)}</span>
+                </p>
+                <p className="mt-2 text-xs text-[var(--ink-faint)]">{pick(C.auditCredit, locale)}</p>
+              </>
+            )}
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <WhatsAppButton
                 plan="bul-audit"
                 label={pick(C.waAudit, locale)}
                 message={pick(AUDIT_OFFER.waMessage, locale)}
               />
-              <Link
-                href="/fiyatlar"
-                className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-5 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
-              >
-                {pick(C.pricing, locale)}
-              </Link>
+              {PRICING_PUBLIC && (
+                <Link
+                  href="/fiyatlar"
+                  className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-5 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                >
+                  {pick(C.pricing, locale)}
+                </Link>
+              )}
               <Link
                 href="/contact"
                 className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-5 text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)]"

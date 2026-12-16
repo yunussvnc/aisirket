@@ -1,4 +1,4 @@
-import { PLANS, type LocalizedText } from "@/config/pricing";
+import { PLANS, PRICING_PUBLIC, type LocalizedText } from "@/config/pricing";
 
 export const SSS_META = {
   title: "Sık sorulan sorular",
@@ -12,6 +12,10 @@ export const SSS_PAGE = {
   lead: {
     tr: "Aklındaki soru burada yoksa yaz, aynı gün dönmeye çalışırız. Paketlerin kapsamı ve ticari koşullar için paketler sayfasına da bakabilirsin.",
     en: "If your question is not here, write to us and we try to reply the same day. Package scope and commercial terms are on the pricing page.",
+  },
+  leadNoPricing: {
+    tr: "Aklındaki soru burada yoksa yaz, aynı gün dönmeye çalışırız. Paket kapsamı ve ticari koşulları kısa bir görüşmede birlikte netleştiririz.",
+    en: "If your question is not here, write to us and we try to reply the same day. We settle package scope and commercial terms together in a short call.",
   },
   pricingLink: { tr: "Paketleri görün", en: "See packages" },
   ctaTitle: { tr: "Sorunun cevabı yoksa birlikte bakalım.", en: "No answer yet? Let us look together." },
@@ -118,8 +122,8 @@ export const SSS_ITEMS: SssItem[] = [
   {
     q: { tr: "WhatsApp mesajları için bir sınır var mı?", en: "Is there a limit on WhatsApp messages?" },
     a: {
-      tr: "Randevu ve Otomasyon paketlerinde numara başına aylık servis mesajı kotası dahildir; kotayı aşarsan önceden haber verir, kullanımı ay sonunda tek satırda yansıtırız. Ayrıntı ve rakamlar paketler sayfasındaki ticari koşullarda yazar.",
-      en: "Appointments and Automation include a monthly service-message quota per number; if you go over we tell you first and show the usage as one line at month end. Details and figures are in the commercial terms on the pricing page.",
+      tr: `Randevu ve Otomasyon paketlerinde numara başına aylık servis mesajı kotası dahildir; kotayı aşarsan önceden haber verir, kullanımı ay sonunda tek satırda yansıtırız. ${PRICING_PUBLIC ? "Ayrıntı ve rakamlar paketler sayfasındaki ticari koşullarda yazar." : "Ayrıntıları ve rakamları görüşmede paylaşırız."}`,
+      en: `Appointments and Automation include a monthly service-message quota per number; if you go over we tell you first and show the usage as one line at month end. ${PRICING_PUBLIC ? "Details and figures are in the commercial terms on the pricing page." : "We share the details and figures in a call."}`,
     },
   },
   {
