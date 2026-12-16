@@ -925,3 +925,31 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     ilgili 16 test, Ruff temiz. Canlıda panel hâlâ `83a5eea`, migration `0025`.
   - Sıradaki: CI `49405118806` yeşilse onaylı ARM64 paketi Oracle'a kur,
     `alembic upgrade head` (0026), `/health` + Gelir sekmesi canlı doğrulaması.
+
+- 16 Aralık 2026 (WorkBuddy): **Sosyal otomasyon + Yorum Asistanı canlı `98c9668`.**
+  - `SOCIAL-STORY-01`: haftalık feed slotları `approved_at` dolu taslak olarak yazılıyor
+    (onay beklemeden yayın); yeni günlük hikâye slotları (11:30 / 20:00 TSİ, 1080×1920 JPEG,
+    `media_type=STORIES`) otomatik onaylı üretiliyor; `publish_step` caption'sız STORIES
+    konteyneri gönderiyor; `normalize_asset` 9:16 kabul ediyor.
+  - `SOCIAL-AI-IMG-01`: `backend/image_gen.py` Gemini görsel üretimi (anahtar yalnız
+    `/app/.env` içinden, `gemini-3.1-flash-lite-image`); başarısızlıkta Pillow gradyanı,
+    429'da 6 saat bekleme; AI görselde "YAPAY ZEKÂ GÖRSELİ" etiketi. Ücretsiz katman
+    görsel kotası dolu (`429 RESOURCE_EXHAUSTED`) olduğu için 16/17 Ara hikâyeleri tasarım
+    kartı olarak üretildi; kota açılınca ek kod gerekmeden AI görsele geçer.
+  - `REVIEW-ASSIST-01`: site içi `/yorum-asistani` + `/api/review/{health,demo,generate,lead}`;
+    `auto|claude|gemini|mock`, görünür "Demo modu", IP başına günlük 30 / genel 300 sınırı,
+    4 TL paket, erken erişim formu CRM'e; Gemini birincil `gemini-3.5-flash-lite`, 503/429/
+    zaman aşımında kısa tekrar + yedek `gemini-3.1-flash-lite` (32 sn bütçe).
+  - `REVIEW-SEO-01`: `scripts/generate-seo.js` 10 sektör × 4 şablon = 40 statik SEO sayfası
+    (`public/seo/yorum-asistani/`), sitemap + footer bağlantısı.
+  - Doğrulama: `tests/test_image_gen.py` (7) + `tests/test_social_stories.py` (12) +
+    `tests/test_social_auto.py` geçti, Ruff/mypy temiz; `npm run lint`, `tsc --noEmit`,
+    `npm run build` temiz; `tests/browser_acceptance.py` (CI'da eski başlık ve kaldırılmış
+    onay kutusu beklentileri güncellendi) ve `tests/review-browser.mjs` PASS (yerel + canlı).
+  - Canlı: genel site `98c9668` healthy, `/api/review/health` provider gemini mode live,
+    canlı üretim `mode=live` 3 cevap 2,4 sn, yedek modele geçiş geçici konteynerde doğrulandı;
+    panel imajı/worker `98c9668` (CI `49869943143` onaylı ARM64), `/health` ok, worker
+    `image_gen.load_config()` enabled True; `social_posts` id 16 (17 Ara 11:30) ve 17
+    (17 Ara 20:00) STORIES onaylı, id 12 REELS 16 Ara 18:30 published.
+  - Açık: Gemini görsel kotası (faturalandırma), canlı cevapların bazen 40 kelime altında
+    kalması, bellek içi sayaçlar, 17 Ara ilk gerçek hikâye yayını ve ilk gerçek erken erişim talebi.
