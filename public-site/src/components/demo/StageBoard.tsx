@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, GripVertical } from "lucide-react";
 import type {
   BoardCard,
@@ -21,6 +21,17 @@ export function StageBoard({ config, locale, onSelectLead }: StageBoardProps) {
   );
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const focusMove = useRef<{ cardId: string; dir: -1 | 1 } | null>(null);
+
+  // Moving a card remounts it in the new column; hand keyboard focus back to its move button.
+  useEffect(() => {
+    const pending = focusMove.current;
+    if (!pending) return;
+    focusMove.current = null;
+    const same = document.querySelector<HTMLButtonElement>(`[data-move="${pending.cardId}:${pending.dir}"]:not(:disabled)`);
+    const other = document.querySelector<HTMLButtonElement>(`[data-move^="${pending.cardId}:"]:not(:disabled)`);
+    (same ?? other)?.focus();
+  }, [cards]);
 
   function emitLead(card: BoardCard, stageId: string) {
     if (!onSelectLead) return;
@@ -54,7 +65,10 @@ export function StageBoard({ config, locale, onSelectLead }: StageBoardProps) {
   function stepCard(card: BoardCard, delta: -1 | 1) {
     const idx = config.stages.findIndex((s) => s.id === card.stageId);
     const next = config.stages[idx + delta];
-    if (next) moveCard(card.id, next.id);
+    if (next) {
+      moveCard(card.id, next.id);
+      focusMove.current = { cardId: card.id, dir: delta };
+    }
   }
 
   return (
@@ -143,6 +157,7 @@ export function StageBoard({ config, locale, onSelectLead }: StageBoardProps) {
                           <button
                             type="button"
                             disabled={!canLeft}
+                            data-move={`${card.id}:-1`}
                             onClick={(e) => {
                               e.stopPropagation();
                               stepCard(card, -1);
@@ -152,13 +167,14 @@ export function StageBoard({ config, locale, onSelectLead }: StageBoardProps) {
                                 ? `${card.title.tr} kartını önceki aşamaya taşı`
                                 : `Move ${card.title.en} to previous stage`
                             }
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-[var(--ink)] transition-colors hover:border-[var(--accent)]/60 disabled:opacity-30"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-[var(--ink)] transition-colors hover:border-[var(--accent)]/60 disabled:opacity-30"
                           >
                             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             disabled={!canRight}
+                            data-move={`${card.id}:1`}
                             onClick={(e) => {
                               e.stopPropagation();
                               stepCard(card, 1);
@@ -168,7 +184,7 @@ export function StageBoard({ config, locale, onSelectLead }: StageBoardProps) {
                                 ? `${card.title.tr} kartını sonraki aşamaya taşı`
                                 : `Move ${card.title.en} to next stage`
                             }
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-[var(--ink)] transition-colors hover:border-[var(--accent)]/60 disabled:opacity-30"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-[var(--ink)] transition-colors hover:border-[var(--accent)]/60 disabled:opacity-30"
                           >
                             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>

@@ -128,7 +128,14 @@ export function StepTimeline({
         )}
       </div>
 
-      <ol className="mt-6 space-y-4" aria-live="polite">
+      <p className="sr-only" role="status" aria-live="polite">
+        {completedCount > 0
+          ? locale === "tr"
+            ? `Adım ${completedCount}/${config.steps.length} tamamlandı.`
+            : `Step ${completedCount} of ${config.steps.length} completed.`
+          : ""}
+      </p>
+      <ol className="mt-6 space-y-4">
         {config.steps.map((step, idx) => {
           const isDone = idx < completedCount;
           const isCurrent = running && idx === completedCount;
