@@ -88,7 +88,10 @@ AI katmanı (`src/lib/review-ai.ts`):
 - Claude: `https://api.anthropic.com/v1/messages` (`anthropic-version` başlığı, `system` ayrı alan),
   varsayılan model `claude-haiku-5-5` (`REVIEW_CLAUDE_MODEL`).
 - Gemini: `generativelanguage.googleapis.com/v1beta` `generateContent`, varsayılan model
-  `gemini-3.5-flash-lite` (`REVIEW_GEMINI_MODEL`).
+  `gemini-3.5-flash-lite` (`REVIEW_GEMINI_MODEL`). Birincil model 429/5xx veya zaman aşımı verirse
+  kısa beklemeyle bir kez daha denenir, sonra yedek modele geçilir: `gemini-3.1-flash-lite`
+  (`REVIEW_GEMINI_FALLBACK_MODEL`, `none` ile kapatılır). Toplam deneme bütçesi 32 sn; hepsi
+  başarısız olursa yanıt demo moduna düşer (`meta.fallback: "provider_error"`).
 - Anahtarlar yalnız sunucu ortamından okunur (`REVIEW_ANTHROPIC_API_KEY` / `REVIEW_GEMINI_API_KEY`);
   istemciye, yanıta veya loga yazılmaz. Model yanıtındaki code fence ve fazla metin toleransla temizlenir.
 - Sistem istemi: iade/indirim/kargo/teslim tarihi sözü yok, müşteri suçlanmaz, yorumla aynı dil, 40–90 kelime,

@@ -18,13 +18,19 @@ export interface ReviewAiConfig {
   provider: ProviderId;
   mode: "live" | "demo";
   claude: { model: string; available: boolean };
-  gemini: { model: string; available: boolean };
+  gemini: { model: string; fallbackModel: string; available: boolean };
 }
 
 const DEFAULT_CLAUDE_MODEL = "claude-haiku-5-5";
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 const MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/;
-const REQUEST_TIMEOUT_MS = 25_000;
+/** Tek bir sağlayıcı denemesi için üst sınır. */
+const REQUEST_TIMEOUT_MS = 15_000;
+/** Sağlayıcı denemelerinin toplam süre bütçesi; aşılırsa demo moduna düşülür. */
+const TOTAL_BUDGET_MS = 32_000;
+/** Model başına deneme sayısı (503/429 gibi geçici hatalarda kısa beklemeyle tekrar). */
+const ATTEMPTS_PER_MODEL = 2;
 
 /** 1 milyon token başına yaklaşık USD; maliyet meta'sı tahminidir, fatura yerine geçmez. */
 const PRICING: Record<"claude" | "gemini", { inputPerM: number; outputPerM: number }> = {
@@ -67,6 +73,11 @@ export function getConfig(): ReviewAiConfig {
   const geminiKey = readEnv("REVIEW_GEMINI_API_KEY") || readEnv("GEMINI_API_KEY");
   const claudeModel = cleanModel(readEnv("REVIEW_CLAUDE_MODEL"), DEFAULT_CLAUDE_MODEL);
   const geminiModel = cleanModel(readEnv("REVIEW_GEMINI_MODEL"), DEFAULT_GEMINI_MODEL);
+  const rawFallback = readEnv("REVIEW_GEMINI_FALLBACK_MODEL").toLowerCase();
+  const geminiFallbackModel =
+    rawFallback === "none" || rawFallback === "off"
+      ? ""
+      : cleanModel(rawFallback, DEFAULT_GEMINI_FALLBACK_MODEL);
 
   let provider: ProviderId;
   if (requested === "mock") provider = "mock";
@@ -79,7 +90,7 @@ export function getConfig(): ReviewAiConfig {
     provider,
     mode: provider === "mock" ? "demo" : "live",
     claude: { model: claudeModel, available: Boolean(claudeKey) },
-    gemini: { model: geminiModel, available: Boolean(geminiKey) },
+    gemini: { model: geminiModel, fallbackModel: geminiFallbackModel, available: Boolean(geminiKey) },
   };
 }
 
@@ -91,7 +102,7 @@ export function publicHealth() {
     mode: cfg.mode,
     requested: cfg.requested,
     keys: { anthropic: cfg.claude.available, gemini: cfg.gemini.available },
-    models: { claude: cfg.claude.model, gemini: cfg.gemini.model },
+    models: { claude: cfg.claude.model, gemini: cfg.gemini.model, geminiFallback: cfg.gemini.fallbackModel || null },
     limits: {
       perIpDaily: dailyLimit("REVIEW_DAILY_LIMIT_PER_IP", REVIEW_LIMITS.perIpDaily),
       globalDaily: dailyLimit("REVIEW_DAILY_LIMIT_GLOBAL", REVIEW_LIMITS.globalDaily),
@@ -390,6 +401,7 @@ async function callGemini(
   apiKey: string,
   model: string,
   userPayload: string,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<ProviderResult> {
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -405,7 +417,7 @@ async function callGemini(
           responseMimeType: "application/json",
         },
       }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(Math.max(1_000, timeoutMs)),
       cache: "no-store",
     },
   );
@@ -432,6 +444,58 @@ async function callGemini(
         ? { inputTokens: usage.promptTokenCount, outputTokens: usage.candidatesTokenCount }
         : null,
   };
+}
+
+/** 429 ve 5xx ile ağ/zaman aşımı hataları geçici sayılır; 4xx (400/401/403/404) kalıcıdır. */
+function isTransientProviderError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const status = /^gemini_http_(\d{3})$/.exec(error.message);
+  if (status) {
+    const code = Number(status[1]);
+    return code === 429 || code >= 500;
+  }
+  if (error.name === "TimeoutError" || error.name === "AbortError") return true;
+  return error.name === "TypeError";
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Gemini çağrısı: birincil model yoğun/hatalıysa kısa beklemeyle tekrar dener,
+ * ardından yedek modele geçer. Toplam süre TOTAL_BUDGET_MS ile sınırlıdır.
+ */
+async function callGeminiWithFallback(
+  apiKey: string,
+  cfg: ReviewAiConfig,
+  userPayload: string,
+): Promise<{ result: ProviderResult; model: string }> {
+  const models = [cfg.gemini.model, cfg.gemini.fallbackModel].filter(
+    (model, index, list): model is string => Boolean(model) && list.indexOf(model) === index,
+  );
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  let lastError: unknown = new Error("gemini_no_model");
+  for (const model of models) {
+    for (let attempt = 0; attempt < ATTEMPTS_PER_MODEL; attempt += 1) {
+      const remaining = deadline - Date.now();
+      if (remaining < 1_500) throw lastError;
+      try {
+        const result = await callGemini(
+          apiKey,
+          model,
+          userPayload,
+          Math.min(REQUEST_TIMEOUT_MS, remaining),
+        );
+        return { result, model };
+      } catch (error) {
+        lastError = error;
+        if (!isTransientProviderError(error)) break;
+        if (attempt + 1 < ATTEMPTS_PER_MODEL) await sleep(350 * (attempt + 1));
+      }
+    }
+  }
+  throw lastError;
 }
 
 /* ------------------------------------------------------------------ */
@@ -571,13 +635,16 @@ export async function generateReplies(params: {
 
   const userPayload = buildUserPayload(reviews, tone, brandVoice);
   let result: ProviderResult;
+  let usedModel = cfg.provider === "claude" ? cfg.claude.model : cfg.gemini.model;
   try {
     if (cfg.provider === "claude") {
       const key = readEnv("REVIEW_ANTHROPIC_API_KEY") || readEnv("ANTHROPIC_API_KEY");
       result = await callClaude(key, cfg.claude.model, userPayload);
     } else {
       const key = readEnv("REVIEW_GEMINI_API_KEY") || readEnv("GEMINI_API_KEY");
-      result = await callGemini(key, cfg.gemini.model, userPayload);
+      const attempt = await callGeminiWithFallback(key, cfg, userPayload);
+      result = attempt.result;
+      usedModel = attempt.model;
     }
   } catch {
     return demo("provider_error");
@@ -587,7 +654,7 @@ export async function generateReplies(params: {
   if (!replies) return demo("model_format");
 
   const usage = result.usage ?? estimate;
-  const model = cfg.provider === "claude" ? cfg.claude.model : cfg.gemini.model;
+  const model = usedModel;
   return {
     provider: cfg.provider,
     mode: "live",
