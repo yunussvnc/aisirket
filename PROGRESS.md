@@ -953,3 +953,21 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     (17 Ara 20:00) STORIES onaylı, id 12 REELS 16 Ara 18:30 published.
   - Açık: Gemini görsel kotası (faturalandırma), canlı cevapların bazen 40 kelime altında
     kalması, bellek içi sayaçlar, 17 Ara ilk gerçek hikâye yayını ve ilk gerçek erken erişim talebi.
+
+- 18 Aralık 2026 (WorkBuddy): **Satış hattı otomatik gönderimi açıldı, günlük sınır kaldırıldı (`438f245`).**
+  - Patron önce "mailler otomatik gitsin" dedi: `sales_pipeline_state.auto_paused` temizlendi
+    (neden: son 19 gönderimin 4'ü bounce, %21 > %20). İlk açılışta inbox'ın eski örnekle hattı
+    yeniden duraklattığı görüldü; `check_auto_pause` artık yalnız `updated_at` sonrasındaki
+    gönderimleri sayıyor (`test_resume_does_not_repause_on_stale_sample`).
+  - Patron "kota olmasın, müşteri buldukça göndersin" dedi: `OUTREACH_DAILY_LIMIT=0` artık
+    sınırsız (`outreach.daily_limit()` → `None`); `reserve_send`, `send_block`, `draft` (bekleyen
+    taslak tavanı) ve panel metinleri buna göre güncellendi; compose varsayılanı 0, Oracle
+    `production.env` içine `OUTREACH_DAILY_LIMIT=0` eklendi.
+  - Yeni testler: `test_daily_limit_zero_is_unlimited`,
+    `test_unlimited_daily_limit_has_no_pending_draft_cap`, `test_resume_does_not_repause_on_stale_sample`;
+    Ruff/mypy temiz; CI `50347691140` yeşil; onaylı ARM64 `50350219049` Oracle'a kuruldu.
+  - Canlı kanıt (18 Ara 20:47): imaj `438f245`, `/health` ok, worker `OUTREACH_DAILY_LIMIT=0`,
+    `daily_limit None`, `check_auto_pause False`, durum `auto_paused=false auto_send=true kill=false`;
+    40 onaylı e-posta taslağı hazır (bounce/opt-out/alıcısız 0); `send_block=outside_window`
+    (pencere hafta içi 11:30–17:00 TSİ → ilk otomatik gönderim Pazartesi 21 Ara 11:30).
+  - Koruma devam: 3–9 dk aralık, son 20 gönderimde bounce >%20 otomatik duraklatma + patrona mail.
