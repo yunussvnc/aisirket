@@ -41,6 +41,10 @@ YouTube'a video yüklemek için API anahtarı **yetmez**. Her kanal için şunla
 1. Google Cloud'da bir proje açın ve YouTube Data API v3'ü etkinleştirin.
 2. OAuth istemcisi oluşturun (Desktop app). Kapsam: `https://www.googleapis.com/auth/youtube.upload`.
 3. Her kanal için o kanalın Google hesabıyla bir kez yetki verin ve **refresh token** alın.
+   Yardımcı komut tarayıcıyı açar ve bilgileri `.env` dosyasına yazar (token ekrana basılmaz):
+   `python -m backend.studio.oauth_setup foreign <client_secret.json>` ve
+   `python -m backend.studio.oauth_setup local <client_secret.json>`.
+   İzin ekranı "Testing" durumundaysa refresh token 7 günde düşer; "In production" yapın.
 4. `.env` dosyasına şunları yazın (repoya eklenmez):
 
 ```
