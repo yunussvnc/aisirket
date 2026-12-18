@@ -88,7 +88,7 @@ def restarts():
 with httpx.Client(base_url=os.environ["TEST_HTTPS_URL"], verify=context, trust_env=False) as client:
     login = client.post("/api/session", json={"username": "patron", "password": settings["BOSS_PASSWORD"]})
     assert login.status_code == 204 and "Secure" in login.headers["set-cookie"]
-    assert len(client.get("/api/organization").raise_for_status().json()["employees"]) == 25
+    assert len(client.get("/api/organization").raise_for_status().json()["employees"]) == 29
     client.put("/api/operations/stop", json={"stopped": True}).raise_for_status()
     goal = client.post("/api/goals", json={"instruction": "[YEREL TEST] Kalıcı görev"}).raise_for_status().json()["id"]
 
@@ -151,7 +151,7 @@ print("HTTPS, Secure çerez, acil durdurma, kalıcı kuyruk, scheduler ve otomat
 PY
 bash scripts/backup.sh "$local_trial/db.dump"
 restored=$(bash scripts/restore-check.sh "$local_trial/db.dump")
-test "$restored" = 25
+test "$restored" = 29
 echo "PostgreSQL yedek geri yükleme geçti."
 if [[ ${AISIRKET_TARGET:-standard} == oracle ]]; then
     unset ORACLE_APP_IMAGE

@@ -1,0 +1,3 @@
+# studio_engine: gömülü animasyon motoru (yıldız içe aktarımlı, dış kaynak tarzı yoğun kod).
+# Uygulama kodu değildir; ruff kapsamı dışında tutulur.
+extend-exclude = ["studio_engine", "artifacts"]
