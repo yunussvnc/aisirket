@@ -315,6 +315,7 @@ def test_auto_pause_when_failed_or_bounced_ratio_exceeds_20_percent(env, smtp):
     engine, company = env
     business = add_business(engine, company, email="a@a.example")
     with Session(engine) as db, db.begin():
+        pipeline.get_state(db, company).updated_at = datetime.now(UTC) - timedelta(days=1)
         for number in range(12):
             bad = number < 3  # 3/12 = %25
             db.add(OutreachDraft(company_id=company, business_id=business, channel="email", subject="s", body="b",
@@ -333,12 +334,34 @@ def test_no_auto_pause_at_or_below_20_percent_or_small_sample(env):
     engine, company = env
     business = add_business(engine, company, email="a@a.example")
     with Session(engine) as db, db.begin():
+        pipeline.get_state(db, company).updated_at = datetime.now(UTC) - timedelta(days=1)
         for number in range(10):  # 2/10 = %20 (sınır aşılmadı)
             db.add(OutreachDraft(company_id=company, business_id=business, channel="email", subject="s", body="b",
                                  source="PIPELINE", opt_out_line="o", status="failed" if number < 2 else "sent",
                                  approved_by="atlas", sending_at=datetime.now(UTC) - timedelta(minutes=number),
                                  created_by="pipeline"))
     assert pipeline.check_auto_pause(engine, company) is False
+
+
+def test_resume_does_not_repause_on_stale_sample(env, smtp):
+    engine, company = env
+    business = add_business(engine, company, email="a@a.example")
+    old = datetime.now(UTC) - timedelta(hours=2)
+    resumed = old + timedelta(hours=1)
+    with Session(engine) as db, db.begin():
+        pipeline.get_state(db, company).updated_at = resumed  # patron 1 saat önce devam ettirdi
+        for number in range(12):
+            db.add(OutreachDraft(company_id=company, business_id=business, channel="email", subject="s", body="b",
+                                 source="PIPELINE", opt_out_line="o", status="failed" if number < 3 else "sent",
+                                 approved_by="atlas", sending_at=old - timedelta(minutes=number), created_by="pipeline"))
+    assert pipeline.check_auto_pause(engine, company) is False
+    with Session(engine) as db, db.begin():
+        for number in range(10):  # devam ettirdikten sonra 3/10 = %30
+            db.add(OutreachDraft(company_id=company, business_id=business, channel="email", subject="s2", body="b",
+                                 source="PIPELINE", opt_out_line="o", status="failed" if number < 3 else "sent",
+                                 approved_by="atlas", sending_at=resumed + timedelta(minutes=number + 1),
+                                 created_by="pipeline"))
+    assert pipeline.check_auto_pause(engine, company) is True
 
 
 # --- zenginleştirme ----------------------------------------------------------------------------

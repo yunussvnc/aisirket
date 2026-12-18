@@ -465,12 +465,15 @@ def review(engine: Engine, company_id: int, now: datetime) -> dict[str, int]:
 
 # --- otomatik duraklatma -----------------------------------------------------------------------
 
-def bad_ratio(db: Session, company_id: int) -> tuple[int, int]:
-    """(sorunlu, örnek): son 20 otomatik gönderimden başarısız/belirsiz olanlar ve geri dönenler."""
-    rows = db.execute(select(OutreachDraft.id, OutreachDraft.status).where(
+def bad_ratio(db: Session, company_id: int, since: datetime | None = None) -> tuple[int, int]:
+    """(sorunlu, örnek): son 20 otomatik gönderimden başarısız/belirsiz olanlar ve geri dönenler.
+    `since` verilirse yalnız o andan sonra gönderilenler sayılır."""
+    query = select(OutreachDraft.id, OutreachDraft.status).where(
         OutreachDraft.company_id == company_id, OutreachDraft.approved_by == "atlas",
         OutreachDraft.sending_at.is_not(None), OutreachDraft.status.in_(("sent", "failed", "unknown")))
-        .order_by(OutreachDraft.sending_at.desc()).limit(SAMPLE)).all()
+    if since is not None:
+        query = query.where(OutreachDraft.sending_at >= since)
+    rows = db.execute(query.order_by(OutreachDraft.sending_at.desc()).limit(SAMPLE)).all()
     bounced = set(db.scalars(select(SalesReply.draft_id).where(
         SalesReply.draft_id.in_([row[0] for row in rows]), SalesReply.classification == "bounce")))
     bad = sum(1 for draft_id, status in rows if status != "sent" or draft_id in bounced)
@@ -482,7 +485,9 @@ def check_auto_pause(engine: Engine, company_id: int) -> bool:
     reason = None
     with Session(engine) as db, db.begin():
         state = get_state(db, company_id)
-        bad, total = bad_ratio(db, company_id)
+        # Patron hattı elle devam ettirdiğinde `updated_at` tazelenir; eski bounce örneği
+        # aynı anda yeniden duraklatma yaratmasın diye yalnız o andan sonraki gönderimler sayılır.
+        bad, total = bad_ratio(db, company_id, since=state.updated_at)
         if total >= MIN_SAMPLE and bad / total > MAX_BAD_RATIO and not state.auto_paused:
             reason = f"Son {total} gönderimin {bad} tanesi başarısız/geri döndü (sınır %{int(MAX_BAD_RATIO * 100)})."
             state.auto_paused, state.pause_reason = True, reason[:300]
