@@ -13,8 +13,9 @@ DEPARTMENT = (
 CHANNELS: dict[str, tuple[str, str, str, str]] = {
     "foreign": (
         "Yabancı kanal: İngilizce çizgi film serisi", "en", "en_US-lessac-medium",
-        "Original English-language cartoon series. Original characters and settings only; "
-        "no existing show's characters, names, logos or episodes.",
+        "Original English-language money and business stories, drawn on paper (format guide: "
+        "STUDIO_FOREIGN_FORMAT.md). Original characters, script and thumbnails only; no other "
+        "channel's names, characters, logos, wording or layouts. Real figures only.",
     ),
     "local": (
         "Yerli kanal: oyun esinli çizgi filmler", "tr", "tr_TR-dfki-medium",
