@@ -40,7 +40,7 @@
     org: null, goals: [], assignments: new Map(), usage: new Map(), ops: null, finance: null,
     tokens: null, leads: [], businesses: [], opportunities: [], timer: null, zoom: 1, loaded: false,
     office: null, officeById: new Map(), wfGoals: [], wfDetails: new Map(), meetings: [], pendingDecisions: 0,
-    toolCalls: null, wfMessages: new Map(),
+    toolCalls: null, wfMessages: new Map(), approvals: null,
   };
 
   const $ = (selector) => document.querySelector(selector);
@@ -90,12 +90,12 @@
     if (!hq.org) return;
     setSync("Senkronize ediliyor", "busy");
     try {
-      const [goals, ops, finance, tokens, leads, businesses, opportunities] = await Promise.all([
+      const [goals, ops, finance, tokens, leads, businesses, opportunities, approvals] = await Promise.all([
         api("/api/goals"), safe(api("/api/operations"), null), safe(api("/api/finance"), null),
         safe(api("/api/token-budgets"), null), safe(api("/api/leads"), []), safe(api("/api/businesses"), []),
-        safe(api("/api/opportunities"), []),
+        safe(api("/api/opportunities"), []), safe(api("/api/approvals"), null),
       ]);
-      Object.assign(hq, {goals, ops, finance, tokens, leads, businesses, opportunities});
+      Object.assign(hq, {goals, ops, finance, tokens, leads, businesses, opportunities, approvals});
       await refreshWorkforce();
       // Ayrıntı yalnız son hedefler ve sağlayıcı kaydı olanlar için alınır (sunucu yükü sınırlı).
       const recent = goals.slice(0, 8);
@@ -637,8 +637,16 @@
   }
 
   // ---------------------------------------------------------------- paneller
-  // Patron onayı bekleyenler: hedefler + toplantı kararları + (varsa) araç çağrıları.
+  // Patron onayı bekleyenler: kategorili Onaylar toplamı; alınamazsa hedefler + toplantı kararları + araç çağrıları.
   function pendingApprovals() {
+    if (hq.approvals) {
+      const rows = (hq.approvals.categories || []).filter((row) => row.pending > 0);
+      const detail = rows.length
+        ? rows.slice(0, 3).map((row) => `${row.pending} ${row.short_label.toLocaleLowerCase("tr-TR")}`).join(" · ") +
+          (rows.length > 3 ? ` +${rows.length - 3} kategori` : "")
+        : "Bekleyen onay yok";
+      return {total: hq.approvals.total, detail};
+    }
     const goals = hq.wfGoals.filter((goal) => goal.status === "awaiting_approval").length;
     const decisions = hq.pendingDecisions;
     const tools = hq.toolCalls ? hq.toolCalls.length : 0;
@@ -655,15 +663,22 @@
       ["Görevde", String(states.filter((s) => ["work", "assigned", "plan", "review"].concat(hq.office ? ["queue"] : []).includes(s)).length), hq.office ? `${states.filter((s) => s === "work").length} çalışıyor` : "gerçek görev durumu"],
       ["Kuyruk", String(tasks.filter((t) => t.status === "queued").length), `${tasks.filter((t) => t.status === "running").length} çalışıyor`],
       ["Tamamlanan", String(tasks.filter((t) => t.status === "done").length), `${hq.goals.length} hedeften`],
-      ["Onay bekleyen", String(pendingApprovals().total), pendingApprovals().detail],
+      ["Onay bekleyen", String(pendingApprovals().total), pendingApprovals().detail, "#onaylar"],
       ["Bugünkü token", company ? `${number.format(company.reported_tokens)}` : "—", company ? `limit ${number.format(company.limit_tokens)}` : "bilgi yok"],
       ["Kullanılabilir bütçe", hq.finance ? money.format(hq.finance.available_kurus / 100) : "—", hq.finance ? "limit " + money.format(hq.finance.limit_kurus / 100) : ""],
     ];
-    $("#hq-kpis").replaceChildren(...items.map(([title, value, sub]) => {
-      const card = h("div", "kpi");
+    $("#hq-kpis").replaceChildren(...items.map(([title, value, sub, href]) => {
+      const card = href ? h("a", "kpi kpi-link") : h("div", "kpi");
+      if (href) card.href = href;
       card.append(h("span", "kpi-label", title), h("strong", "kpi-value", value), h("small", "kpi-sub", sub));
       return card;
     }));
+    const badge = $("#rail-approvals");
+    if (badge) {
+      const total = pendingApprovals().total;
+      badge.hidden = total === 0;
+      badge.textContent = total > 99 ? "99+" : String(total);
+    }
     const pill = $("#hq-ops-pill");
     pill.dataset.tone = hq.ops?.stopped ? "red" : "green";
     pill.querySelector("span").textContent = hq.ops ? (hq.ops.stopped ? "Operasyon durduruldu" : "Operasyon etkin") : "Durum bilinmiyor";
@@ -1095,7 +1110,7 @@
   }
 
   // ---------------------------------------------------------------- gezinme, yakınlaştırma
-  const VIEWS = ["merkez", "komuta", "toplanti", "finans", "gelir", "satis", "sosyal", "kesif", "firsat", "studyo", "ekip"];
+  const VIEWS = ["merkez", "komuta", "onaylar", "toplanti", "finans", "gelir", "satis", "sosyal", "kesif", "firsat", "studyo", "ekip"];
   function route() {
     const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "merkez";
     document.querySelectorAll(".view").forEach((section) => { section.hidden = section.dataset.view !== view; });

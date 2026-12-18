@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#060b1a">
   <title>AI Company OS · Genel Merkez</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/style.css">
   <script src="/assets/avatars.js" defer></script>
@@ -17,7 +18,9 @@
   <script src="/assets/whatsapp.js" defer></script>
   <script src="/assets/social.js" defer></script>
   <script src="/assets/revenue.js" defer></script>
+  <script src="/assets/approvals.js" defer></script>
   <link rel="stylesheet" href="/assets/social.css">
+  <link rel="stylesheet" href="/assets/approvals.css">
 </head>
 <body>
   <div class="backdrop" aria-hidden="true"><div class="grid-plane"></div><div class="aurora a1"></div><div class="aurora a2"></div></div>
@@ -57,6 +60,7 @@
       <nav class="rail" aria-label="Genel merkez bölümleri">
         <button type="button" data-view-link="merkez" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9Z M12 12 22 7.5 M12 12 2 7.5 M12 12v10"/></svg><span>Genel Merkez</span></button>
         <button type="button" data-view-link="komuta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8"/></svg><span>Komuta</span></button>
+        <button type="button" data-view-link="onaylar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span>Onaylar</span><span class="rail-badge" id="rail-approvals" aria-hidden="true" hidden></span></button>
         <button type="button" data-view-link="toplanti"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="7" ry="4"/><path d="M5 12v3c0 2.2 3.1 4 7 4s7-1.8 7-4v-3M12 3v2M5.5 5.5 7 7M18.5 5.5 17 7"/></svg><span>Toplantı</span></button>
         <button type="button" data-view-link="finans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 16v-5M11 16V7M16 16v-8M21 4l-5 4-5-3-5 4"/></svg><span>Finans</span></button>
         <button type="button" data-view-link="gelir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 15l4-5 3 3 5-7M15 6h4v4"/></svg><span>Gelir</span></button>
@@ -105,6 +109,26 @@
             </aside>
           </div>
           <div class="dept-strip" id="hq-departments"></div>
+        </section>
+
+        <!-- ONAYLAR -->
+        <section class="view" data-view="onaylar" aria-labelledby="appr-title" hidden>
+          <div class="view-head">
+            <div>
+              <p class="eyebrow">Patron kararları · kategorilere ayrılmış</p>
+              <h1 id="appr-title">Onaylar</h1>
+              <p class="view-lede">Her kart kime gideceğini ve onaylarsan ne olacağını açıkça söyler. Önce kategoriyi seç, sonra kararını ver.</p>
+            </div>
+            <div class="appr-tools"><button id="appr-refresh" class="ghost" type="button">Yenile</button></div>
+          </div>
+          <p id="appr-summary" class="appr-summary" role="status" aria-live="polite">Onaylar yükleniyor…</p>
+          <p id="appr-note" class="appr-flash" role="status" aria-live="polite" hidden></p>
+          <div id="appr-tabs" class="appr-tabs" role="tablist" aria-label="Onay kategorileri"></div>
+          <article class="glass panel appr-panel">
+            <div id="appr-body" class="appr-body" role="tabpanel" aria-live="polite">
+              <p class="appr-empty">Onaylar yükleniyor…</p>
+            </div>
+          </article>
         </section>
 
         <!-- KOMUTA -->
@@ -211,9 +235,9 @@
             <div id="pipeline" aria-live="polite"></div>
           </article>
           <article class="glass panel outreach-panel" aria-labelledby="out-title">
-            <div class="panel-head"><h2 id="out-title">İletişim onayı</h2></div>
+            <div class="panel-head"><h2 id="out-title">İletişim onayları</h2><a class="appr-go" href="#onaylar">Onaylar sayfasını aç</a></div>
             <p id="outreach-note" class="outreach-note"></p>
-            <div id="outreach" aria-live="polite"></div>
+            <div id="outreach-summary" class="outreach-summary" aria-live="polite"></div>
           </article>
         </section>
 

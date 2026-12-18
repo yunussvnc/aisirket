@@ -112,9 +112,9 @@ main { padding: 0; }
 
 /* Kabuk */
 #organization { display: grid; grid-template-columns: 84px minmax(0, 1fr); min-height: calc(100vh - 62px); }
-.rail { position: sticky; top: 62px; align-self: start; height: calc(100vh - 62px); display: flex; flex-direction: column; gap: .35rem; padding: 1rem .55rem; border-right: 1px solid var(--line); background: rgba(5, 10, 26, .35); backdrop-filter: blur(12px); }
+.rail { position: sticky; top: 62px; align-self: start; height: calc(100vh - 62px); display: flex; flex-direction: column; gap: .25rem; padding: .7rem .55rem; border-right: 1px solid var(--line); background: rgba(5, 10, 26, .35); backdrop-filter: blur(12px); overflow-y: auto; scrollbar-width: thin; }
 :root[data-theme="light"] .rail { background: rgba(255, 255, 255, .45); }
-.rail button { display: grid; justify-items: center; gap: .3rem; padding: .6rem .2rem; border: 1px solid transparent; background: transparent; color: var(--ink-3); font-size: .66rem; font-weight: 600; border-radius: 14px; letter-spacing: .01em; }
+.rail button { display: grid; justify-items: center; gap: .22rem; padding: .48rem .2rem; border: 1px solid transparent; background: transparent; color: var(--ink-3); font-size: .64rem; font-weight: 600; border-radius: 14px; letter-spacing: .01em; flex: none; }
 .rail svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .rail button:hover { color: var(--ink); box-shadow: none; border-color: var(--line); }
 .rail button[aria-current="page"] { color: var(--cyan); background: linear-gradient(180deg, rgba(62, 230, 255, .14), rgba(155, 123, 255, .1)); border-color: rgba(62, 230, 255, .35); box-shadow: 0 0 24px -8px rgba(62, 230, 255, .7); }
@@ -388,7 +388,7 @@ main { padding: 0; }
   .topbar-actions button { padding: .45rem .6rem; font-size: .76rem; }
   .topbar-actions { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
   #organization { grid-template-columns: 1fr; }
-  .rail { position: fixed; z-index: 35; top: auto; bottom: 0; left: 0; right: 0; height: auto; flex-direction: row; justify-content: space-around; padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); background: rgba(5, 10, 26, .88); }
+  .rail { position: fixed; z-index: 35; top: auto; bottom: 0; left: 0; right: 0; height: auto; flex-direction: row; justify-content: space-around; padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); background: rgba(5, 10, 26, .88); overflow: visible; }
   :root[data-theme="light"] .rail { background: rgba(255, 255, 255, .9); }
   .rail button { padding: .35rem .1rem; font-size: .58rem; flex: 1; min-width: 0; }
   .rail svg { width: 20px; height: 20px; }

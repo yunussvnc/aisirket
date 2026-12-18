@@ -29,6 +29,7 @@ from backend.sales import catalog, suggestion
 from backend.security import hash_password, verify_password
 from backend.token_budget import daily_usage
 from backend.workflow import cancel_goal, create_goal, lock_operations, stop_running
+from backend.approvals_api import register as register_approvals
 from backend.outreach_api import register as register_outreach
 from backend.partnership_api import register as register_partnership
 from backend.revenue_api import register as register_revenue
@@ -216,6 +217,7 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
     register_workforce(app, get_db, current_user)
     register_site(app, get_db, current_user)
     register_studio(app, get_db, current_user)
+    register_approvals(app, get_db, current_user)
     register_outreach(app, get_db, current_user)
     register_partnership(app, get_db, current_user)
     register_revenue(app, get_db, current_user)

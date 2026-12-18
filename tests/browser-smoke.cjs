@@ -278,7 +278,7 @@ async function run() {
     const phone = await context.newPage();
     collect(phone);
     await phone.setViewportSize({ width: 390, height: 844 });
-    // Satış > İletişim onayı: gerçek taslak üretimi araç/ağ gerektirdiğinden liste yanıtı, uzun gövdeli ve tüm düğme
+    // Onaylar sayfası: gerçek taslak üretimi araç/ağ gerektirdiğinden liste yanıtı, uzun gövdeli ve tüm düğme
     // durumlarını içeren kartlarla taklit edilir (yalnız yerleşim denetimi).
     const longBody = `${"Merhaba, web sitenizi inceledik ve şunları gördük. ".repeat(50)}
 
@@ -288,27 +288,92 @@ Yunus Sevinç
 Sevinç Web
 
 Bu mesajı almak istemiyorsanız 'İSTEMİYORUM' yazarak yanıtlayın.`;
-    const fakeRow = (id, channel, status, extra = {}) => ({
-      id, channel, status, business_name: "Çok Uzun İsimli Örnek İşletme Lokantası ve Pastanesi", recipient: channel === "email" ? "cok.uzun.bir.adres.musteri@ornek-alan-adi.example" : "+905321234567",
-      recipient_source: "site", subject: "Web sitesi hakkında kısa bir not ".repeat(4), body: longBody, created_by: "employee:1",
-      error_code: null, whatsapp_url: null, legacy_no_recipient: false, ...extra,
+    const fakeItem = (extra) => ({
+      id: "x", kind: "email", title: "Örnek", summary: longBody.replace(/\s+/g, " ").slice(0, 170), body: longBody,
+      meta: [], note: null, effect: "Onaylarsan e-posta gönderime hazırlanır.", actions: ["approve", "reject"],
+      status: "awaiting_approval", ...extra,
     });
-    await phone.route("**/api/outreach", (route) => route.request().method() !== "GET" ? route.continue() : route.fulfill({
-      json: {
-        channels: { email: { configured: true, sender_ready: true, daily_limit: 20 }, whatsapp: { configured: true, sender_ready: true } }, sent_today: 1,
-        items: [fakeRow(1, "email", "awaiting_approval"), fakeRow(2, "email", "approved"),
-          fakeRow(3, "whatsapp", "approved", { whatsapp_url: `https://wa.me/905321234567?text=${"x".repeat(300)}` }),
-          fakeRow(4, "email", "unknown"), fakeRow(5, "email", "failed", { error_code: "smtp_auth" }),
-          fakeRow(6, "email", "awaiting_approval", { recipient: null, legacy_no_recipient: true })],
-      },
-    }));
+    const category = (key, label, pending, items, queued = [], queuedLabel = null, queuedNote = null) => ({
+      key, label, short_label: label, description: `${label} kategorisi açıklaması: neyi onayladığını ve onaylarsan ne olacağını anlatır.`,
+      pending, items, queued, queued_label: queuedLabel, queued_note: queuedNote,
+    });
+    const fakeApprovals = {
+      generated_at: new Date().toISOString(), total: 8,
+      categories: [
+        category("email", "E-posta", 2, [
+          fakeItem({id: "outreach-1", kind: "email", outreach_id: 1, channel: "email", title: "Çok Uzun İsimli Örnek İşletme Lokantası ve Pastanesi adresine e-posta",
+            to: "cok.uzun.bir.adres.musteri@ornek-alan-adi.example", recipient_source: "site", subject: "Web sitesi hakkında kısa bir not ".repeat(4),
+            meta: ["Atlas satış hattı", "Onay bekliyor"], actions: ["approve", "reject", "edit"]}),
+          fakeItem({id: "outreach-4", kind: "email", outreach_id: 4, channel: "email", status: "unknown", title: "Örnek İşletme adresine e-posta · sonuç belirsiz",
+            to: "info@ornek.example", meta: ["Atlas satış hattı", "Sonuç belirsiz"], actions: ["resolve_sent", "resolve_not_sent"],
+            effect: "Gönderim sonucu belirsiz. E-postanı 'Gönderilmiş' klasöründe kontrol et."}),
+        ], [
+          fakeItem({id: "outreach-2", kind: "email", outreach_id: 2, channel: "email", status: "approved", queued_kind: "auto", title: "Örnek İşletme adresine e-posta",
+            to: "info@ornek.example", subject: "Atlas onaylı konu", meta: ["Atlas satış hattı", "Atlas onayladı", "Gönderim sırasında"],
+            effect: "Onay gerekmiyor: Atlas onayladı. Hafta içi 11:30–17:00 arasında otomatik gönderilecek. İstemiyorsan reddedebilirsin.", actions: ["reject"]}),
+          fakeItem({id: "outreach-3", kind: "email", outreach_id: 3, channel: "email", status: "approved", queued_kind: "manual", title: "Örnek İşletme adresine e-posta",
+            to: "info@ornek.example", subject: "Patron onaylı konu", meta: ["Elle hazırlandı", "Sen onayladın", "Gönderime hazır"],
+            effect: "Onaylandı. Göndermek için 'Gönder' düğmesine bas; e-posta hemen yollanır.", actions: ["send", "reject"]}),
+        ], "Gönderim sırasında bekleyen e-postalar", "Onay gerekmiyor: Atlas'ın onayladıkları hafta içi 11:30–17:00 arasında otomatik gider."),
+        category("whatsapp", "WhatsApp", 1, [
+          fakeItem({id: "outreach-5", kind: "whatsapp", outreach_id: 5, channel: "whatsapp", title: "Çok Uzun İsimli Örnek İşletme Lokantası ve Pastanesi için WhatsApp mesajı",
+            to: "+905321234567", recipient_source: "kayıt", meta: ["2. dokunuş · hatırlatma", "Atlas günlük paketi", "Onay bekliyor"],
+            note: "Numara işletme kaydından; WhatsApp hesabı olduğu doğrulanmadı. Göndermeden önce kontrol et.",
+            effect: "Onaylarsan mesaj gönderime hazırlanır; 'WhatsApp'ta aç' bağlantısıyla kendi telefonundan gönderirsin.", actions: ["approve", "reject", "edit"]}),
+        ], [
+          fakeItem({id: "outreach-6", kind: "whatsapp", outreach_id: 6, channel: "whatsapp", status: "approved", queued_kind: "whatsapp", title: "Örnek İşletme için WhatsApp mesajı",
+            to: "+905321234567", whatsapp_url: `https://wa.me/905321234567?text=${"x".repeat(300)}`,
+            meta: ["İlk mesaj", "Atlas günlük paketi", "Onaylandı", "Gönderilmeyi bekliyor"],
+            effect: "Onaylandı. 'WhatsApp'ta aç' ile mesajı kendi telefonundan gönder, ardından 'Gönderdim' işaretle.", actions: ["open_whatsapp", "mark_sent", "reject"]}),
+        ], "Onaylanmış, gönderilmeyi bekleyen WhatsApp mesajları", "Onaylandı. 'WhatsApp'ta aç' ile kendi telefonundan gönder, ardından 'Gönderdim' işaretle."),
+        category("report", "Atlas raporları", 1, [
+          fakeItem({id: "report-1", kind: "report", goal_id: 1, title: "Günlük müşteri araştırması raporu", reference: "#1",
+            instruction: "Günlük potansiyel müşteri araştırması yap ve raporla.", body: `## Özet\n**3 aday** bulundu.\n\n${longBody}`,
+            meta: ["Hedef #1", "Atlas", "3 iş"], effect: "Onaylarsan bu rapor kabul edilir. Dışarıya mesaj gönderilmez, müşteriye bir şey gitmez.", actions: ["approve", "reject"]}),
+        ]),
+        category("proposal", "Teklifler", 1, [
+          fakeItem({id: "proposal-1", kind: "proposal", proposal_id: 1, lead_id: 1, title: "Çok Uzun İsimli Örnek İşletme için teklif",
+            price_text: "5.000 ₺", meta: ["Teklif #1", "5.000 ₺", "İstanbul"], effect: "Onaylarsan teklif onaylanır ve aday 'Nitelikli' aşamasına geçer. Teklif müşteriye otomatik gönderilmez.", actions: ["approve", "reject"]}),
+        ]),
+        category("social", "Sosyal medya", 1, [
+          fakeItem({id: "social-1", kind: "social", post_id: 1, asset_id: 1, media_type: "IMAGE", title: "Instagram gönderisi onayı",
+            scheduled_at: new Date(Date.now() + 86400000).toISOString(), meta: ["Gönderi #1", "Yapay zekâ içeriği"],
+            effect: "Onaylarsan bu gönderi Instagram'da planlanan saatte yayımlanır.", actions: ["approve", "cancel"]}),
+        ]),
+        category("tool", "Araç çağrıları", 1, [
+          fakeItem({id: "tool-1", kind: "tool", tool_call_id: 1, title: "Atlas · web.search aracı", summary: "{\"query\": \"kafe\"}", body: "{\n  \"query\": \"kafe\"\n}",
+            meta: ["Çağrı #1", "Okuma"], effect: "Onay yalnız kararı kaydeder. Dış işlem entegrasyonu bağlı olmadığı için hiçbir mesaj, satın alma veya yayın yapılmaz.", actions: ["approve", "reject"]}),
+        ]),
+        category("decision", "Toplantı kararları", 1, [
+          fakeItem({id: "decision-1", kind: "decision", meeting_id: 1, decision_id: 1, title: "Toplantı kararı onayı", body: "Bütçe artırılsın mı?",
+            meta: ["Toplantı #1", "Haftalık değerlendirme"], effect: "Karar bir kez verilir ve geri alınamaz. Onaylanan karar hiçbir iş öğesi, mesaj veya dış işlem oluşturmaz.", actions: ["approve", "reject"]}),
+        ]),
+      ],
+    };
+    const tinyPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    await phone.route("**/api/social/assets/**", (route) => route.fulfill({status: 200, contentType: "image/png", body: tinyPng}));
+    await phone.route("**/api/approvals", (route) => route.request().method() !== "GET" ? route.continue() : route.fulfill({json: fakeApprovals}));
     await phone.goto(new URL("/", page.url()).href);
     await phone.locator("#hq-office .ws[data-employee]").first().waitFor();
-    for (const view of ["merkez", "komuta", "toplanti", "finans", "satis", "ekip"]) {
-      if (view === "satis") {
-        await phone.evaluate(() => { location.hash = "satis"; });
-        await phone.locator("#outreach article").first().waitFor();
-        assert.equal(await phone.locator("#outreach article").count(), 6);
+    await phone.evaluate(() => { location.hash = "satis"; });
+    await phone.locator("#outreach-summary .outreach-chip").first().waitFor();
+    assert.ok(await phone.locator("#outreach-summary .outreach-chip").count() >= 3);
+    for (const view of ["merkez", "komuta", "onaylar", "toplanti", "finans", "satis", "ekip"]) {
+      if (view === "onaylar") {
+        await phone.evaluate(() => { location.hash = "onaylar"; });
+        await phone.locator("#appr-tabs .appr-tab").first().waitFor();
+        assert.equal(await phone.locator("#appr-tabs .appr-tab").count(), 7);
+        assert.ok(await phone.locator("#appr-body .appr-card").count() >= 1);
+        for (const key of ["email", "whatsapp", "report", "proposal", "social", "tool", "decision"]) {
+          await phone.locator(`#appr-tab-${key}`).click();
+          await phone.waitForTimeout(100);
+          assert.ok(await phone.locator("#appr-body .appr-card").count() >= 1, `${key} kartı yok`);
+          assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth) <= 390, `onaylar/${key} 390 px genişlikte yatay kaydırma yapıyor`);
+        }
+        await phone.locator("#appr-tab-whatsapp").click();
+        await phone.waitForTimeout(100);
+        await phone.locator("#appr-body .appr-card").first().scrollIntoViewIfNeeded();
+        await shot(phone, "mobil-onaylar-kart");
       }
       await phone.evaluate((name) => { location.hash = name; }, view);
       await phone.waitForTimeout(250);
