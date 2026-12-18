@@ -1,0 +1,1312 @@
+{
+ "title": "Why a Coke Cost 5 Cents for 73 Years",
+ "mood": "mystery",
+ "cast": {
+  "pem": {
+   "skin": "light",
+   "outfit": "sweater",
+   "color": "#E8E0D0",
+   "hair": "short",
+   "hair_col": "#9A9AA2",
+   "moustache": true,
+   "glasses": true
+  },
+  "asa": {
+   "skin": "fair",
+   "outfit": "suit",
+   "color": "#2F3A4F",
+   "tie": "#8C2A2A",
+   "hair": "bald",
+   "moustache": true
+  },
+  "law": {
+   "skin": "tan",
+   "outfit": "suit",
+   "color": "#5B4632",
+   "tie": "#C9A227",
+   "hair": "slick",
+   "hair_col": "#2A1E16",
+   "hat": "fedora",
+   "hat_col": "#3A2E24"
+  },
+  "law2": {
+   "skin": "light",
+   "outfit": "suit",
+   "color": "#4B5560",
+   "tie": "#2F6B4E",
+   "hair": "short",
+   "hair_col": "#6B4A2A",
+   "beard": true
+  },
+  "ern": {
+   "skin": "light",
+   "outfit": "suit",
+   "color": "#5B5B66",
+   "tie": "none",
+   "hair": "short",
+   "hair_col": "#C8C8CC",
+   "glasses": true
+  },
+  "bob": {
+   "skin": "fair",
+   "outfit": "suit",
+   "color": "#1F3D66",
+   "tie": "#C8242C",
+   "hair": "slick",
+   "hair_col": "#3A2A1E"
+  },
+  "you": {
+   "skin": "brown",
+   "outfit": "hoodie",
+   "color": "#C8242C",
+   "shirt": "#E8E0D0",
+   "hair": "curly",
+   "hair_col": "#1C1B22",
+   "hat": "cap",
+   "hat_col": "#2B2D3C"
+  }
+ },
+ "shots": [
+  {
+   "kind": "counter",
+   "s": [
+    0
+   ],
+   "value": {
+    "from": 0,
+    "to": 5,
+    "suffix": "¢",
+    "at": "five"
+   },
+   "caption": "ONE BOTTLE · 1950",
+   "icon": "coins",
+   "tag": "USA · 1950"
+  },
+  {
+   "kind": "counter",
+   "s": [
+    1
+   ],
+   "value": {
+    "from": 0,
+    "to": 5,
+    "suffix": "¢",
+    "at": "five"
+   },
+   "caption": "ONE GLASS · 1886",
+   "icon": "coins"
+  },
+  {
+   "kind": "chart",
+   "s": [
+    2
+   ],
+   "board": "chalk",
+   "chart": {
+    "type": "line",
+    "values": [
+     5,
+     5,
+     5,
+     5,
+     5,
+     5
+    ],
+    "labels": [
+     "1886",
+     "1900",
+     "1915",
+     "1930",
+     "1945",
+     "1959"
+    ],
+    "title": "Price of a Coke",
+    "suffix": "¢",
+    "show_values": true,
+    "at": "standard"
+   }
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    3
+   ],
+   "who": "you",
+   "set": "home",
+   "time": "day",
+   "emotion": "happy",
+   "pose": "present",
+   "labels": [
+    {
+     "text": "SO GENEROUS!",
+     "at": "generous",
+     "color": "lime"
+    }
+   ]
+  },
+  {
+   "kind": "title",
+   "s": [
+    4
+   ],
+   "text": "It wasn't."
+  },
+  {
+   "kind": "icon",
+   "s": [
+    5
+   ],
+   "icons": [
+    {
+     "name": "lock",
+     "label": "A TRAP",
+     "at": "trap"
+    }
+   ],
+   "stamp": {
+    "text": "SELF-MADE",
+    "at": "hands",
+    "color": "red"
+   }
+  },
+  {
+   "kind": "versus",
+   "s": [
+    6
+   ],
+   "left": {
+    "who": "bob",
+    "title": "A GIANT",
+    "emotion": "worried",
+    "pose": "stressed",
+    "at": "giant"
+   },
+   "right": {
+    "who": "you",
+    "title": "ONE COIN",
+    "emotion": "smug",
+    "pose": "hold",
+    "at": "coin"
+   }
+  },
+  {
+   "kind": "title",
+   "text": "The Dollar Deal",
+   "sub": "CHAPTER ONE"
+  },
+  {
+   "kind": "skyline",
+   "s": [
+    7
+   ],
+   "time": "day",
+   "tag": "ATLANTA · 1886"
+  },
+  {
+   "kind": "wide",
+   "s": [
+    8
+   ],
+   "set": "street",
+   "shop": "PHARMACY",
+   "time": "day",
+   "chars": [
+    {
+     "id": "pem",
+     "x": 900,
+     "emotion": "thinking",
+     "pose": "think",
+     "beats": [
+      {
+       "at": "sells",
+       "pose": "present",
+       "emotion": "smile"
+      }
+     ]
+    }
+   ],
+   "lower_third": {
+    "name": "JOHN PEMBERTON",
+    "sub": "PHARMACIST",
+    "at": "pemberton"
+   }
+  },
+  {
+   "kind": "table",
+   "s": [
+    9
+   ],
+   "hand": "pem",
+   "items": [
+    {
+     "type": "receipt",
+     "title": "SODA FOUNTAIN",
+     "rows": [
+      [
+       "1 glass",
+       "$0.05"
+      ]
+     ],
+     "text": "$0.05",
+     "at": "glass"
+    }
+   ]
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    10
+   ],
+   "who": "pem",
+   "set": "street",
+   "time": "day",
+   "emotion": "calm",
+   "pose": "explain",
+   "labels": [
+    {
+     "text": "NORMAL PRICE",
+     "at": "normal",
+     "color": "cream"
+    }
+   ]
+  },
+  {
+   "kind": "icon",
+   "s": [
+    11
+   ],
+   "icons": [
+    {
+     "name": "heart",
+     "label": "NO PROMISE",
+     "at": "promise"
+    }
+   ]
+  },
+  {
+   "kind": "wide",
+   "s": [
+    12
+   ],
+   "set": "office",
+   "era": "old",
+   "calendar": "1891",
+   "chars": [
+    {
+     "id": "asa",
+     "x": 960,
+     "emotion": "smug",
+     "pose": "pockets"
+    }
+   ],
+   "lower_third": {
+    "name": "ASA CANDLER",
+    "sub": "NEW OWNER",
+    "at": "candler"
+   },
+   "labels": [
+    {
+     "text": "ABOUT $2,300",
+     "at": "two",
+     "color": "gold"
+    }
+   ]
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    13
+   ],
+   "who": "asa",
+   "set": "office",
+   "emotion": "confident",
+   "pose": "present",
+   "props": [
+    {
+     "icon": "moneybag",
+     "x": 1450,
+     "y": 760,
+     "s": 0.6,
+     "at": "syrup"
+    }
+   ]
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    14
+   ],
+   "who": "asa",
+   "side": "right",
+   "set": "office",
+   "emotion": "neutral",
+   "pose": "shrug",
+   "at": "bottles",
+   "beats": [
+    {
+     "at": "bottles",
+     "pose": "shrug",
+     "emotion": "tired"
+    }
+   ]
+  },
+  {
+   "kind": "walk",
+   "s": [
+    15
+   ],
+   "set": "street",
+   "shop": "CANDLER CO.",
+   "time": "day",
+   "chars": [
+    {
+     "id": "law"
+    },
+    {
+     "id": "law2"
+    }
+   ],
+   "tag": "1899"
+  },
+  {
+   "kind": "map",
+   "s": [
+    16
+   ],
+   "places": [
+    {
+     "name": "ATLANTA"
+    },
+    {
+     "name": "CHATTANOOGA"
+    },
+    {
+     "name": "MOST OF THE U.S."
+    }
+   ],
+   "vehicle": "train",
+   "at": "rights"
+  },
+  {
+   "kind": "table",
+   "s": [
+    17
+   ],
+   "hand": "asa",
+   "items": [
+    {
+     "type": "contract",
+     "title": "BOTTLING RIGHTS",
+     "text": "PRICE: $1",
+     "at": "dollar",
+     "stamp": {
+      "text": "SOLD",
+      "at": "dollar"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    18
+   ],
+   "who": "law",
+   "set": "office",
+   "era": "old",
+   "emotion": "shocked",
+   "pose": "hold",
+   "labels": [
+    {
+     "text": "NEVER PAID?",
+     "at": "collected",
+     "color": "pink"
+    }
+   ]
+  },
+  {
+   "kind": "table",
+   "s": [
+    19,
+    20
+   ],
+   "items": [
+    {
+     "type": "contract",
+     "title": "THE FINE PRINT",
+     "text": "SYRUP: FIXED PRICE",
+     "ring_at": "fixed",
+     "at": "line"
+    }
+   ]
+  },
+  {
+   "kind": "title",
+   "s": [
+    21
+   ],
+   "text": "Forever."
+  },
+  {
+   "kind": "title",
+   "s": [
+    22
+   ],
+   "text": "Here's the strange part."
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    23
+   ],
+   "who": "you",
+   "side": "right",
+   "set": "home",
+   "emotion": "thinking",
+   "pose": "think",
+   "labels": [
+    {
+     "text": "FOR DECADES",
+     "at": "decades",
+     "color": "gold"
+    }
+   ]
+  },
+  {
+   "kind": "title",
+   "text": "Forever Is a Long Time",
+   "sub": "CHAPTER TWO"
+  },
+  {
+   "kind": "wide",
+   "s": [
+    24
+   ],
+   "set": "office",
+   "era": "old",
+   "chars": [
+    {
+     "id": "asa",
+     "x": 760,
+     "emotion": "happy",
+     "pose": "celebrate"
+    },
+    {
+     "id": "law",
+     "x": 1160,
+     "emotion": "happy",
+     "pose": "tiphat"
+    }
+   ]
+  },
+  {
+   "kind": "crowd",
+   "s": [
+    25
+   ],
+   "count": 24,
+   "emotion": "happy",
+   "set": "street",
+   "labels": [
+    {
+     "text": "BOTTLERS EVERYWHERE",
+     "at": "spread",
+     "color": "lime"
+    }
+   ]
+  },
+  {
+   "kind": "icon",
+   "s": [
+    26
+   ],
+   "icons": [
+    {
+     "name": "trophy",
+     "label": "THE CURVY BOTTLE",
+     "at": "curvy"
+    },
+    {
+     "name": "target",
+     "label": "6.5 OZ",
+     "at": "ounces"
+    }
+   ],
+   "tag": "1915"
+  },
+  {
+   "kind": "walk",
+   "s": [
+    27
+   ],
+   "set": "street",
+   "shop": "5¢",
+   "time": "day",
+   "chars": [
+    {
+     "id": "you"
+    }
+   ],
+   "labels": [
+    {
+     "text": "5¢ · 5¢ · 5¢",
+     "at": "everywhere",
+     "color": "red"
+    }
+   ]
+  },
+  {
+   "kind": "title",
+   "s": [
+    28
+   ],
+   "text": "Five cents."
+  },
+  {
+   "kind": "icon",
+   "s": [
+    29
+   ],
+   "icons": [
+    {
+     "name": "chart_up",
+     "label": "SUGAR PRICES",
+     "at": "crazy"
+    }
+   ],
+   "tag": "AFTER WORLD WAR I"
+  },
+  {
+   "kind": "icon",
+   "s": [
+    30
+   ],
+   "icons": [
+    {
+     "name": "shopping",
+     "text": "SUGAR",
+     "label": "MAIN INGREDIENT",
+     "at": "sugar"
+    }
+   ]
+  },
+  {
+   "kind": "versus",
+   "s": [
+    31
+   ],
+   "left": {
+    "who": "asa",
+    "title": "COST GOES UP",
+    "emotion": "stressed",
+    "pose": "stressed",
+    "at": "more"
+   },
+   "right": {
+    "who": "law",
+    "title": "PRICE STAYS",
+    "emotion": "smug",
+    "pose": "arms_crossed",
+    "at": "can't"
+   }
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    32
+   ],
+   "who": "asa",
+   "set": "office",
+   "era": "old",
+   "emotion": "sad",
+   "pose": "facepalm",
+   "props": [
+    {
+     "icon": "chart_down",
+     "x": 1450,
+     "y": 720,
+     "s": 0.6,
+     "at": "losing"
+    }
+   ]
+  },
+  {
+   "kind": "counter",
+   "s": [
+    33
+   ],
+   "value": {
+    "from": 0,
+    "to": 25000000,
+    "prefix": "$",
+    "at": "twenty",
+    "short": true
+   },
+   "caption": "SOLD TO A NEW GROUP · 1919",
+   "icon": "moneybag",
+   "lower_third": {
+    "name": "ERNEST WOODRUFF",
+    "sub": "BANKER",
+    "at": "ernest"
+   }
+  },
+  {
+   "kind": "wide",
+   "s": [
+    34
+   ],
+   "set": "office",
+   "era": "old",
+   "wall": "brick",
+   "chars": [
+    {
+     "id": "ern",
+     "x": 700,
+     "emotion": "angry",
+     "pose": "point"
+    },
+    {
+     "id": "law",
+     "x": 1240,
+     "emotion": "angry",
+     "pose": "arms_crossed",
+     "face": -0.8
+    }
+   ],
+   "stamp": {
+    "text": "LAWSUIT",
+    "at": "legal",
+    "color": "red"
+   }
+  },
+  {
+   "kind": "table",
+   "s": [
+    35
+   ],
+   "items": [
+    {
+     "type": "contract",
+     "title": "NEW TERMS · 1921",
+     "text": "SYRUP FOLLOWS SUGAR",
+     "at": "changed",
+     "stamp": {
+      "text": "AMENDED",
+      "at": "sugar"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    36
+   ],
+   "who": "ern",
+   "set": "office",
+   "era": "old",
+   "emotion": "happy",
+   "pose": "celebrate"
+  },
+  {
+   "kind": "title",
+   "s": [
+    37
+   ],
+   "text": "Not even close."
+  },
+  {
+   "kind": "icon",
+   "s": [
+    38
+   ],
+   "icons": [
+    {
+     "name": "book",
+     "text": "CONTRACT",
+     "label": "NOT HERE",
+     "at": "paper"
+    }
+   ]
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    39
+   ],
+   "who": "you",
+   "set": "street",
+   "time": "day",
+   "emotion": "shocked",
+   "pose": "hold",
+   "props": [
+    {
+     "icon": "coins",
+     "x": 1400,
+     "y": 700,
+     "s": 0.55,
+     "at": "pocket"
+    }
+   ]
+  },
+  {
+   "kind": "title",
+   "text": "The Machine Problem",
+   "sub": "CHAPTER THREE"
+  },
+  {
+   "kind": "wide",
+   "s": [
+    40
+   ],
+   "set": "office",
+   "era": "old",
+   "calendar": "1923",
+   "chars": [
+    {
+     "id": "bob",
+     "x": 960,
+     "emotion": "confident",
+     "pose": "hips"
+    }
+   ],
+   "lower_third": {
+    "name": "ROBERT WOODRUFF",
+    "sub": "PRESIDENT",
+    "at": "robert"
+   }
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    41
+   ],
+   "who": "bob",
+   "set": "office",
+   "era": "old",
+   "emotion": "excited",
+   "pose": "present",
+   "labels": [
+    {
+     "text": "ARM'S REACH",
+     "at": "reach",
+     "color": "lime"
+    }
+   ]
+  },
+  {
+   "kind": "icon",
+   "s": [
+    42
+   ],
+   "icons": [
+    {
+     "name": "laptop",
+     "text": "VEND",
+     "top": "MACHINE",
+     "label": "VENDING MACHINES",
+     "at": "vending"
+    }
+   ]
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    43
+   ],
+   "who": "you",
+   "side": "right",
+   "set": "street",
+   "time": "day",
+   "emotion": "thinking",
+   "pose": "think"
+  },
+  {
+   "kind": "icon",
+   "s": [
+    44,
+    45
+   ],
+   "icons": [
+    {
+     "name": "coins",
+     "label": "ONE COIN",
+     "at": "coin"
+    },
+    {
+     "name": "money",
+     "label": "A NICKEL",
+     "at": "nickel"
+    }
+   ]
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    46
+   ],
+   "who": "you",
+   "set": "street",
+   "time": "day",
+   "emotion": "nervous",
+   "pose": "shrug",
+   "labels": [
+    {
+     "text": "NO CHANGE",
+     "at": "change",
+     "color": "red"
+    },
+    {
+     "text": "NO BILLS",
+     "at": "paper",
+     "color": "red"
+    }
+   ]
+  },
+  {
+   "kind": "counter",
+   "s": [
+    47
+   ],
+   "value": {
+    "from": 5,
+    "to": 6,
+    "suffix": "¢",
+    "at": "six"
+   },
+   "caption": "ONE CENT MORE",
+   "icon": "warning",
+   "compare": {
+    "text": "EVERY MACHINE IS WRONG",
+    "icon": "warning",
+    "at": "wrong"
+   }
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    48
+   ],
+   "who": "bob",
+   "set": "office",
+   "era": "old",
+   "emotion": "stressed",
+   "pose": "stressed"
+  },
+  {
+   "kind": "wide",
+   "s": [
+    49
+   ],
+   "set": "board",
+   "chars": [
+    {
+     "id": "bob",
+     "x": 760,
+     "emotion": "confident",
+     "pose": "explain"
+    },
+    {
+     "id": "you",
+     "x": 1200,
+     "emotion": "neutral",
+     "pose": "idle",
+     "face": -0.6
+    }
+   ]
+  },
+  {
+   "kind": "title",
+   "s": [
+    50
+   ],
+   "text": "A Coke costs a nickel."
+  },
+  {
+   "kind": "crowd",
+   "s": [
+    51
+   ],
+   "count": 28,
+   "emotion": "happy",
+   "highlight": "you",
+   "at": "minds",
+   "labels": [
+    {
+     "text": "SIGNS · BARNS · MINDS",
+     "at": "barns",
+     "color": "gold"
+    }
+   ]
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    52
+   ],
+   "who": "you",
+   "set": "home",
+   "emotion": "neutral",
+   "pose": "pockets"
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    53
+   ],
+   "who": "you",
+   "side": "right",
+   "set": "home",
+   "emotion": "angry",
+   "pose": "point",
+   "stamp": {
+    "text": "BETRAYAL",
+    "at": "betrayal",
+    "color": "red"
+   }
+  },
+  {
+   "kind": "skyline",
+   "s": [
+    54
+   ],
+   "time": "dusk",
+   "tag": "1941"
+  },
+  {
+   "kind": "wide",
+   "s": [
+    55
+   ],
+   "set": "office",
+   "era": "old",
+   "chars": [
+    {
+     "id": "bob",
+     "x": 960,
+     "emotion": "confident",
+     "pose": "present"
+    }
+   ],
+   "bubble": {
+    "who": "bob",
+    "text": "5¢, anywhere!",
+    "at": "promises"
+   }
+  },
+  {
+   "kind": "icon",
+   "s": [
+    56
+   ],
+   "icons": [
+    {
+     "name": "trophy",
+     "label": "GREAT BRAND",
+     "at": "great"
+    }
+   ]
+  },
+  {
+   "kind": "icon",
+   "s": [
+    57
+   ],
+   "icons": [
+    {
+     "name": "chart_down",
+     "label": "NO PRICE RISE",
+     "at": "terrible"
+    }
+   ]
+  },
+  {
+   "kind": "versus",
+   "s": [
+    58
+   ],
+   "left": {
+    "who": "bob",
+    "title": "6.5 OZ · 5¢",
+    "emotion": "worried",
+    "pose": "idle",
+    "at": "rival"
+   },
+   "right": {
+    "who": "law2",
+    "title": "RIVAL · 2X · 5¢",
+    "emotion": "smug",
+    "pose": "present",
+    "at": "twice"
+   }
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    59
+   ],
+   "who": "bob",
+   "set": "office",
+   "era": "old",
+   "emotion": "embarrassed",
+   "pose": "facepalm",
+   "labels": [
+    {
+     "text": "CAN'T SHRINK",
+     "at": "shrink",
+     "color": "pink"
+    }
+   ]
+  },
+  {
+   "kind": "title",
+   "text": "The 7½ Cent Coin",
+   "sub": "CHAPTER FOUR"
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    60
+   ],
+   "who": "you",
+   "set": "street",
+   "time": "day",
+   "emotion": "thinking",
+   "pose": "think"
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    61
+   ],
+   "who": "bob",
+   "side": "right",
+   "set": "office",
+   "era": "old",
+   "emotion": "excited",
+   "pose": "point",
+   "bubble": {
+    "who": "bob",
+    "text": "What if...?",
+    "icon": "bulb",
+    "at": "wild",
+    "thought": true
+   }
+  },
+  {
+   "kind": "table",
+   "s": [
+    62
+   ],
+   "items": [
+    {
+     "type": "newspaper",
+     "title": "ECONOMICS PAPER",
+     "text": "THE NICKEL COKE, 1886–1959",
+     "at": "economists"
+    },
+    {
+     "type": "letter",
+     "title": "R. WOODRUFF",
+     "text": "A NEW COIN?",
+     "at": "coin"
+    }
+   ]
+  },
+  {
+   "kind": "icon",
+   "s": [
+    63
+   ],
+   "icons": [
+    {
+     "name": "coins",
+     "label": "A 7½¢ COIN",
+     "at": "seven"
+    }
+   ],
+   "labels": [
+    {
+     "text": "7½¢",
+     "at": "half",
+     "color": "lime",
+     "size": 160
+    }
+   ]
+  },
+  {
+   "kind": "chart",
+   "s": [
+    64
+   ],
+   "board": "chalk",
+   "chart": {
+    "type": "bar",
+    "values": [
+     5,
+     7.5
+    ],
+    "labels": [
+     "1 NICKEL",
+     "1½ NICKELS"
+    ],
+    "title": "Price of a Coke",
+    "suffix": "¢",
+    "show_values": true,
+    "highlight": 1,
+    "at": "half"
+   }
+  },
+  {
+   "kind": "icon",
+   "s": [
+    65
+   ],
+   "icons": [
+    {
+     "name": "coins",
+     "label": "NEVER MADE",
+     "at": "never"
+    }
+   ],
+   "stamp": {
+    "text": "NO",
+    "at": "made",
+    "color": "red"
+   }
+  },
+  {
+   "kind": "walk",
+   "s": [
+    66
+   ],
+   "set": "street",
+   "time": "dusk",
+   "chars": [
+    {
+     "id": "bob"
+    }
+   ],
+   "props": [
+    {
+     "icon": "hourglass",
+     "x": 1500,
+     "y": 640,
+     "s": 0.5,
+     "at": "waited"
+    }
+   ]
+  },
+  {
+   "kind": "table",
+   "s": [
+    67
+   ],
+   "items": [
+    {
+     "type": "newspaper",
+     "title": "1959",
+     "text": "THE NICKEL COKE IS GONE",
+     "at": "disappears"
+    }
+   ]
+  },
+  {
+   "kind": "counter",
+   "s": [
+    68
+   ],
+   "value": {
+    "from": 0,
+    "to": 73,
+    "suffix": " YEARS",
+    "at": "seventy"
+   },
+   "caption": "1886 TO 1959",
+   "icon": "calendar"
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    69
+   ],
+   "who": "you",
+   "set": "home",
+   "emotion": "thinking",
+   "pose": "think"
+  },
+  {
+   "kind": "icon",
+   "s": [
+    70
+   ],
+   "icons": [
+    {
+     "name": "target",
+     "label": "A WEAPON",
+     "at": "weapon"
+    }
+   ]
+  },
+  {
+   "kind": "versus",
+   "s": [
+    71
+   ],
+   "left": {
+    "who": "bob",
+    "title": "LOW PRICE",
+    "emotion": "happy",
+    "pose": "present",
+    "at": "lock"
+   },
+   "right": {
+    "who": "bob",
+    "title": "A CAGE",
+    "emotion": "sad",
+    "pose": "stressed",
+    "at": "cage"
+   }
+  },
+  {
+   "kind": "closeup",
+   "s": [
+    72
+   ],
+   "who": "you",
+   "side": "right",
+   "set": "home",
+   "emotion": "confident",
+   "pose": "point",
+   "talk": false,
+   "labels": [
+    {
+     "text": "WHO PAYS?",
+     "at": "paying",
+     "color": "gold"
+    }
+   ]
+  },
+  {
+   "kind": "wide",
+   "s": [
+    73
+   ],
+   "set": "street",
+   "time": "day",
+   "chars": [
+    {
+     "id": "you",
+     "x": 960,
+     "emotion": "smug",
+     "pose": "hold"
+    }
+   ],
+   "polaroid": {
+    "at": "always",
+    "who": "you",
+    "caption": "SOMEBODY ALWAYS PAYS"
+   }
+  }
+ ]
+}
