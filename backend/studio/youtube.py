@@ -39,6 +39,11 @@ def upload_enabled(env: Mapping[str, str] = os.environ) -> bool:
     return env.get("YOUTUBE_UPLOAD_ENABLED") == "1"
 
 
+def auto_upload_enabled(env: Mapping[str, str] = os.environ) -> bool:
+    """Patron izniyle: render biten video inceleme beklemeden (yine private) yüklenir."""
+    return upload_enabled(env) and env.get("YOUTUBE_AUTO_UPLOAD") == "1"
+
+
 def access_token(client: httpx.Client, creds: Credentials) -> str:
     response = client.post(TOKEN_URL, data={
         "client_id": creds.client_id, "client_secret": creds.client_secret,

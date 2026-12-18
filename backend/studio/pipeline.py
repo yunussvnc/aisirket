@@ -138,7 +138,11 @@ def produce(db: Session, project: VideoProject, run: Runner = default_runner, re
     if not videos:
         raise StudioError("Render bitti ama MP4 bulunamadı")
     project.output_file = str(videos[-1].relative_to(workspace()))
-    project.status = "review"
+    if youtube.auto_upload_enabled() and youtube.credentials(channel.slug) is not None:
+        project.status = "approved"
+        append_log(project, "Otomatik yükleme: patron izni (YOUTUBE_AUTO_UPLOAD=1), private gidecek")
+    else:
+        project.status = "review"
     db.commit()
 
 

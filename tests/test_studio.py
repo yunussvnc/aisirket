@@ -88,7 +88,7 @@ def fake_runner(calls: list[list[str]]):
 
 def test_studio_department_and_full_flow(database, tmp_path, monkeypatch):
     monkeypatch.setenv("STUDIO_WORKSPACE", str(tmp_path))
-    for key in YT_ENV:
+    for key in (*YT_ENV, "YOUTUBE_AUTO_UPLOAD"):
         monkeypatch.delenv(key, raising=False)
     engine = create_engine(database)
     with Session(engine) as db, db.begin():
@@ -147,6 +147,15 @@ def test_studio_department_and_full_flow(database, tmp_path, monkeypatch):
         detail = client.get(f"/api/studio/projects/{pid}").json()
         assert detail["status"] == "uploaded" and detail["youtube_video_id"] == "yt42"
         assert "Patron kararı" in detail["log"]
+
+        monkeypatch.setenv("YOUTUBE_AUTO_UPLOAD", "1")  # patron otomatik yüklemeye izin verdi
+        auto = client.post("/api/studio/projects", json={
+            "channel": "local", "title": "Blok şehir: 2. bölüm", "script": SCRIPT, "story": STORY}).json()["id"]
+        assert client.post(f"/api/studio/projects/{auto}/produce").json() == {"status": "queued"}
+        with Session(engine) as db:
+            assert run_once(db, fake_runner([])) == auto
+        detail = client.get(f"/api/studio/projects/{auto}").json()
+        assert detail["status"] == "approved" and "Otomatik yükleme" in detail["log"]
     engine.dispose()
 
 

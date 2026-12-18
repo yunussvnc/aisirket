@@ -79,3 +79,10 @@ Oracle'a dağıtım ayrıca patron onayı ister.
   - `kit.covered()`: PermanentMarker fontunda ş, ğ ve İ yoktur; bu harfler Kalam'a düşer.
   - `timing.norm()`: Türkçe harfler korunur, böylece Türkçe ipucu kelimeleri eşleşir.
 - Piper (`piper-tts`, piper1-gpl) GPL-3 lisanslıdır. Yalnız stüdyo imajında, ayrı süreçte çalışır.
+
+## Otomatik yükleme
+
+`YOUTUBE_UPLOAD_ENABLED=1` ve `YOUTUBE_AUTO_UPLOAD=1` birlikte ayarlıysa render biten video
+inceleme beklemeden `approved` durumuna geçer ve worker onu **private** yükler. İçerik
+(marka/oyun adı) kontrolü yine çalışır; videoyu herkese açmak YouTube Studio'da patronun işidir.
+Kapatmak için `YOUTUBE_AUTO_UPLOAD=0` yeterli; videolar yeniden patron incelemesine düşer.
