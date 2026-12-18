@@ -12,6 +12,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import secrets
 import sys
 import webbrowser
@@ -151,10 +152,15 @@ def main(argv: list[str] | None = None) -> int:
         title = channel_title(client, tokens["access_token"])
     prefix = f"YOUTUBE_{args.slug.upper()}_"
     current = args.env.read_text(encoding="utf-8") if args.env.exists() else ""
-    args.env.write_text(upsert_env(current, {
+    content = upsert_env(current, {
         prefix + "CLIENT_ID": client_id, prefix + "CLIENT_SECRET": client_secret,
         prefix + "REFRESH_TOKEN": tokens["refresh_token"],
-    }), encoding="utf-8")
+    })
+    # Sır içeren dosya yalnız sahibine açık olsun (Linux/Oracle'da 0600; Windows'ta etkisiz).
+    fd = os.open(args.env, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(content)
+    os.chmod(args.env, 0o600)
     print(f"Bağlandı: {title} -> {args.slug}. Bilgiler {args.env} dosyasına yazıldı.")
     return 0
 
