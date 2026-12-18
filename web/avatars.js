@@ -35,6 +35,10 @@
     Deniz: {skin: 7, hair: "auburn", style: "short", shirt: "#3b4b1f"},
     "Aslı": {skin: 2, hair: "black", style: "bun", shirt: "#155a6b", f: true},
     "Yiğit": {skin: 3, hair: "brown", style: "afro", shirt: "#4a2531", beard: "stubble"},
+    Nil: {skin: 1, hair: "auburn", style: "wavy", shirt: "#6b2f45", f: true, earrings: true},
+    Tuna: {skin: 3, hair: "black", style: "side", shirt: "#2f4a6b", glasses: "square"},
+    Lara: {skin: 2, hair: "brown", style: "long", shirt: "#4f6b2f", f: true},
+    Efe: {skin: 4, hair: "brown", style: "mohawk", shirt: "#3a3a52", beard: "stubble"},
   };
   const STYLES = ["short", "side", "curly", "long", "bob", "bun", "ponytail", "wavy", "buzz", "messy", "afro", "mohawk"];
 

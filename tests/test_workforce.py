@@ -50,8 +50,8 @@ def employee_id(client, name):
 def test_agent_identity_and_permissions(env):
     engine, client = env
     agents = client.get("/api/workforce/agents").json()
-    assert len(agents) == 25
-    assert len({row["system_prompt"] for row in agents}) == 25
+    assert len(agents) == 29
+    assert len({row["system_prompt"] for row in agents}) == 29
     assert sum(row["active"] for row in agents) == 5  # pasifler otomatik etkinleşmez
     for row in agents:
         assert row["name"] in row["system_prompt"]

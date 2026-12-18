@@ -138,6 +138,18 @@ ROLES: dict[str, Role] = {
         ("requirements", "proposal"),
         ("opportunities:read", "proposals:draft", "opportunities.read", "web.search"),
     ),
+    "Senarist ve hikâye editörü": Role(
+        "Çizgi film senaryosu", ("Bölüm fikri ve senaryo taslağı", "Seslendirme metni düzenleme"),
+        ("script", "story_research"), ("web.search",),
+    ),
+    "Storyboard ve karakter tasarımcısı": Role(
+        "Storyboard ve orijinal karakter tasarımı", ("story.json storyboard taslağı", "Orijinal karakter ve set seçimi"),
+        ("storyboard", "character_design"),
+    ),
+    "Render ve ses mühendisi": Role(
+        "Render, seslendirme ve kalite kontrolü", ("Seslendirme ve render takibi", "Kare ve ses seviyesi kontrolü"),
+        ("render", "audio_check"),
+    ),
 }
 
 # Departman müdürleri, departmanlarının tüm becerilerini koordine eder.
@@ -148,6 +160,7 @@ MANAGER_SKILLS: dict[str, tuple[str, ...]] = {
     "Finans": ("pricing", "cost", "budget_tracking", "revenue", "review"),
     "Müşteri Hizmetleri": ("support", "satisfaction", "crm", "review"),
     "İş ve Freelance Fırsatları": ("freelance_research", "requirements", "application", "review"),
+    "Animasyon Stüdyosu": ("script", "storyboard", "character_design", "render", "review"),
 }
 DEFAULT_ROLE = Role("Genel görevler", ("Atanan görevi yürütmek",), ("general",))
 

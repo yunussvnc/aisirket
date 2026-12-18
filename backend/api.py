@@ -37,6 +37,7 @@ from backend.instagram_api import register as register_instagram
 from backend.whatsapp_api import register as register_whatsapp
 from backend.social_api import register as register_social
 from backend.site_api import register as register_site
+from backend.studio.routes import register as register_studio
 from backend.workforce_api import register as register_workforce
 
 
@@ -214,6 +215,7 @@ def create_app(database_url: str, session_key: str, secure_cookie: bool = True,
     Patron = Annotated[User, Depends(current_user)]
     register_workforce(app, get_db, current_user)
     register_site(app, get_db, current_user)
+    register_studio(app, get_db, current_user)
     register_outreach(app, get_db, current_user)
     register_partnership(app, get_db, current_user)
     register_revenue(app, get_db, current_user)

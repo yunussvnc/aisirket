@@ -5,7 +5,7 @@
   const NS = "http://www.w3.org/2000/svg";
   const TW = 40, TH = 20;
   const POLL_MS = 15000;
-  const ACCENTS = ["#ff5fa2", "#ffb547", "#3ee6ff", "#5cf2a5", "#9b7bff", "#4d8dff"];
+  const ACCENTS = ["#ff5fa2", "#ffb547", "#3ee6ff", "#5cf2a5", "#9b7bff", "#4d8dff", "#ff7a45"];
   const ATLAS_ACCENT = "#3ee6ff", BOSS_ACCENT = "#ffd479";
   const money = new Intl.NumberFormat("tr-TR", {style: "currency", currency: "TRY", maximumFractionDigits: 0});
   const number = new Intl.NumberFormat("tr-TR");
@@ -227,13 +227,15 @@
 
   // ---------------------------------------------------------------- ofis çizimi
   const LAYOUT = {
-    floor: {x: 0, y: 0, w: 37, d: 32},
+    floor: {x: 0, y: 0, w: 37, d: 42.75},
     boss: {x: 1, y: 1, w: 10.5, d: 8},
     atlas: {x: 13.25, y: 1, w: 10.5, d: 8},
     meeting: {x: 25.5, y: 1, w: 10.5, d: 8},
     zones: [
       {x: 1, y: 11.25, w: 10.5, d: 9}, {x: 13.25, y: 11.25, w: 10.5, d: 9}, {x: 25.5, y: 11.25, w: 10.5, d: 9},
       {x: 1, y: 22, w: 10.5, d: 9}, {x: 13.25, y: 22, w: 10.5, d: 9}, {x: 25.5, y: 22, w: 10.5, d: 9},
+      // 7. departman (Animasyon Stüdyosu) için alt sıra
+      {x: 13.25, y: 32.75, w: 10.5, d: 9},
     ],
   };
 
@@ -1093,7 +1095,7 @@
   }
 
   // ---------------------------------------------------------------- gezinme, yakınlaştırma
-  const VIEWS = ["merkez", "komuta", "toplanti", "finans", "gelir", "satis", "sosyal", "kesif", "firsat", "ekip"];
+  const VIEWS = ["merkez", "komuta", "toplanti", "finans", "gelir", "satis", "sosyal", "kesif", "firsat", "studyo", "ekip"];
   function route() {
     const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "merkez";
     document.querySelectorAll(".view").forEach((section) => { section.hidden = section.dataset.view !== view; });

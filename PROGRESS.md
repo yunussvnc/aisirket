@@ -971,3 +971,8 @@ Somut paket ve kabul kanıtları RELEASE_CANDIDATE.md içinde; kullanıcı onay�
     40 onaylı e-posta taslağı hazır (bounce/opt-out/alıcısız 0); `send_block=outside_window`
     (pencere hafta içi 11:30–17:00 TSİ → ilk otomatik gönderim Pazartesi 21 Ara 11:30).
   - Koruma devam: 3–9 dk aralık, son 20 gönderimde bounce >%20 otomatik duraklatma + patrona mail.
+- Faz 15 (ANIM-01) kısmi. Animasyon Stüdyosu departmanı eklendi: iki kanal
+  (yabancı İngilizce seri, yerli oyun esinli Türkçe), Piper yerel TTS, 2D render
+  motoru, patron onaylı gizli YouTube yüklemesi ve panel görünümü. Yerel Windows
+  üzerinde gerçek Türkçe deneme videosu üretildi. Oracle stüdyo imajı ve YouTube
+  OAuth bağlantısı bekliyor. Ayrıntı: STUDIO.md.

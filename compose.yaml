@@ -60,6 +60,16 @@ services:
       WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
       WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
       WHATSAPP_GRAPH_VERSION: ${WHATSAPP_GRAPH_VERSION:-v27.0}
+      STUDIO_WORKSPACE: /data/studio
+      YOUTUBE_UPLOAD_ENABLED: ${YOUTUBE_UPLOAD_ENABLED:-0}
+      YOUTUBE_FOREIGN_CLIENT_ID: ${YOUTUBE_FOREIGN_CLIENT_ID:-}
+      YOUTUBE_FOREIGN_CLIENT_SECRET: ${YOUTUBE_FOREIGN_CLIENT_SECRET:-}
+      YOUTUBE_FOREIGN_REFRESH_TOKEN: ${YOUTUBE_FOREIGN_REFRESH_TOKEN:-}
+      YOUTUBE_LOCAL_CLIENT_ID: ${YOUTUBE_LOCAL_CLIENT_ID:-}
+      YOUTUBE_LOCAL_CLIENT_SECRET: ${YOUTUBE_LOCAL_CLIENT_SECRET:-}
+      YOUTUBE_LOCAL_REFRESH_TOKEN: ${YOUTUBE_LOCAL_REFRESH_TOKEN:-}
+    volumes:
+      - studio-data:/data/studio
     command: ["sh", "-ec", "alembic upgrade head && python -m backend.seed && exec uvicorn backend.api:app_from_env --factory --host 0.0.0.0 --no-access-log"]
     ports:
       - "127.0.0.1:8000:8000"
@@ -114,5 +124,28 @@ services:
       SITE_LEADS_KEY: ${SITE_LEADS_KEY:-}
       SITE_LEADS_COMPANY_ID: ${SITE_LEADS_COMPANY_ID:-1}
     command: ["python", "-m", "backend.worker"]
+  # Animasyon Stüdyosu: ağır render işi. `docker compose --profile studio up` ile açılır.
+  studio:
+    image: aisirket-studio
+    build:
+      context: .
+      dockerfile: Dockerfile.studio
+    profiles: ["studio"]
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://aisirket:local-development@db/aisirket
+      STUDIO_RESOLUTION: ${STUDIO_RESOLUTION:-1080}
+      YOUTUBE_UPLOAD_ENABLED: ${YOUTUBE_UPLOAD_ENABLED:-0}
+      YOUTUBE_FOREIGN_CLIENT_ID: ${YOUTUBE_FOREIGN_CLIENT_ID:-}
+      YOUTUBE_FOREIGN_CLIENT_SECRET: ${YOUTUBE_FOREIGN_CLIENT_SECRET:-}
+      YOUTUBE_FOREIGN_REFRESH_TOKEN: ${YOUTUBE_FOREIGN_REFRESH_TOKEN:-}
+      YOUTUBE_LOCAL_CLIENT_ID: ${YOUTUBE_LOCAL_CLIENT_ID:-}
+      YOUTUBE_LOCAL_CLIENT_SECRET: ${YOUTUBE_LOCAL_CLIENT_SECRET:-}
+      YOUTUBE_LOCAL_REFRESH_TOKEN: ${YOUTUBE_LOCAL_REFRESH_TOKEN:-}
+    volumes:
+      - studio-data:/data/studio
 volumes:
   company-data:
+  studio-data:

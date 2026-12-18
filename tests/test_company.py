@@ -34,7 +34,7 @@ def test_patron_organization(database):
         seed(db, "patron", "local test password")
     with Session(engine) as db, db.begin():
         seed(db, "patron", "local test password")
-        assert db.scalar(select(func.count()).select_from(Employee)) == 25
+        assert db.scalar(select(func.count()).select_from(Employee)) == 29
     engine.dispose()
     with TestClient(create_app(database, "integration-test-key-" * 3), base_url="https://testserver") as client:
         assert client.get("/").status_code == 200
@@ -49,8 +49,8 @@ def test_patron_organization(database):
         response = client.get("/api/organization")
         assert response.status_code == 200
         data = response.json()
-        assert len(data["departments"]) == 6
-        assert len(data["employees"]) == 25
+        assert len(data["departments"]) == 7
+        assert len(data["employees"]) == 29
         assert data["employees"][0]["name"] == "Atlas"
         assert data["employees"][0]["permissions"] == ["tasks:plan"]
         assert sum(employee["active"] for employee in data["employees"]) == 5

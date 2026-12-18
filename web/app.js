@@ -771,7 +771,8 @@ async function loadAssignmentDetails(goalId, root) {
 }
 
 async function loadManagement() {
-  await Promise.all([loadOpportunities(), loadFinance(), loadOperations()]);
+  await Promise.all([loadOpportunities(), loadFinance(), loadOperations(),
+    typeof loadStudio === "function" ? loadStudio() : null]);
 }
 
 const theme = document.querySelector("#theme");

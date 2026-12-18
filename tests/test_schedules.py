@@ -362,7 +362,7 @@ def test_eod_reports_per_department(env):
     [(_, status, _g, _m, report, _n)] = runs(engine, "eod_department_reports")
     assert status == "created"
     lines = report.splitlines()
-    assert len(lines) == 7 and lines[0].startswith("GÜN SONU DEPARTMAN RAPORLARI")
+    assert len(lines) == 8 and lines[0].startswith("GÜN SONU DEPARTMAN RAPORLARI")
     assert any(line.startswith("- Satış:") for line in lines) and any("Finans" in line for line in lines)
     total_done = sum(int(line.split(":")[1].split(" tamamlanan")[0]) for line in lines[1:])
     assert total_done == done_items

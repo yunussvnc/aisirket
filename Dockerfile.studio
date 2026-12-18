@@ -1,0 +1,20 @@
+# Animasyon Stüdyosu worker imajı: ffmpeg + skia render motoru + Piper yerel TTS ve sesleri.
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libfontconfig1 libgl1 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY requirements.txt requirements-studio.txt ./
+RUN --mount=type=secret,id=build_ca \
+    if [ -f /run/secrets/build_ca ]; then export PIP_CERT=/run/secrets/build_ca; fi; \
+    pip install --no-cache-dir -r requirements-studio.txt
+# Kanal sesleri imaja gömülür; çalışırken internet gerekmez.
+ARG STUDIO_VOICES="en_US-lessac-medium tr_TR-dfki-medium"
+RUN mkdir -p /opt/voices && python -m piper_tts.download_voices --data-dir /opt/voices $STUDIO_VOICES
+COPY backend backend
+COPY studio_engine studio_engine
+RUN chmod -R a+rX backend studio_engine /opt/voices
+RUN groupadd --gid 1000 company && useradd --uid 1000 --gid 1000 --create-home company \
+    && mkdir -p /data/studio && chown company:company /data/studio
+USER company
+ENV STUDIO_VOICES=/opt/voices STUDIO_WORKSPACE=/data/studio
+CMD ["python", "-m", "backend.studio_worker"]

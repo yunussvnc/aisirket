@@ -784,3 +784,45 @@ class SalesReply(Base):
     classification: Mapped[str] = mapped_column(String(16))
     notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StudioChannel(Base):
+    __tablename__ = "studio_channels"
+    __table_args__ = (
+        UniqueConstraint("company_id", "slug"),
+        CheckConstraint("language IN ('en','tr')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    slug: Mapped[str] = mapped_column(String(40))
+    name: Mapped[str] = mapped_column(String(120))
+    language: Mapped[str] = mapped_column(String(2))
+    series: Mapped[str] = mapped_column(String(500))
+    voice: Mapped[str] = mapped_column(String(80))
+
+
+class VideoProject(Base):
+    __tablename__ = "video_projects"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft','queued','voicing','rendering','review','approved','uploading',"
+            "'uploaded','failed','rejected')"
+        ),
+        Index("ix_video_projects_status", "status"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    channel_id: Mapped[int] = mapped_column(ForeignKey("studio_channels.id"))
+    title: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(5000), default="")
+    script: Mapped[str] = mapped_column(String(40000))
+    story: Mapped[dict[str, object] | None] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    attempts: Mapped[int] = mapped_column(default=0)
+    log: Mapped[str] = mapped_column(String(4000), default="")
+    output_file: Mapped[str | None] = mapped_column(String(300))
+    youtube_video_id: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

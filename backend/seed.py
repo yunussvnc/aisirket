@@ -3,7 +3,8 @@ import os
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
-from backend.models import Company, Department, Employee, EmployeePermission, User
+from backend.models import Company, Department, Employee, EmployeePermission, StudioChannel, User
+from backend.studio import CHANNELS, DEPARTMENT
 from backend.security import hash_password
 
 DEPARTMENTS = (
@@ -13,6 +14,7 @@ DEPARTMENTS = (
     ("Finans", "Defne", (("Burak", "Maliyet analisti"), ("İrem", "Fiyatlandırma uzmanı"), ("Ozan", "Tahsilat uzmanı"))),
     ("Müşteri Hizmetleri", "Duru", (("Ayşe", "Destek temsilcisi"), ("Kaan", "CRM uzmanı"), ("Melis", "Müşteri başarı uzmanı"))),
     ("İş ve Freelance Fırsatları", "Ali", (("Deniz", "İş ilanı araştırmacısı"), ("Aslı", "Kariyer uzmanı"), ("Yiğit", "Freelance proje uzmanı"))),
+    DEPARTMENT,
 )
 ACTIVE = {"Atlas", "Arda", "Selin", "Mert", "Deniz"}
 
@@ -47,6 +49,9 @@ def seed(db: Session, username: str, password: str) -> None:
         manager_id = employee(manager, "Departman Müdürü", department.id, atlas, number)
         for offset, (person, role) in enumerate(staff, 1):
             employee(person, role, department.id, manager_id, number + offset)
+    for slug, (channel_name, language, voice, series) in CHANNELS.items():
+        db.add(StudioChannel(company_id=company.id, slug=slug, name=channel_name, language=language,
+                             voice=voice, series=series))
 
 
 if __name__ == "__main__":

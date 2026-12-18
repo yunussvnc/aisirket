@@ -1,0 +1,7 @@
+# Animasyon Stüdyosu render/TTS bağımlılıkları (yalnız stüdyo imajında). ARM64 wheel'leri mevcut.
+-r requirements.txt
+skia-python==144.1
+numpy==2.5.5
+scipy==1.18.1
+soundfile==0.14.0
+piper-tts==1.9.2
