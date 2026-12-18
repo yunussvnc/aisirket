@@ -29,7 +29,9 @@ AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
 SCOPES = (
     "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube.readonly",  # bağlanan kanalı doğrulamak için
+    "https://www.googleapis.com/auth/youtube.readonly",  # kanal doğrulama ve video istatistikleri
+    "https://www.googleapis.com/auth/yt-analytics.readonly",  # izlenme süresi, kalma oranı, trafik
+    "https://www.googleapis.com/auth/yt-analytics-monetary.readonly",  # gelir raporları
 )
 TIMEOUT = 300
 
@@ -116,7 +118,7 @@ def exchange(client: httpx.Client, client_id: str, client_secret: str, code: str
     if not tokens.get("refresh_token"):
         raise SetupError("Google refresh token vermedi; izinleri kaldırıp tekrar dene")
     if not set(SCOPES) <= granted:
-        raise SetupError("Yükleme izni verilmedi; izin ekranında tüm kutuları işaretle")
+        raise SetupError("İzinlerin bir kısmı verilmedi; izin ekranında tüm kutuları işaretle")
     return tokens
 
 

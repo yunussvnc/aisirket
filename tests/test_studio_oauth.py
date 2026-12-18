@@ -40,7 +40,7 @@ def test_exchange_requires_refresh_token_and_upload_scope():
     assert oauth_setup.exchange(token_client(full), "c", "s", "code", "v", "u")["refresh_token"] == "r"
     with pytest.raises(SetupError, match="refresh token"):
         oauth_setup.exchange(token_client({**full, "refresh_token": ""}), "c", "s", "code", "v", "u")
-    with pytest.raises(SetupError, match="Yükleme izni"):
+    with pytest.raises(SetupError, match="İzinlerin bir kısmı"):
         oauth_setup.exchange(token_client({**full, "scope": SCOPES[1]}), "c", "s", "code", "v", "u")
     with pytest.raises(SetupError, match="HTTP 400"):
         oauth_setup.exchange(token_client({}, 400), "c", "s", "code", "v", "u")
