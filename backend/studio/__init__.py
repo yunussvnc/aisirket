@@ -12,7 +12,7 @@ DEPARTMENT = (
 # slug -> (ad, dil, Piper sesi, seri kuralı)
 CHANNELS: dict[str, tuple[str, str, str, str]] = {
     "foreign": (
-        "Yabancı kanal: İngilizce çizgi film serisi", "en", "en_US-lessac-medium",
+        "Yabancı kanal: İngilizce çizgi film serisi", "en", "gemini",
         "Original English-language money and business stories, drawn on paper (format guide: "
         "STUDIO_FOREIGN_FORMAT.md). Original characters, script and thumbnails only; no other "
         "channel's names, characters, logos, wording or layouts. Real figures only.",

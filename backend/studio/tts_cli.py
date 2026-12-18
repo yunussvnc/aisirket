@@ -1,6 +1,8 @@
-"""Proje klasöründeki script.txt'yi Piper ile seslendirir: voice.wav ve timing.json yazar.
+"""Proje klasöründeki script.txt'yi seslendirir: voice.wav ve timing.json yazar.
 
-Kullanım: python -m backend.studio.tts_cli <proje> <ses_modeli> <ses_klasörü>
+Kullanım: python -m backend.studio.tts_cli <proje> <ses_modeli|gemini> <ses_klasörü>
+`gemini` çok sesli Gemini TTS'i seçer (GEMINI_API_KEY gerekir); diğer değerler Piper modelidir.
+Satır başındaki `Kid:` gibi etiketler konuşmacıyı seçer; Piper bunları yalnız temizler.
 Yalnız stüdyo imajında çalışır (piper-tts ve motorun bağımlılıkları orada kurulu).
 """
 import io
@@ -9,6 +11,7 @@ import sys
 import wave
 from pathlib import Path
 
+from backend.studio import gemini_tts
 from backend.studio.voice import GAP_SECONDS, LEAD_SECONDS, Clip, build_timing
 
 ENGINE_DIR = Path(__file__).resolve().parents[2] / "studio_engine"
@@ -34,19 +37,33 @@ def synthesize(voice, text: str) -> tuple[bytes, int]:  # type: ignore[no-untype
         return wav_file.readframes(wav_file.getnframes()), wav_file.getframerate()
 
 
+def _piper(lines: list[gemini_tts.Line], model: str, data_dir: Path) -> tuple[list[bytes], int]:
+    voice = load_voice(model, data_dir)
+    frames: list[bytes] = []
+    rate = 0
+    for line in lines:
+        pcm, rate = synthesize(voice, line.text)
+        frames.append(pcm)
+    return frames, rate
+
+
+def _gemini(lines: list[gemini_tts.Line]) -> tuple[list[bytes], int]:
+    key, model = gemini_tts.settings()
+    with gemini_tts.client() as http:
+        frames = [gemini_tts.trim_silence(gemini_tts.synthesize(http, line, key, model)) for line in lines]
+    return frames, gemini_tts.SAMPLE_RATE
+
+
 def main(project: Path, model: str, data_dir: Path) -> None:
     sys.path.insert(0, str(ENGINE_DIR))
     from engine.timing import sentences  # type: ignore[import-not-found]  # motorun cümle bölücüsü: story.json numaraları bununla eşleşir
 
-    lines = sentences((project / "script.txt").read_text(encoding="utf-8"))
-    voice = load_voice(model, data_dir)
-    rate = 0
-    frames: list[bytes] = []
-    clips: list[Clip] = []
-    for text in lines:
-        pcm, rate = synthesize(voice, text)
-        frames.append(pcm)
-        clips.append(Clip(text, len(pcm) / 2 / rate))
+    lines = gemini_tts.split_speakers((project / "script.txt").read_text(encoding="utf-8"), sentences)
+    if model == "gemini":
+        frames, rate = _gemini(lines)
+    else:
+        frames, rate = _piper(lines, model, data_dir)
+    clips = [Clip(line.text, len(pcm) / 2 / rate) for line, pcm in zip(lines, frames)]
     silence = lambda seconds: b"\x00\x00" * int(seconds * rate)  # noqa: E731
     with wave.open(str(project / "voice.wav"), "wb") as out:
         out.setnchannels(1)
