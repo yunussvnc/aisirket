@@ -538,8 +538,9 @@ function outreachCard(row, channels) {
 async function loadOutreach() {
   const data = await outreachRequest("/api/outreach", "GET");
   const email = data.channels.email;
+  const limitText = email.daily_limit == null ? "günlük sınır yok" : `günlük ${email.daily_limit}`;
   document.querySelector("#outreach-note").textContent = email.configured
-    ? `E-posta hazır; bugün ${data.sent_today}/${email.daily_limit} gönderim. Satış hattı mesajları Atlas kural kapısından geçince otomatik gider; elle hazırlananlar onayınızla.`
+    ? `E-posta hazır; bugün ${data.sent_today} gönderim (${limitText}). Satış hattı mesajları Atlas kural kapısından geçince otomatik gider; elle hazırlananlar onayınızla.`
     : "E-posta kanalı yapılandırılmadı (GMAIL_ADDRESS, GMAIL_APP_PASSWORD); WhatsApp bağlantısı kullanılabilir. Satış hattı mesajları Atlas kural kapısından geçince otomatik gider; elle hazırlananlar onayınızla.";
   const cards = data.items.map((row) => outreachCard(row, data.channels));
   document.querySelector("#outreach").replaceChildren(...(cards.length ? cards : [element("p", "Onay bekleyen iletişim yok.")]));
@@ -552,7 +553,7 @@ async function loadPipeline() {
   const today = data.today;
   const lines = [
     element("strong", `Durum: ${PIPELINE_STATE[data.state] || data.state}`),
-    element("p", `Bugün: ${today.sent}/${data.daily_limit} gönderildi · ${today.approved} Atlas onayı · ${today.rejected} ret · ${today.queued} sırada · ${today.replies} yanıt`),
+    element("p", `Bugün: ${today.sent}${data.daily_limit == null ? "" : "/" + data.daily_limit} gönderildi · ${today.approved} Atlas onayı · ${today.rejected} ret · ${today.queued} sırada · ${today.replies} yanıt`),
     element("small", data.in_send_window ? "Gönderim penceresi açık (hafta içi 11:30-17:00)." : "Gönderim penceresi kapalı (hafta içi 11:30-17:00)."),
   ];
   if (data.pause_reason) lines.push(element("p", `Duraklatma nedeni: ${data.pause_reason}`));

@@ -251,6 +251,31 @@ def test_sender_daily_limit_is_configurable(env, smtp, monkeypatch):
     assert results == ["sent", "sent", "daily_limit"] and len(smtp.sent) == 2
 
 
+def test_daily_limit_zero_is_unlimited(env, smtp, monkeypatch):
+    engine, company = env
+    monkeypatch.setenv("OUTREACH_DAILY_LIMIT", "0")
+    assert outreach.daily_limit() is None
+    for number in range(3):
+        business = add_business(engine, company, f"Sınırsız {number}", email=f"s{number}@x{number}.example")
+        make_draft(engine, company, business)
+    pipeline.review(engine, company, WED_NOON)
+    results = [pipeline.send_next(engine, company, WED_NOON) for _ in range(3)]
+    assert results == ["sent", "sent", "sent"] and len(smtp.sent) == 3
+
+
+def test_unlimited_daily_limit_has_no_pending_draft_cap(env, monkeypatch):
+    engine, company = env
+    monkeypatch.setenv("OUTREACH_DAILY_LIMIT", "1")
+    for number in range(5):
+        add_business(engine, company, f"İşletme {number}", email=f"d{number}@x{number}.example")
+    assert pipeline.draft(engine, company, WED_NOON)["new"] == 2  # sınır 1 → en çok 2×1 bekleyen taslak
+
+    monkeypatch.setenv("OUTREACH_DAILY_LIMIT", "0")
+    with Session(engine) as db, db.begin():
+        db.query(OutreachDraft).delete()
+    assert pipeline.draft(engine, company, WED_NOON)["new"] == 5  # sınırsız → bulunan her işletme
+
+
 def test_sender_spacing_between_sends(env, smtp, monkeypatch):
     engine, company = env
     monkeypatch.setattr(pipeline, "SPACING", lambda: 300)

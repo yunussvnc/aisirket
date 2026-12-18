@@ -54,7 +54,11 @@ Satış hattının otomatik gönderimi ayrı anahtarla açılır ve varsayılan 
   İkisi de yoksa e-posta kanalı panelde "yapılandırılmadı" görünür ve gönderim reddedilir.
 - `OUTREACH_SENDER_NAME`, `OUTREACH_COMPANY`: gönderen imzası (zorunlu; eksikse e-posta gönderimi `sender_missing`
   ile reddedilir). `OUTREACH_PHONE`: isteğe bağlı imza satırı.
-- `OUTREACH_DAILY_LIMIT`: şirket başına günlük (Türkiye günü, UTC+3) e-posta gönderim sınırı, varsayılan 20.
+- `OUTREACH_DAILY_LIMIT`: şirket başına günlük (Türkiye günü, UTC+3) e-posta gönderim sınırı.
+  Varsayılan `0` = **sınırsız**: bulunan her uygun işletmeye aynı gün e-posta gider. Pozitif sayı verilirse
+  o kadar gönderimden sonra gün sonuna kadar durur. Sınırsızken de gönderimler hafta içi 11:30–17:00
+  penceresinde, iki mail arası 3–9 dk aralıkla gider ve son 20 gönderimde bounce oranı %20'yi aşarsa
+  hat kendini otomatik duraklatır.
 
 WhatsApp için yapılandırma gerekmez: onaylı taslak için `wa.me` bağlantısı açılır ve patron kendi telefonundan gönderir.
 

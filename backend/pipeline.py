@@ -366,7 +366,9 @@ def draft(engine: Engine, company_id: int, now: datetime) -> dict[str, Any]:
     """Takipleri ve yeni ilk mesajları şablondan üretir (LLM yok). Kapıdan geçene kadar hiçbiri gönderilmez."""
     created_new = created_follow = 0
     with Session(engine) as db, db.begin():
-        room = outreach.daily_limit() * PENDING_FACTOR - pending_count(db, company_id)
+        limit = outreach.daily_limit()
+        # Sınır yoksa (OUTREACH_DAILY_LIMIT=0) bulunan her uygun işletme için taslak üretilir.
+        room = (limit * PENDING_FACTOR if limit is not None else 10_000) - pending_count(db, company_id)
         for first, business in due_follow_ups(db, company_id, now):
             if room <= 0:
                 break
@@ -502,7 +504,8 @@ def send_block(db: Session, state: SalesPipelineState, company_id: int, now: dat
         return "outside_window"
     if state.next_send_at is not None and state.next_send_at > now:
         return "spacing"
-    if outreach.sent_today(db, company_id) >= outreach.daily_limit():
+    limit = outreach.daily_limit()
+    if limit is not None and outreach.sent_today(db, company_id) >= limit:
         return "daily_limit"
     return None
 

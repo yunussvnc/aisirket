@@ -109,11 +109,13 @@ def email_configured() -> bool:
     return bool(env_text("GMAIL_ADDRESS") and os.environ.get("GMAIL_APP_PASSWORD", "").strip())
 
 
-def daily_limit() -> int:
+def daily_limit() -> int | None:
+    """Günlük e-posta gönderim sınırı. 0 veya negatif değer sınırsız demektir (patron: kota olmasın)."""
     try:
-        return max(0, int(os.environ.get("OUTREACH_DAILY_LIMIT", "20")))
+        value = int(os.environ.get("OUTREACH_DAILY_LIMIT", "20"))
     except ValueError:
         return 20
+    return value if value > 0 else None
 
 
 def channel_status() -> dict[str, object]:
@@ -303,7 +305,8 @@ def reserve_send(db: Session, row: OutreachDraft) -> None:
     if valid_email(row.recipient) is None:
         raise SendRefused("bad_recipient", REFUSALS["bad_recipient"])
     lock_company_outreach(db, row.company_id)
-    if sent_today(db, row.company_id) >= daily_limit():
+    limit = daily_limit()
+    if limit is not None and sent_today(db, row.company_id) >= limit:
         raise SendRefused("daily_limit", REFUSALS["daily_limit"])
     address = env_text("GMAIL_ADDRESS")
     row.status, row.sending_at, row.error_code = "sending", datetime.now(UTC), None
