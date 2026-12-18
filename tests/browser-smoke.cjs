@@ -38,7 +38,7 @@ async function run() {
     await page.getByRole("heading", { name: "Genel Merkez" }).waitFor();
     await firstOffice;
     await page.locator("#hq-office .ws[data-employee]").first().waitFor();
-    assert.equal(await page.locator("#hq-office .ws[data-employee]").count(), 25);
+    assert.equal(await page.locator("#hq-office .ws[data-employee]").count(), 29);
     await page.locator('#hq-office .ws[aria-label^="Atlas"]').click();
     await page.locator("#hq-drawer").getByRole("heading", { name: "Atlas" }).waitFor();
     for (const tab of ["Görevler", "Raporlar", "Performans"]) {
@@ -49,8 +49,8 @@ async function run() {
     const nav = (name) => page.locator(".rail").getByRole("button", { name }).click();
     await nav("Ekip");
     await page.getByRole("heading", { name: "Organizasyon" }).waitFor();
-    assert.equal(await page.locator("#departments article").count(), 6);
-    assert.equal(await page.locator("#departments li, #atlas li").count(), 25);
+    assert.equal(await page.locator("#departments article").count(), 7);
+    assert.equal(await page.locator("#departments li, #atlas li").count(), 29);
     await nav("Komuta");
     const instruction = "[YEREL TEST] Tarayıcı görev kontrolü " + Date.now();
     // Panelde eski (MOCK) görev oluşturan form yoktur; geçmiş kayıt listesi için kayıt API ile eklenir.
@@ -216,7 +216,7 @@ async function run() {
     const stateClass = { working: "state-work", queued: "state-queue", waiting_dependency: "state-assigned", idle: "state-idle", inactive: "state-off", emergency_stop: "state-halt" };
     const [officeResponse] = await Promise.all([page.waitForResponse(isOffice), page.evaluate(() => window.HQ.refresh())]);
     const office = await officeResponse.json();
-    assert.equal(office.employees.length, 25);
+    assert.equal(office.employees.length, 29);
     for (const row of office.employees) {
       const cls = await page.locator(`#hq-office .ws[data-employee="${row.employee_id}"]`).getAttribute("class");
       assert.ok(cls.split(" ").includes(stateClass[row.state]), `${row.name}: ${row.state} beklenirken sınıf ${cls}`);
