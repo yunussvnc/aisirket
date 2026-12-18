@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { recordEvent } from "@/lib/metrics";
+import { METRIC_DEVICES, METRIC_SOURCES, recordEvent } from "@/lib/metrics";
 
 const schema = z.object({
   t: z.enum(["pv", "cta", "wa", "lead"]),
   p: z.string().max(200).optional(),
   plan: z.string().max(40).optional(),
   s: z.string().max(64).optional(),
+  ref: z.enum(METRIC_SOURCES).optional(),
+  dev: z.enum(METRIC_DEVICES).optional(),
 });
 
 export async function POST(request: Request) {
