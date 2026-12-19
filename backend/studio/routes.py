@@ -1,14 +1,14 @@
 """Animasyon Stüdyosu panel uçları. Her değişiklik patron oturumu ister; yükleme ayrıca açık onay ister."""
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.models import StudioChannel, User, VideoProject
-from backend.studio import youtube
+from backend.studio import assistant, youtube
 from backend.studio.pipeline import EDITABLE, StudioError, append_log, check_content, validate_story, workspace
 
 
@@ -29,6 +29,22 @@ class ProjectUpdate(BaseModel):
 
 class Decision(BaseModel):
     decision: Literal["approve_upload", "reject"]
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=30000, pattern=r"\S")
+
+
+class AssistantChatInput(BaseModel):
+    channel: Literal["foreign", "local"]
+    messages: list[ChatMessage] = Field(min_length=1, max_length=30)
+
+    @model_validator(mode="after")
+    def check_last_user(self) -> Self:
+        if self.messages[-1].role != "user":
+            raise ValueError("Son mesaj kullanıcı (user) rolünde olmalı")
+        return self
 
 
 def summary(row: VideoProject, channel: StudioChannel) -> dict[str, object]:
@@ -149,3 +165,38 @@ def register(app: FastAPI, get_db: Any, current_user: Any) -> None:
             raise HTTPException(404, "Video henüz hazır değil")
         return FileResponse(path, media_type="video/mp4", filename=f"video-{row.id}.mp4",
                             headers={"Cache-Control": "private, no-store"})
+
+    @app.post("/api/studio/assistant/chat")
+    def assistant_chat(payload: AssistantChatInput, db: Db, user: Patron) -> dict[str, object]:
+        channel = db.scalar(select(StudioChannel).where(StudioChannel.company_id == user.company_id,
+                                                        StudioChannel.slug == payload.channel))
+        if channel is None:
+            raise HTTPException(404, "Kanal bulunamadı")
+        recent_titles = list(db.scalars(
+            select(VideoProject.title)
+            .where(VideoProject.company_id == user.company_id, VideoProject.channel_id == channel.id)
+            .order_by(VideoProject.id.desc())
+            .limit(15)
+        ))
+        history = [assistant.Message(msg.role, msg.content) for msg in payload.messages]
+        try:
+            result = assistant.chat(history, channel.slug, channel.series, recent_titles)
+        except assistant.AssistantError as error:
+            raise HTTPException(503, str(error)) from None
+        draft_payload: dict[str, object] | None = None
+        if result.draft is not None:
+            shots = result.draft.story.get("shots")
+            draft_payload = {
+                "title": result.draft.title,
+                "description": result.draft.description,
+                "script": result.draft.script,
+                "story": result.draft.story,
+                "sentences": len(assistant.script_sentences(result.draft.script)),
+                "shots": len(shots) if isinstance(shots, list) else 0,
+            }
+        return {
+            "reply": result.reply,
+            "provider": result.provider,
+            "problems": result.problems,
+            "draft": draft_payload,
+        }

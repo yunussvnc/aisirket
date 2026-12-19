@@ -69,6 +69,11 @@ services:
       YOUTUBE_LOCAL_CLIENT_ID: ${YOUTUBE_LOCAL_CLIENT_ID:-}
       YOUTUBE_LOCAL_CLIENT_SECRET: ${YOUTUBE_LOCAL_CLIENT_SECRET:-}
       YOUTUBE_LOCAL_REFRESH_TOKEN: ${YOUTUBE_LOCAL_REFRESH_TOKEN:-}
+      JARVIS_API_KEY: ${JARVIS_API_KEY:-}
+      JARVIS_BASE_URL: ${JARVIS_BASE_URL:-}
+      STUDIO_ASSISTANT_MODEL: ${STUDIO_ASSISTANT_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      STUDIO_ASSISTANT_FALLBACK_MODEL: ${STUDIO_ASSISTANT_FALLBACK_MODEL:-}
     volumes:
       - studio-data:/data/studio
     command: ["sh", "-ec", "alembic upgrade head && python -m backend.seed && exec uvicorn backend.api:app_from_env --factory --host 0.0.0.0 --no-access-log"]
