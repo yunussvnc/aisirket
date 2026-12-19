@@ -104,7 +104,7 @@ def test_complete_falls_back_to_gemini_on_jarvis_500_and_stream_error() -> None:
 
     assert text == "Yedek yanıt"
     assert provider == "GEMINI"
-    assert urls == ["https://jarvis.test/v1/responses", assistant.GEMINI_URL]
+    assert urls == ["https://jarvis.test/v1/responses"] * assistant.JARVIS_TRIES + [assistant.GEMINI_URL]
 
     def handler_stream_err(request: httpx.Request) -> httpx.Response:
         if request.url.host == "jarvis.test":

@@ -22,7 +22,8 @@ logger = logging.getLogger(__name__)
 REPO = Path(__file__).resolve().parents[2]
 ENGINE_DIR = REPO / "studio_engine"
 DEFAULT_MODEL = "gpt-6-astra"
-DEFAULT_FALLBACK_MODEL = "gemini-2.5-flash"
+DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash"
+JARVIS_TRIES = 2
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 TIMEOUT = 240.0
 PROMPT_CHAR_LIMIT = 120_000
@@ -188,12 +189,13 @@ def _complete_with_client(
     jarvis = _jarvis_config(env)
     if jarvis is not None:
         base_url, api_key, model = jarvis
-        try:
-            return _call_jarvis(client, base_url, api_key, model, history, system), "JARVIS"
-        except (httpx.HTTPError, _ProviderError) as error:
-            reason = _error_reason(error)
-            logger.warning("JARVIS çağrısı başarısız: %s", reason)
-            reasons.append(f"JARVIS: {reason}")
+        for attempt in range(JARVIS_TRIES):  # Jarvis ara sıra response.failed döndürüyor; bir kez daha dene
+            try:
+                return _call_jarvis(client, base_url, api_key, model, history, system), "JARVIS"
+            except (httpx.HTTPError, _ProviderError) as error:
+                reason = _error_reason(error)
+                logger.warning("JARVIS çağrısı başarısız (%d. deneme): %s", attempt + 1, reason)
+        reasons.append(f"JARVIS: {reason}")
     gemini = _gemini_config(env)
     if gemini is not None:
         api_key, model = gemini
